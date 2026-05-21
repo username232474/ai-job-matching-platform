@@ -19,7 +19,7 @@ import {
   Alert,
   Tabs,
   Tab,
-  Grid2 as Grid,
+  Grid,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -42,11 +42,18 @@ interface WorkExperience {
   description: string;
 }
 
+interface ProfileData {
+  bio?: string;
+  location?: string;
+  github_url?: string;
+  linkedin_url?: string;
+}
+
 export default function ProfilePage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [tab, setTab] = useState(0);
-  const [profile, setProfile] = useState({});
+  const [profile, setProfile] = useState<ProfileData>({});
   const [skills, setSkills] = useState<Skill[]>([]);
   const [experiences, setExperiences] = useState<WorkExperience[]>([]);
   const [loading, setLoading] = useState(true);
