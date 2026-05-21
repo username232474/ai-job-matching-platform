@@ -43,7 +43,8 @@ export default function CreateJobPage() {
   });
 
   if (authLoading) return null;
-  if (!user || (user.role !== 'employer' && user.role !== 'admin')) {
+  const role = user?.role?.toUpperCase() ?? '';
+  if (!user || (!role.includes('EMPLOYER') && !role.includes('ADMIN'))) {
     return (
       <AppShell>
         <Alert severity="warning">Only employers can post jobs.</Alert>

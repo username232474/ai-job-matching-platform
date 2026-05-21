@@ -24,7 +24,7 @@ export async function fetchJobs(filters: JobFilters = {}): Promise<Job[]> {
   return filterMockJobs(filters as Record<string, string | number | boolean | undefined>);
 }
 
-export async function fetchJobById(id: number): Promise<Job | null> {
+export async function fetchJobById(id: string): Promise<Job | null> {
   try {
     const res = await fetch(`/api/jobs/${id}`, { credentials: 'include' });
     if (res.ok) {

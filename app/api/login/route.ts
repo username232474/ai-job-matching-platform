@@ -21,13 +21,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "User not found" }, { status: 401 });
     }
 
-    const isValid = await bcrypt.compare(password, user.password_hash);
+    const hash = user.password ?? user.password_hash;
+    const isValid = hash ? await bcrypt.compare(password, hash) : false;
 
     if (!isValid) {
       return NextResponse.json({ error: "Invalid password" }, { status: 401 });
     }
 
-    if (!user.is_active) {
+    if (user.is_active === false || user.isActive === false) {
       return NextResponse.json({ error: "Account is deactivated" }, { status: 401 });
     }
 

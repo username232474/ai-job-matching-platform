@@ -5,21 +5,25 @@ export function mapJobRow(
   skills: JobSkill[] = []
 ): Job {
   return {
-    id: Number(row.id),
+    id: String(row.id),
     title: String(row.title ?? ''),
     description: String(row.description ?? ''),
-    companyName: String(row.company_name ?? row.employer_name ?? 'Company'),
+    companyName: String(
+      row.company_name ?? row.companyName ?? row.employer_company ?? row.employer_name ?? 'Company'
+    ),
     location: String(row.location ?? ''),
-    salaryMin: row.salary_min != null ? Number(row.salary_min) : null,
-    salaryMax: row.salary_max != null ? Number(row.salary_max) : null,
-    jobType: (row.job_type as Job['jobType']) || 'full-time',
-    experienceLevel: (row.experience_level as Job['experienceLevel']) || 'mid',
-    isActive: Boolean(row.is_active ?? true),
-    applicationDeadline: row.application_deadline
-      ? String(row.application_deadline)
-      : null,
+    salaryMin: row.salaryMin != null ? Number(row.salaryMin) : row.salary_min != null ? Number(row.salary_min) : null,
+    salaryMax: row.salaryMax != null ? Number(row.salaryMax) : row.salary_max != null ? Number(row.salary_max) : null,
+    jobType: (row.jobType ?? row.job_type ?? 'full-time') as Job['jobType'],
+    experienceLevel: (row.experienceLevel ?? row.experience_level ?? 'mid') as Job['experienceLevel'],
+    isActive: Boolean(row.isActive ?? row.is_active ?? true),
+    applicationDeadline: row.applicationDeadline
+      ? String(row.applicationDeadline)
+      : row.application_deadline
+        ? String(row.application_deadline)
+        : null,
     skills,
     matchScore: row.match_score != null ? Number(row.match_score) : undefined,
-    createdAt: row.created_at ? String(row.created_at) : undefined,
+    createdAt: row.createdAt ? String(row.createdAt) : row.created_at ? String(row.created_at) : undefined,
   };
 }

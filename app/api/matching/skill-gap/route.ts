@@ -19,7 +19,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Job seeker access required' }, { status: 403 });
     }
 
-    const jobId = Number(new URL(request.url).searchParams.get('jobId'));
+    const jobId = new URL(request.url).searchParams.get('jobId') || '';
     if (!jobId) {
       return NextResponse.json({ error: 'jobId required' }, { status: 400 });
     }

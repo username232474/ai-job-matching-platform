@@ -60,9 +60,11 @@ export function AppShell({
             AI Job Match
           </Typography>
           {nav('/dashboard', 'Dashboard')}
-          {user.role === 'job_seeker' && nav('/jobs', 'Jobs')}
-          {(user.role === 'employer' || user.role === 'admin') && nav('/jobs/create', 'Post job')}
-          {(user.role === 'employer' || user.role === 'admin') && nav('/jobs', 'My jobs')}
+          {user.role.toUpperCase().includes('SEEKER') && nav('/jobs', 'Jobs')}
+          {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
+            nav('/jobs/create', 'Post job')}
+          {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
+            nav('/jobs', 'My jobs')}
           {nav('/profile', 'Profile')}
           <Typography variant="body2" sx={{ mr: 2, opacity: 0.9 }}>
             {user.name}

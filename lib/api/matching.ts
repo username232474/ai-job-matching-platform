@@ -1,7 +1,7 @@
 import type { SkillGapReport } from '@/lib/types/jobs';
 import { getMockSkillGap } from '@/lib/mock/jobs';
 
-export async function fetchMatchScore(jobId: number): Promise<number> {
+export async function fetchMatchScore(jobId: string): Promise<number> {
   try {
     const res = await fetch(`/api/matching/score?jobId=${jobId}`, { credentials: 'include' });
     if (res.ok) {
@@ -14,7 +14,7 @@ export async function fetchMatchScore(jobId: number): Promise<number> {
   return getMockSkillGap(jobId).matchScore;
 }
 
-export async function fetchSkillGap(jobId: number): Promise<SkillGapReport> {
+export async function fetchSkillGap(jobId: string): Promise<SkillGapReport> {
   try {
     const res = await fetch(`/api/matching/skill-gap?jobId=${jobId}`, { credentials: 'include' });
     if (res.ok) {

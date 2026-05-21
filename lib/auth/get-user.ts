@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
 export interface AuthUser {
-  id: number;
+  id: string;
   email: string;
   name: string;
   role: string;
@@ -22,7 +22,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       role: string;
     };
     return {
-      id: Number(payload.id),
+      id: String(payload.id),
       email: payload.email,
       name: payload.name,
       role: payload.role,
@@ -33,6 +33,14 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 }
 
 export function requireRole(user: AuthUser | null, roles: string[]): AuthUser | null {
-  if (!user || !roles.includes(user.role)) return null;
-  return user;
+  if (!user) return null;
+  const r = user.role.toUpperCase();
+  const ok = roles.some((allowed) => {
+    const a = allowed.toUpperCase();
+    if (a === 'JOB_SEEKER') return r.includes('SEEKER');
+    if (a === 'EMPLOYER') return r.includes('EMPLOYER');
+    if (a === 'ADMIN') return r.includes('ADMIN');
+    return r === a;
+  });
+  return ok ? user : null;
 }

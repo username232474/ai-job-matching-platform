@@ -3,13 +3,13 @@ export type ExperienceLevel = 'entry' | 'mid' | 'senior' | 'lead';
 export type SkillImportance = 'must-have' | 'nice-to-have';
 
 export interface JobSkill {
-  id: number;
+  id: string;
   name: string;
   importance: SkillImportance;
 }
 
 export interface Job {
-  id: number;
+  id: string;
   title: string;
   description: string;
   companyName: string;
@@ -42,7 +42,7 @@ export interface SkillGapItem {
 }
 
 export interface SkillGapReport {
-  jobId: number;
+  jobId: string;
   matchScore: number;
   matched: SkillGapItem[];
   partial: SkillGapItem[];

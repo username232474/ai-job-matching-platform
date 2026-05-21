@@ -26,7 +26,7 @@ export default function JobDetailPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const params = useParams();
-  const id = Number(params.id);
+  const id = String(params.id);
 
   const [job, setJob] = useState<Job | null>(null);
   const [matchScore, setMatchScore] = useState<number | null>(null);
@@ -39,7 +39,7 @@ export default function JobDetailPage() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    if (!user || Number.isNaN(id)) return;
+    if (!user || !id) return;
 
     (async () => {
       setLoading(true);
@@ -51,7 +51,7 @@ export default function JobDetailPage() {
           return;
         }
         setJob(j);
-        if (user.role === 'job_seeker') {
+        if (user.role.toUpperCase().includes('SEEKER')) {
           const [score, gap] = await Promise.all([
             fetchMatchScore(id),
             fetchSkillGap(id),

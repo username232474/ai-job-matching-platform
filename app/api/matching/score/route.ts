@@ -8,6 +8,7 @@ import {
   refreshUserProfileEmbedding,
   refreshJobEmbedding,
   getJobById,
+  getProfileEmbedding,
 } from '@/lib/jobs/service';
 import { cosineSimilarity, toMatchScore } from '@/lib/matching/similarity';
 import { generateEmbedding, embeddingToJson } from '@/lib/matching/embeddings';
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Job seeker access required' }, { status: 403 });
     }
 
-    const jobId = Number(new URL(request.url).searchParams.get('jobId'));
+    const jobId = new URL(request.url).searchParams.get('jobId') || '';
     if (!jobId) {
       return NextResponse.json({ error: 'jobId required' }, { status: 400 });
     }
@@ -38,19 +39,16 @@ export async function GET(request: Request) {
       jobEmbedding = await getJobEmbedding(jobId);
     }
 
-    let profileEmbedding: number[];
-    try {
+    let profileEmbedding = await getProfileEmbedding(user.id);
+    if (!profileEmbedding) {
       profileEmbedding = await refreshUserProfileEmbedding(user.id);
-    } catch {
-      const skillText = job.skills.map((s) => s.name).join(', ');
-      profileEmbedding = await generateEmbedding(skillText);
     }
 
     if (!jobEmbedding) {
       const text = `${job.title} ${job.description}`;
       jobEmbedding = await generateEmbedding(text);
       await sql`
-        UPDATE jobs SET embedding = ${embeddingToJson(jobEmbedding)} WHERE id = ${jobId}
+        UPDATE jobs SET "jobEmbedding" = ${embeddingToJson(jobEmbedding)} WHERE id = ${jobId}
       `;
     }
 

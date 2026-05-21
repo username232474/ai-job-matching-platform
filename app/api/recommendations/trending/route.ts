@@ -4,7 +4,6 @@ import { getCurrentUser } from '@/lib/auth/get-user';
 
 const sql = neon(process.env.DATABASE_URL!);
 
-/** Trending skills from active job postings (Day 16 market insights slice) */
 export async function GET() {
   try {
     const user = await getCurrentUser();
@@ -15,15 +14,15 @@ export async function GET() {
     const skills = await sql`
       SELECT s.name, COUNT(*)::int as demand
       FROM job_skills js
-      JOIN skills s ON s.id = js.skill_id
-      JOIN jobs j ON j.id = js.job_id AND j.is_active = true
+      JOIN skills s ON s.id = js."skillId"
+      JOIN jobs j ON j.id = js."jobId" AND j."isActive" = true
       GROUP BY s.name
       ORDER BY demand DESC
       LIMIT 10
     `;
 
     const jobs = await sql`
-      SELECT COUNT(*)::int as count FROM jobs WHERE is_active = true
+      SELECT COUNT(*)::int as count FROM jobs WHERE "isActive" = true
     `;
 
     return NextResponse.json({

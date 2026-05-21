@@ -37,7 +37,7 @@ export default function DashboardPage() {
       </Typography>
 
       <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: user.role === 'job_seeker' ? 8 : 12 }}>
+        <Grid size={{ xs: 12, md: user.role.toUpperCase().includes('SEEKER') ? 8 : 12 }}>
           <Paper sx={{ p: 3, mb: 3 }}>
             <Typography variant="h5" gutterBottom>
               Welcome, {user.name}
@@ -46,7 +46,7 @@ export default function DashboardPage() {
               Signed in as <strong>{user.role.replace('_', ' ')}</strong>
             </Typography>
 
-            {user.role === 'job_seeker' && (
+            {user.role.toUpperCase().includes('SEEKER') && (
               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                 <Button variant="contained" onClick={() => router.push('/profile')}>
                   Complete profile

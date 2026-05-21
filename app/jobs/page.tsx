@@ -44,7 +44,8 @@ export default function JobsPage() {
 
   if (authLoading || !user) return null;
 
-  const isEmployer = user.role === 'employer' || user.role === 'admin';
+  const isEmployer =
+    user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN');
 
   return (
     <AppShell maxWidth="xl">

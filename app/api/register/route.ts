@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
     // Create user
     const newUsers = await sql`
-      INSERT INTO users (email, password_hash, name, role, is_active)
+      INSERT INTO users (email, password, name, role, "isActive")
       VALUES (${email}, ${hashedPassword}, ${name}, ${role || 'job_seeker'}, true)
       RETURNING id, email, name, role
     `;
@@ -54,12 +54,20 @@ export async function POST(request: Request) {
     console.log('User created:', user);
 
     // Create job seeker profile if role is job_seeker
-    if (user.role === 'job_seeker') {
+    if (user.role === 'job_seeker' || user.role?.toUpperCase().includes('SEEKER')) {
+      const jspId = `jsp_${Date.now()}`;
       await sql`
-        INSERT INTO job_seeker_profiles (user_id)
-        VALUES (${user.id})
+        INSERT INTO job_seeker_profiles (id, "userId", "createdAt", "updatedAt")
+        VALUES (${jspId}, ${user.id}, NOW(), NOW())
       `;
       console.log('Job seeker profile created for user:', user.id);
+    }
+    if (user.role === 'employer' || user.role?.toUpperCase().includes('EMPLOYER')) {
+      const empId = `emp_${Date.now()}`;
+      await sql`
+        INSERT INTO employer_profiles (id, "userId", "companyName", "createdAt", "updatedAt")
+        VALUES (${empId}, ${user.id}, ${name}, NOW(), NOW())
+      `;
     }
 
     // Create JWT token

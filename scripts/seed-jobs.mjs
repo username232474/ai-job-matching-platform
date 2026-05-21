@@ -1,12 +1,15 @@
 /**
- * Seed sample jobs for Day 9-16 demo. Run: node scripts/seed-jobs.mjs
- * Requires DATABASE_URL in .env.local
+ * Seed sample jobs. Run: npm run db:seed
  */
 import { neon } from '@neondatabase/serverless';
 import { config } from 'dotenv';
+import { randomUUID } from 'crypto';
+
+function newId(prefix) {
+  return `${prefix}_${randomUUID().replace(/-/g, '').slice(0, 24)}`;
+}
 
 config({ path: '.env.local' });
-
 const sql = neon(process.env.DATABASE_URL);
 
 const SAMPLES = [
@@ -35,43 +38,56 @@ const SAMPLES = [
 ];
 
 async function main() {
-  const employers = await sql`SELECT id FROM users WHERE role = 'employer' LIMIT 1`;
-  let employerId = employers[0]?.id;
-  if (!employerId) {
-    const anyUser = await sql`SELECT id FROM users LIMIT 1`;
-    employerId = anyUser[0]?.id;
-  }
-  if (!employerId) {
-    console.log('No users in database — register an employer account first, then re-run seed.');
+  const users = await sql`SELECT id, name FROM users LIMIT 1`;
+  if (users.length === 0) {
+    console.log('Register a user first, then re-run: npm run db:seed');
     return;
   }
+  const userId = users[0].id;
+  let empProfile = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${userId}`;
+  if (empProfile.length === 0) {
+    const empId = newId('emp');
+    await sql`
+      INSERT INTO employer_profiles (id, "userId", "companyName", "createdAt", "updatedAt")
+      VALUES (${empId}, ${userId}, 'Demo Company', NOW(), NOW())
+    `;
+    empProfile = [{ id: empId }];
+  }
+  const employerId = empProfile[0].id;
 
   const count = await sql`SELECT COUNT(*)::int as c FROM jobs`;
   if (Number(count[0].c) > 0) {
-    console.log('Jobs already exist, skip seed.');
+    console.log('Jobs already exist — skip seed.');
     return;
   }
 
   for (const job of SAMPLES) {
-    const row = await sql`
-      INSERT INTO jobs (employer_id, title, company_name, description, location,
-        salary_min, salary_max, job_type, experience_level, is_active)
-      VALUES (${employerId}, ${job.title}, ${job.company}, ${job.description}, ${job.location},
-        ${job.salaryMin}, ${job.salaryMax}, ${job.jobType}, ${job.experienceLevel}, true)
-      RETURNING id
+    const jobId = newId('job');
+    await sql`
+      INSERT INTO jobs (
+        id, "employerId", title, company_name, description, location,
+        "salaryMin", "salaryMax", "jobType", "experienceLevel", "isActive", "updatedAt"
+      ) VALUES (
+        ${jobId}, ${employerId}, ${job.title}, ${job.company}, ${job.description}, ${job.location},
+        ${job.salaryMin}, ${job.salaryMax}, ${job.jobType}, ${job.experienceLevel}, true, NOW()
+      )
     `;
-    const jobId = row[0].id;
     for (const skillName of job.skills) {
       let skill = await sql`SELECT id FROM skills WHERE name ILIKE ${skillName}`;
       if (skill.length === 0) {
-        skill = await sql`INSERT INTO skills (name) VALUES (${skillName}) RETURNING id`;
+        const sid = newId('skill');
+        await sql`
+          INSERT INTO skills (id, name, "createdAt", "updatedAt")
+          VALUES (${sid}, ${skillName}, NOW(), NOW())
+        `;
+        skill = [{ id: sid }];
       }
       await sql`
-        INSERT INTO job_skills (job_id, skill_id, importance)
-        VALUES (${jobId}, ${skill[0].id}, 'must-have')
+        INSERT INTO job_skills (id, "jobId", "skillId", importance)
+        VALUES (${newId('js')}, ${jobId}, ${skill[0].id}, 'must-have')
       `;
     }
-    console.log('Created job:', job.title);
+    console.log('Created:', job.title);
   }
   console.log('Seed complete.');
 }

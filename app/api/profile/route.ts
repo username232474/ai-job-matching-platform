@@ -33,23 +33,16 @@ export async function GET() {
     }
 
     const profile = await sql`
-      SELECT * FROM job_seeker_profiles WHERE user_id = ${user.id}
+      SELECT * FROM job_seeker_profiles WHERE "userId" = ${user.id}
     `;
 
-    const skills = await sql`
-      SELECT s.*, us.proficiency, us.years_of_experience
-      FROM user_skills us
-      JOIN skills s ON us.skill_id = s.id
-      WHERE us.user_id = ${user.id}
-    `;
+    const skills: unknown[] = [];
 
     const workExperience = await sql`
-      SELECT * FROM work_experiences WHERE user_id = ${user.id} ORDER BY start_date DESC
+      SELECT * FROM work_experiences WHERE "jobSeekerId" = ${user.id} ORDER BY "startDate" DESC
     `;
 
-    const education = await sql`
-      SELECT * FROM education WHERE user_id = ${user.id} ORDER BY start_date DESC
-    `;
+    const education: unknown[] = [];
 
     return NextResponse.json({
       user: { id: user.id, email: user.email, name: user.name, role: user.role },
@@ -78,12 +71,10 @@ export async function PUT(request: Request) {
       UPDATE job_seeker_profiles
       SET bio = ${bio || null},
           location = ${location || null},
-          avatar_url = ${avatarUrl || null},
-          portfolio_url = ${portfolioUrl || null},
-          github_url = ${githubUrl || null},
-          linkedin_url = ${linkedinUrl || null},
-          updated_at = NOW()
-      WHERE user_id = ${user.id}
+          "githubUrl" = ${githubUrl || null},
+          "linkedinUrl" = ${linkedinUrl || null},
+          "updatedAt" = NOW()
+      WHERE "userId" = ${user.id}
     `;
 
     return NextResponse.json({ success: true });

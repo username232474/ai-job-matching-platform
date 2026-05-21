@@ -23,7 +23,7 @@ function namesMatch(a: string, b: string): boolean {
 }
 
 export async function buildSkillGapReport(
-  jobId: number,
+  jobId: string,
   jobSkills: JobSkillRow[],
   userSkills: UserSkillRow[],
   profileEmbedding: number[] | null,

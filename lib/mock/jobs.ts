@@ -2,7 +2,7 @@ import type { Job, JobRecommendation, SkillGapReport } from '@/lib/types/jobs';
 
 export const MOCK_JOBS: Job[] = [
   {
-    id: 1,
+    id: 'job_mock_1',
     title: 'Frontend Developer',
     description:
       'Build responsive web applications with React and TypeScript. Collaborate with design and backend teams.',
@@ -15,14 +15,14 @@ export const MOCK_JOBS: Job[] = [
     isActive: true,
     applicationDeadline: '2026-08-01',
     skills: [
-      { id: 1, name: 'React', importance: 'must-have' },
-      { id: 2, name: 'TypeScript', importance: 'must-have' },
-      { id: 3, name: 'CSS', importance: 'nice-to-have' },
+      { id: 's1', name: 'React', importance: 'must-have' },
+      { id: 's2', name: 'TypeScript', importance: 'must-have' },
+      { id: 's3', name: 'CSS', importance: 'nice-to-have' },
     ],
     matchScore: 82,
   },
   {
-    id: 2,
+    id: 'job_mock_2',
     title: 'Full Stack Engineer',
     description:
       'Work on Next.js APIs, PostgreSQL, and AI-powered matching features for a job platform.',
@@ -35,14 +35,14 @@ export const MOCK_JOBS: Job[] = [
     isActive: true,
     applicationDeadline: '2026-09-15',
     skills: [
-      { id: 4, name: 'Next.js', importance: 'must-have' },
-      { id: 5, name: 'PostgreSQL', importance: 'must-have' },
-      { id: 6, name: 'Node.js', importance: 'must-have' },
+      { id: 's4', name: 'Next.js', importance: 'must-have' },
+      { id: 's5', name: 'PostgreSQL', importance: 'must-have' },
+      { id: 's6', name: 'Node.js', importance: 'must-have' },
     ],
     matchScore: 74,
   },
   {
-    id: 3,
+    id: 'job_mock_3',
     title: 'Junior UI Developer',
     description:
       'Assist in building Material UI dashboards and data visualizations for HR tech products.',
@@ -55,13 +55,13 @@ export const MOCK_JOBS: Job[] = [
     isActive: true,
     applicationDeadline: null,
     skills: [
-      { id: 7, name: 'JavaScript', importance: 'must-have' },
-      { id: 8, name: 'Material UI', importance: 'nice-to-have' },
+      { id: 's7', name: 'JavaScript', importance: 'must-have' },
+      { id: 's8', name: 'Material UI', importance: 'nice-to-have' },
     ],
     matchScore: 91,
   },
   {
-    id: 4,
+    id: 'job_mock_4',
     title: 'Backend JavaScript Engineer',
     description:
       'Design REST APIs, integrate vector search, and optimize database queries for semantic job matching.',
@@ -74,9 +74,9 @@ export const MOCK_JOBS: Job[] = [
     isActive: true,
     applicationDeadline: '2026-07-20',
     skills: [
-      { id: 9, name: 'Node.js', importance: 'must-have' },
-      { id: 10, name: 'Drizzle ORM', importance: 'nice-to-have' },
-      { id: 11, name: 'pgvector', importance: 'nice-to-have' },
+      { id: 's9', name: 'Node.js', importance: 'must-have' },
+      { id: 's10', name: 'Drizzle ORM', importance: 'nice-to-have' },
+      { id: 's11', name: 'pgvector', importance: 'nice-to-have' },
     ],
     matchScore: 68,
   },
@@ -90,11 +90,11 @@ export const MOCK_RECOMMENDATIONS: JobRecommendation[] = MOCK_JOBS.slice(0, 3).m
   })
 );
 
-export function getMockJob(id: number): Job | undefined {
+export function getMockJob(id: string): Job | undefined {
   return MOCK_JOBS.find((j) => j.id === id);
 }
 
-export function getMockSkillGap(jobId: number): SkillGapReport {
+export function getMockSkillGap(jobId: string): SkillGapReport {
   const job = getMockJob(jobId) ?? MOCK_JOBS[0];
   return {
     jobId,
