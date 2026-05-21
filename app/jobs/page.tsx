@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Grid, Typography, Box, Alert, CircularProgress } from '@mui/material';
+import { Grid, Typography, Box, Alert, CircularProgress, Button } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppShell } from '@/components/layout/AppShell';
 import { JobFiltersSidebar } from '@/components/jobs/JobFiltersSidebar';
@@ -19,23 +19,16 @@ export default function JobsPage() {
   const [appliedFilters, setAppliedFilters] = useState<JobFilters>(EMPTY_FILTERS);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
-  const [usingMock, setUsingMock] = useState(false);
+  const [error, setError] = useState('');
 
   const loadJobs = useCallback(async (f: JobFilters) => {
     setLoading(true);
+    setError('');
     try {
-      const res = await fetch(
-        `/api/jobs?${new URLSearchParams(
-          Object.entries(f).filter(([, v]) => v != null && v !== '') as [string, string][]
-        )}`,
-        { credentials: 'include' }
-      );
-      setUsingMock(!res.ok);
       const list = await fetchJobs(f);
       setJobs(list);
     } catch {
-      setUsingMock(true);
-      setJobs(await fetchJobs(f));
+      setError('Failed to load jobs');
     } finally {
       setLoading(false);
     }
@@ -51,19 +44,27 @@ export default function JobsPage() {
 
   if (authLoading || !user) return null;
 
+  const isEmployer = user.role === 'employer' || user.role === 'admin';
+
   return (
     <AppShell maxWidth="xl">
-      <Typography variant="h4" gutterBottom>
-        Browse jobs
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Semantic matches powered by AI — filter to find roles that fit you.
-      </Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+        <Typography variant="h4">
+          {isEmployer ? 'Job listings' : 'Browse jobs'}
+        </Typography>
+        {isEmployer && (
+          <Button variant="contained" onClick={() => router.push('/jobs/create')}>
+            Post new job
+          </Button>
+        )}
+      </Box>
 
-      {usingMock && (
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+
+      {jobs.length === 0 && !loading && (
         <Alert severity="info" sx={{ mb: 2 }}>
-          Jobs API not available yet — showing sample listings. Abebech&apos;s{' '}
-          <code>/api/jobs</code> will replace these automatically.
+          No jobs yet. Employers can post jobs, or run{' '}
+          <code>npm run db:seed</code> for sample data.
         </Alert>
       )}
 
@@ -84,8 +85,6 @@ export default function JobsPage() {
             <Box sx={{ textAlign: 'center', py: 8 }}>
               <CircularProgress />
             </Box>
-          ) : jobs.length === 0 ? (
-            <Typography color="text.secondary">No jobs match your filters.</Typography>
           ) : (
             jobs.map((job) => <JobCard key={job.id} job={job} />)
           )}

@@ -6,11 +6,10 @@ import {
   Typography,
   List,
   ListItem,
-  ListItemText,
   ListItemButton,
+  ListItemText,
   Box,
   CircularProgress,
-  Alert,
 } from '@mui/material';
 import { useRouter } from 'next/navigation';
 import { fetchJobRecommendations } from '@/lib/api/recommendations';
@@ -21,23 +20,12 @@ export function JobRecommendations() {
   const router = useRouter();
   const [items, setItems] = useState<JobRecommendation[]>([]);
   const [loading, setLoading] = useState(true);
-  const [usingMock, setUsingMock] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetch('/api/recommendations/jobs', { credentials: 'include' });
-        setUsingMock(!res.ok);
-        const data = await fetchJobRecommendations();
-        setItems(data);
-      } catch {
-        setUsingMock(true);
-        const data = await fetchJobRecommendations();
-        setItems(data);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    fetchJobRecommendations()
+      .then(setItems)
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) {
@@ -51,13 +39,8 @@ export function JobRecommendations() {
   return (
     <Paper sx={{ p: 3 }}>
       <Typography variant="h6" gutterBottom>
-        Recommended for you
+        Top 5 recommended jobs today
       </Typography>
-      {usingMock && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Showing sample recommendations until Abebech&apos;s API is connected.
-        </Alert>
-      )}
       <List disablePadding>
         {items.map(({ job, matchScore, reason }) => (
           <ListItem key={job.id} disablePadding sx={{ mb: 1 }}>
@@ -82,7 +65,7 @@ export function JobRecommendations() {
               >
                 <ListItemText
                   primary={job.title}
-                  secondary={`${job.companyName} · ${reason ?? 'Based on your profile'}`}
+                  secondary={`${job.companyName} · ${reason ?? 'AI match'}`}
                 />
                 <MatchScoreDisplay score={matchScore} size="small" showLabel={false} />
               </Box>
@@ -91,7 +74,9 @@ export function JobRecommendations() {
         ))}
       </List>
       {items.length === 0 && (
-        <Typography color="text.secondary">No recommendations yet. Complete your profile.</Typography>
+        <Typography color="text.secondary">
+          Add skills to your profile to get personalized recommendations.
+        </Typography>
       )}
     </Paper>
   );

@@ -2,9 +2,9 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   turbopack: {
-    // Set the root to your project directory
     root: __dirname,
   },
+  serverExternalPackages: ['@xenova/transformers', 'onnxruntime-node'],
 };
 
 export default nextConfig;

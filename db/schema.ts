@@ -50,6 +50,7 @@ export const jobs = pgTable('jobs', {
   id: serial('id').primaryKey(),
   employerId: integer('employer_id').references(() => users.id),
   title: varchar('title', { length: 255 }).notNull(),
+  companyName: varchar('company_name', { length: 255 }),
   description: text('description'),
   location: varchar('location', { length: 255 }),
   salaryMin: integer('salary_min'),

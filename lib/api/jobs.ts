@@ -15,14 +15,11 @@ function buildQuery(filters: JobFilters): string {
 }
 
 export async function fetchJobs(filters: JobFilters = {}): Promise<Job[]> {
-  try {
-    const res = await fetch(`/api/jobs${buildQuery(filters)}`, { credentials: 'include' });
-    if (res.ok) {
-      const data = await res.json();
-      return data.jobs ?? data;
-    }
-  } catch {
-    /* Abebech API not ready — use mock */
+  const res = await fetch(`/api/jobs${buildQuery(filters)}`, { credentials: 'include' });
+  if (res.ok) {
+    const data = await res.json();
+    const jobs = data.jobs ?? data;
+    if (Array.isArray(jobs) && jobs.length > 0) return jobs;
   }
   return filterMockJobs(filters as Record<string, string | number | boolean | undefined>);
 }

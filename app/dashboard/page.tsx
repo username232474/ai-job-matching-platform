@@ -4,16 +4,17 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import {
-  Box,
   Typography,
   Button,
   Paper,
   Grid,
   Card,
   CardContent,
+  Box,
 } from '@mui/material';
 import { AppShell } from '@/components/layout/AppShell';
 import { JobRecommendations } from '@/components/dashboard/JobRecommendations';
+import { TrendingSkills } from '@/components/dashboard/TrendingSkills';
 
 export default function DashboardPage() {
   const { user, loading } = useAuth();
@@ -42,16 +43,12 @@ export default function DashboardPage() {
               Welcome, {user.name}
             </Typography>
             <Typography variant="body1" sx={{ mb: 2 }}>
-              Your account is active as <strong>{user.role.replace('_', ' ')}</strong>.
+              Signed in as <strong>{user.role.replace('_', ' ')}</strong>
             </Typography>
 
             {user.role === 'job_seeker' && (
-              <Box sx={{ mt: 2 }}>
-                <Button
-                  variant="contained"
-                  onClick={() => router.push('/profile')}
-                  sx={{ mr: 2, mb: 1 }}
-                >
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <Button variant="contained" onClick={() => router.push('/profile')}>
                   Complete profile
                 </Button>
                 <Button variant="outlined" onClick={() => router.push('/jobs')}>
@@ -60,43 +57,46 @@ export default function DashboardPage() {
               </Box>
             )}
 
-            {user.role === 'employer' && (
-              <Box sx={{ mt: 2 }}>
-                <Typography variant="body2" color="text.secondary">
-                  Job posting is handled on Abebech&apos;s branch — create jobs via API when merged.
-                </Typography>
+            {(user.role === 'employer' || user.role === 'admin') && (
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <Button variant="contained" onClick={() => router.push('/jobs/create')}>
+                  Post a job
+                </Button>
+                <Button variant="outlined" onClick={() => router.push('/jobs')}>
+                  View listings
+                </Button>
               </Box>
             )}
           </Paper>
         </Grid>
 
         {user.role === 'job_seeker' && (
-          <>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Card>
-                <CardContent>
-                  <Typography variant="h6" gutterBottom>
-                    Profile tip
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Add skills and experience to improve AI match scores.
-                  </Typography>
-                  <Button
-                    size="small"
-                    color="primary"
-                    onClick={() => router.push('/profile')}
-                    sx={{ mt: 2 }}
-                  >
-                    Go to profile
-                  </Button>
-                </CardContent>
-              </Card>
-            </Grid>
-            <Grid size={{ xs: 12 }}>
-              <JobRecommendations />
-            </Grid>
-          </>
+          <Grid size={{ xs: 12, md: 4 }}>
+            <Card sx={{ mb: 2 }}>
+              <CardContent>
+                <Typography variant="h6" gutterBottom>
+                  Profile tip
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  More skills = better AI match scores and recommendations.
+                </Typography>
+                <Button size="small" sx={{ mt: 2 }} onClick={() => router.push('/profile')}>
+                  Edit profile
+                </Button>
+              </CardContent>
+            </Card>
+          </Grid>
         )}
+
+        {user.role === 'job_seeker' && (
+          <Grid size={{ xs: 12, md: 8 }}>
+            <JobRecommendations />
+          </Grid>
+        )}
+
+        <Grid size={{ xs: 12, md: user.role === 'job_seeker' ? 4 : 12 }}>
+          <TrendingSkills />
+        </Grid>
       </Grid>
     </AppShell>
   );

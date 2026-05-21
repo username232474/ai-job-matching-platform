@@ -32,7 +32,7 @@ export default function JobDetailPage() {
   const [matchScore, setMatchScore] = useState<number | null>(null);
   const [skillGap, setSkillGap] = useState<SkillGapReport | null>(null);
   const [loading, setLoading] = useState(true);
-  const [usingMock, setUsingMock] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
@@ -43,27 +43,24 @@ export default function JobDetailPage() {
 
     (async () => {
       setLoading(true);
+      setLoadError('');
       try {
-        const jobRes = await fetch(`/api/jobs/${id}`, { credentials: 'include' });
-        setUsingMock(!jobRes.ok);
         const j = await fetchJobById(id);
         if (!j) {
-          setJob(null);
+          setLoadError('Job not found');
           return;
         }
         setJob(j);
-        const score = await fetchMatchScore(id);
-        setMatchScore(score);
-        const gap = await fetchSkillGap(id);
-        setSkillGap(gap);
-      } catch {
-        setUsingMock(true);
-        const j = await fetchJobById(id);
-        setJob(j);
-        if (j) {
-          setMatchScore(await fetchMatchScore(id));
-          setSkillGap(await fetchSkillGap(id));
+        if (user.role === 'job_seeker') {
+          const [score, gap] = await Promise.all([
+            fetchMatchScore(id),
+            fetchSkillGap(id),
+          ]);
+          setMatchScore(score);
+          setSkillGap(gap);
         }
+      } catch {
+        setLoadError('Failed to load job details');
       } finally {
         setLoading(false);
       }
@@ -77,6 +74,9 @@ export default function JobDetailPage() {
       <AppShell>
         <Box sx={{ textAlign: 'center', py: 8 }}>
           <CircularProgress />
+          <Typography sx={{ mt: 2 }} color="text.secondary">
+            Loading match analysis…
+          </Typography>
         </Box>
       </AppShell>
     );
@@ -85,7 +85,7 @@ export default function JobDetailPage() {
   if (!job) {
     return (
       <AppShell>
-        <Alert severity="error">Job not found.</Alert>
+        <Alert severity="error">{loadError || 'Job not found'}</Alert>
         <Button startIcon={<ArrowBackIcon />} onClick={() => router.push('/jobs')} sx={{ mt: 2 }}>
           Back to jobs
         </Button>
@@ -98,12 +98,6 @@ export default function JobDetailPage() {
       <Button startIcon={<ArrowBackIcon />} onClick={() => router.push('/jobs')} sx={{ mb: 2 }}>
         Back to jobs
       </Button>
-
-      {usingMock && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Match &amp; skill gap use sample data until <code>/api/matching/*</code> is live.
-        </Alert>
-      )}
 
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 8 }}>
@@ -136,18 +130,11 @@ export default function JobDetailPage() {
                 />
               ))}
             </Box>
-            {user.role === 'job_seeker' && (
-              <Button variant="contained" sx={{ mt: 3 }} disabled>
-                Apply (coming with applications module)
-              </Button>
-            )}
           </Paper>
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
-          {matchScore != null && (
-            <Box sx={{ mb: 2 }}>
-              <MatchScoreDisplay score={matchScore} size="large" />
-            </Box>
+          {matchScore != null && user.role === 'job_seeker' && (
+            <MatchScoreDisplay score={matchScore} size="large" />
           )}
         </Grid>
         {skillGap && user.role === 'job_seeker' && (

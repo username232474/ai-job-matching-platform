@@ -16,7 +16,7 @@ export function AppShell({
   maxWidth = 'lg',
 }: {
   children: React.ReactNode;
-  maxWidth?: 'lg' | 'xl' | false;
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | false;
 }) {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
@@ -61,6 +61,8 @@ export function AppShell({
           </Typography>
           {nav('/dashboard', 'Dashboard')}
           {user.role === 'job_seeker' && nav('/jobs', 'Jobs')}
+          {(user.role === 'employer' || user.role === 'admin') && nav('/jobs/create', 'Post job')}
+          {(user.role === 'employer' || user.role === 'admin') && nav('/jobs', 'My jobs')}
           {nav('/profile', 'Profile')}
           <Typography variant="body2" sx={{ mr: 2, opacity: 0.9 }}>
             {user.name}
