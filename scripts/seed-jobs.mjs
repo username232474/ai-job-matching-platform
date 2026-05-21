@@ -38,12 +38,12 @@ async function main() {
   const employers = await sql`SELECT id FROM users WHERE role = 'employer' LIMIT 1`;
   let employerId = employers[0]?.id;
   if (!employerId) {
-    const created = await sql`
-      INSERT INTO users (email, password_hash, name, role, is_active)
-      VALUES ('employer@demo.com', 'seed', 'Demo Employer', 'employer', true)
-      RETURNING id
-    `;
-    employerId = created[0].id;
+    const anyUser = await sql`SELECT id FROM users LIMIT 1`;
+    employerId = anyUser[0]?.id;
+  }
+  if (!employerId) {
+    console.log('No users in database — register an employer account first, then re-run seed.');
+    return;
   }
 
   const count = await sql`SELECT COUNT(*)::int as c FROM jobs`;
