@@ -1,0 +1,143 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  Box,
+  Button,
+  Typography,
+  Alert,
+  LinearProgress,
+  Card,
+  CardContent,
+  IconButton,
+} from '@mui/material';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import DeleteIcon from '@mui/icons-material/Delete';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+
+interface ResumeUploadProps {
+  currentResumeUrl?: string | null;
+  onUploadComplete: (url: string) => void;
+  onDelete: () => void;
+}
+
+export default function ResumeUpload({ currentResumeUrl, onUploadComplete, onDelete }: ResumeUploadProps) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== 'application/pdf') {
+      setError('Please upload a PDF file');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('File size must be less than 5MB');
+      return;
+    }
+
+    setUploading(true);
+    setError('');
+    
+    const formData = new FormData();
+    formData.append('resume', file);
+
+    try {
+      const response = await fetch('/api/profile/resume', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setSuccess('Resume uploaded successfully!');
+        onUploadComplete(data.url);
+        setTimeout(() => setSuccess(''), 3000);
+      } else {
+        setError(data.error || 'Upload failed');
+      }
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <Card sx={{ mb: 3 }}>
+      <CardContent>
+        <Typography variant="h6" gutterBottom>
+          Resume / CV
+        </Typography>
+        
+        {error && (
+          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>
+            {error}
+          </Alert>
+        )}
+        
+        {success && (
+          <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess('')}>
+            {success}
+          </Alert>
+        )}
+
+        {currentResumeUrl ? (
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: '#f5f5f5', borderRadius: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <PictureAsPdfIcon sx={{ color: '#d32f2f', mr: 1 }} />
+              <Box>
+                <Typography variant="body2">Current Resume</Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  Click to view or download
+                </Typography>
+              </Box>
+            </Box>
+            <Box>
+              <Button size="small" href={currentResumeUrl} target="_blank" sx={{ mr: 1 }}>
+                View
+              </Button>
+              <IconButton size="small" color="error" onClick={onDelete}>
+                <DeleteIcon />
+              </IconButton>
+            </Box>
+          </Box>
+        ) : (
+          <Box
+            sx={{
+              border: '2px dashed #ccc',
+              borderRadius: 2,
+              p: 3,
+              textAlign: 'center',
+              cursor: 'pointer',
+              '&:hover': { borderColor: '#1976d2', bgcolor: '#f5f5f5' }
+            }}
+          >
+            <input
+              type="file"
+              accept=".pdf"
+              onChange={handleFileUpload}
+              style={{ display: 'none' }}
+              id="resume-upload"
+              disabled={uploading}
+            />
+            <label htmlFor="resume-upload">
+              <Button component="span" startIcon={<CloudUploadIcon />} disabled={uploading}>
+                {uploading ? 'Uploading...' : 'Upload Resume (PDF)'}
+              </Button>
+            </label>
+            {uploading && <LinearProgress sx={{ mt: 2 }} />}
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
+              Max file size: 5MB. PDF only.
+            </Typography>
+          </Box>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

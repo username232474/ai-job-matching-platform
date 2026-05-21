@@ -4,27 +4,26 @@ import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 
 const sql = neon(process.env.DATABASE_URL!);
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
-interface JWTPayload {
-  id: string;
+interface JwtPayload {
+  id: number;
   email: string;
   name: string;
   role: string;
 }
 
-async function getCurrentUser(): Promise<JWTPayload | null> {
+async function getCurrentUser(): Promise<JwtPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get('auth_token')?.value;
   if (!token) return null;
   try {
-    return jwt.verify(token, JWT_SECRET) as JWTPayload;
+    return jwt.verify(token, JWT_SECRET) as JwtPayload;
   } catch {
     return null;
   }
 }
 
-// GET - Fetch user profile
 export async function GET() {
   try {
     const user = await getCurrentUser();
@@ -58,13 +57,11 @@ export async function GET() {
       workExperience,
       education
     });
-  } catch (error) {
-    console.error('Profile fetch error:', error);
+  } catch {
     return NextResponse.json({ error: 'Failed to fetch profile' }, { status: 500 });
   }
 }
 
-// PUT - Update profile
 export async function PUT(request: Request) {
   try {
     const user = await getCurrentUser();
@@ -72,23 +69,22 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { bio, location, avatarUrl, portfolioUrl, githubUrl, linkedinUrl } = await request.json();
+    const { bio, location, githubUrl, linkedinUrl, portfolioUrl, hasNoExperience } = await request.json();
 
     await sql`
       UPDATE job_seeker_profiles
       SET bio = ${bio || null},
           location = ${location || null},
-          avatar_url = ${avatarUrl || null},
-          portfolio_url = ${portfolioUrl || null},
           github_url = ${githubUrl || null},
           linkedin_url = ${linkedinUrl || null},
+          portfolio_url = ${portfolioUrl || null},
+          has_no_experience = ${hasNoExperience || false},
           updated_at = NOW()
       WHERE user_id = ${user.id}
     `;
 
     return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Profile update error:', error);
+  } catch {
     return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 });
   }
 }

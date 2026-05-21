@@ -37,6 +37,26 @@ export default function DashboardPage() {
     }
   }, [user, loading, router]);
 
+  const handleLogout = async () => {
+    await logout();
+  };
+
+  const handleProfileClick = () => {
+    router.push('/profile');
+  };
+
+  const handleBrowseJobs = () => {
+    router.push('/jobs');
+  };
+
+  const handlePostJob = () => {
+    router.push('/jobs/create');
+  };
+
+  const handleFindCandidates = () => {
+    router.push('/candidates');
+  };
+
   if (loading) {
     return (
       <Container>
@@ -56,13 +76,13 @@ export default function DashboardPage() {
           <Typography variant="h6" sx={{ flexGrow: 1 }}>
             AI Job Matching Platform
           </Typography>
-          <Button color="inherit" onClick={() => router.push('/profile')} sx={{ mr: 2 }}>
+          <Button color="inherit" onClick={handleProfileClick} sx={{ mr: 2 }}>
             My Profile
           </Button>
           <Typography sx={{ mr: 2 }}>
             {user.name} ({user.role})
           </Typography>
-          <Button color="inherit" onClick={logout}>
+          <Button color="inherit" onClick={handleLogout}>
             Logout
           </Button>
         </Toolbar>
@@ -75,12 +95,12 @@ export default function DashboardPage() {
           </Typography>
           
           <Grid container spacing={3}>
-            <Grid item xs={12} md={8}>
+            <Grid size={{ xs: 12, md: 8 }}>
               <Paper sx={{ p: 3, mb: 3 }}>
                 <Typography variant="h5" gutterBottom>
                   Welcome, {user.name}! 🎉
                 </Typography>
-                <Typography variant="body1" paragraph>
+                <Typography variant="body1" sx={{ mb: 2 }}>
                   Your account has been successfully created.
                 </Typography>
                 
@@ -90,7 +110,7 @@ export default function DashboardPage() {
                     <Button 
                       variant="contained" 
                       color="primary" 
-                      onClick={() => router.push('/profile')}
+                      onClick={handleProfileClick}
                       sx={{ mr: 2 }}
                     >
                       Complete Your Profile
@@ -98,7 +118,7 @@ export default function DashboardPage() {
                     <Button 
                       variant="outlined" 
                       color="primary"
-                      onClick={() => router.push('/jobs')}
+                      onClick={handleBrowseJobs}
                     >
                       Browse Jobs
                     </Button>
@@ -111,7 +131,7 @@ export default function DashboardPage() {
                     <Button 
                       variant="contained" 
                       color="primary" 
-                      onClick={() => router.push('/jobs/create')}
+                      onClick={handlePostJob}
                       sx={{ mr: 2 }}
                     >
                       Post a Job
@@ -119,7 +139,7 @@ export default function DashboardPage() {
                     <Button 
                       variant="outlined" 
                       color="primary"
-                      onClick={() => router.push('/candidates')}
+                      onClick={handleFindCandidates}
                     >
                       Find Candidates
                     </Button>
@@ -128,17 +148,17 @@ export default function DashboardPage() {
               </Paper>
             </Grid>
 
-            <Grid item xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Card>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>Profile Status</Typography>
-                  <Typography variant="body2" color="textSecondary">
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     Complete your profile to get better job matches!
                   </Typography>
                   <Button 
                     size="small" 
                     color="primary" 
-                    onClick={() => router.push('/profile')}
+                    onClick={handleProfileClick}
                     sx={{ mt: 2 }}
                   >
                     Go to Profile →
