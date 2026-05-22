@@ -1,6 +1,5 @@
 import { pgTable, serial, varchar, text, integer, boolean, timestamp, decimal, jsonb } from 'drizzle-orm/pg-core';
 
-// Users table
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   email: varchar('email', { length: 255 }).unique().notNull(),
@@ -12,7 +11,6 @@ export const users = pgTable('users', {
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
-// Job Seeker Profiles
 export const jobSeekerProfiles = pgTable('job_seeker_profiles', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').references(() => users.id),
@@ -24,11 +22,11 @@ export const jobSeekerProfiles = pgTable('job_seeker_profiles', {
   portfolioUrl: text('portfolio_url'),
   githubUrl: text('github_url'),
   linkedinUrl: text('linkedin_url'),
+  hasNoExperience: boolean('has_no_experience').default(false),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
-// Skills table
 export const skills = pgTable('skills', {
   id: serial('id').primaryKey(),
   name: varchar('name', { length: 255 }).unique().notNull(),
@@ -36,7 +34,6 @@ export const skills = pgTable('skills', {
   embedding: text('embedding'),
 });
 
-// User Skills
 export const userSkills = pgTable('user_skills', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').references(() => users.id),
@@ -45,7 +42,6 @@ export const userSkills = pgTable('user_skills', {
   yearsOfExperience: decimal('years_of_experience'),
 });
 
-// Jobs table
 export const jobs = pgTable('jobs', {
   id: serial('id').primaryKey(),
   employerId: integer('employer_id').references(() => users.id),
@@ -56,6 +52,7 @@ export const jobs = pgTable('jobs', {
   salaryMax: integer('salary_max'),
   jobType: varchar('job_type', { length: 100 }),
   experienceLevel: varchar('experience_level', { length: 50 }),
+  category: varchar('category', { length: 100 }),
   isActive: boolean('is_active').default(true),
   applicationDeadline: timestamp('application_deadline'),
   embedding: text('embedding'),
@@ -63,7 +60,6 @@ export const jobs = pgTable('jobs', {
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
-// Job Skills
 export const jobSkills = pgTable('job_skills', {
   id: serial('id').primaryKey(),
   jobId: integer('job_id').references(() => jobs.id),
@@ -71,7 +67,6 @@ export const jobSkills = pgTable('job_skills', {
   importance: varchar('importance', { length: 50 }),
 });
 
-// Applications
 export const applications = pgTable('applications', {
   id: serial('id').primaryKey(),
   jobId: integer('job_id').references(() => jobs.id),
@@ -83,7 +78,6 @@ export const applications = pgTable('applications', {
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
-// Notifications
 export const notifications = pgTable('notifications', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').references(() => users.id),
@@ -95,7 +89,6 @@ export const notifications = pgTable('notifications', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
-// Work Experience
 export const workExperiences = pgTable('work_experiences', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').references(() => users.id),
@@ -108,7 +101,6 @@ export const workExperiences = pgTable('work_experiences', {
   description: text('description'),
 });
 
-// Education
 export const education = pgTable('education', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').references(() => users.id),
