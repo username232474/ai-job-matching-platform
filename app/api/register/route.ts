@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { newId } from '@/lib/db/ids';
 
 const sql = neon(process.env.DATABASE_URL!);
 const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-this-to-something-secure-32-chars';
@@ -43,10 +44,11 @@ export async function POST(request: Request) {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create user
+    // Create user — id must be provided (no serial default on this table)
+    const userId = newId('usr');
     const newUsers = await sql`
-      INSERT INTO users (email, password, name, role, "isActive")
-      VALUES (${email}, ${hashedPassword}, ${name}, ${role || 'job_seeker'}, true)
+      INSERT INTO users (id, email, password, name, role, "isActive", "createdAt", "updatedAt")
+      VALUES (${userId}, ${email}, ${hashedPassword}, ${name}, ${role || 'job_seeker'}, true, NOW(), NOW())
       RETURNING id, email, name, role
     `;
     
