@@ -15,6 +15,8 @@ import {
 import { AppShell } from '@/components/layout/AppShell';
 import { JobRecommendations } from '@/components/dashboard/JobRecommendations';
 import { TrendingSkills } from '@/components/dashboard/TrendingSkills';
+import { ApplicationsTracker } from '@/components/applications/ApplicationsTracker';
+import { EmployerHiringPanel } from '@/components/applications/EmployerHiringPanel';
 
 export default function DashboardPage() {
   const { user, loading } = useAuth();
@@ -30,6 +32,11 @@ export default function DashboardPage() {
     return null;
   }
 
+  const isSeeker = user.role.toUpperCase().includes('SEEKER');
+  const isEmployer =
+    user.role.toUpperCase().includes('EMPLOYER') ||
+    user.role.toUpperCase().includes('ADMIN');
+
   return (
     <AppShell>
       <Typography variant="h4" gutterBottom>
@@ -37,7 +44,7 @@ export default function DashboardPage() {
       </Typography>
 
       <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: user.role.toUpperCase().includes('SEEKER') ? 8 : 12 }}>
+        <Grid size={{ xs: 12, md: isSeeker ? 8 : 12 }}>
           <Paper sx={{ p: 3, mb: 3 }}>
             <Typography variant="h5" gutterBottom>
               Welcome, {user.name}
@@ -46,7 +53,7 @@ export default function DashboardPage() {
               Signed in as <strong>{user.role.replace('_', ' ')}</strong>
             </Typography>
 
-            {user.role.toUpperCase().includes('SEEKER') && (
+            {isSeeker && (
               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                 <Button variant="contained" onClick={() => router.push('/profile')}>
                   Complete profile
@@ -54,13 +61,19 @@ export default function DashboardPage() {
                 <Button variant="outlined" onClick={() => router.push('/jobs')}>
                   Browse jobs
                 </Button>
+                <Button variant="outlined" onClick={() => router.push('/applications')}>
+                  My applications
+                </Button>
               </Box>
             )}
 
-            {(user.role === 'employer' || user.role === 'admin') && (
+            {isEmployer && (
               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                 <Button variant="contained" onClick={() => router.push('/jobs/create')}>
                   Post a job
+                </Button>
+                <Button variant="outlined" onClick={() => router.push('/employer/jobs')}>
+                  Manage jobs
                 </Button>
                 <Button variant="outlined" onClick={() => router.push('/jobs')}>
                   View listings
@@ -70,7 +83,7 @@ export default function DashboardPage() {
           </Paper>
         </Grid>
 
-        {user.role === 'job_seeker' && (
+        {isSeeker && (
           <Grid size={{ xs: 12, md: 4 }}>
             <Card sx={{ mb: 2 }}>
               <CardContent>
@@ -88,15 +101,34 @@ export default function DashboardPage() {
           </Grid>
         )}
 
-        {user.role === 'job_seeker' && (
-          <Grid size={{ xs: 12, md: 8 }}>
-            <JobRecommendations />
+        {isSeeker && (
+          <>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <ApplicationsTracker />
+            </Grid>
+            <Grid size={{ xs: 12, md: 8 }}>
+              <JobRecommendations />
+            </Grid>
+          </>
+        )}
+
+        {isEmployer && (
+          <Grid size={{ xs: 12, md: isSeeker ? 4 : 6 }}>
+            <EmployerHiringPanel />
           </Grid>
         )}
 
-        <Grid size={{ xs: 12, md: user.role === 'job_seeker' ? 4 : 12 }}>
-          <TrendingSkills />
-        </Grid>
+        {isSeeker && (
+          <Grid size={{ xs: 12, md: 4 }}>
+            <TrendingSkills />
+          </Grid>
+        )}
+
+        {!isSeeker && isEmployer && (
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TrendingSkills />
+          </Grid>
+        )}
       </Grid>
     </AppShell>
   );

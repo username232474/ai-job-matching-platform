@@ -23,6 +23,7 @@ export interface Job {
   skills: JobSkill[];
   matchScore?: number;
   createdAt?: string;
+  employerId?: string;
 }
 
 export interface JobFilters {
@@ -54,4 +55,32 @@ export interface JobRecommendation {
   job: Job;
   matchScore: number;
   reason?: string;
+}
+
+export type ApplicationStatus = 'applied' | 'reviewed' | 'shortlisted' | 'rejected' | 'hired';
+
+export interface Application {
+  id: string;
+  jobId: string;
+  seekerId: string;
+  status: ApplicationStatus;
+  matchScore: number | null;
+  coverLetter: string | null;
+  appliedAt: string;
+  updatedAt: string;
+}
+
+export interface ApplicationWithJob extends Application {
+  job: Job;
+}
+
+export interface ApplicantView {
+  applicationId: string;
+  seekerId: string;
+  seekerName: string;
+  seekerEmail: string;
+  status: ApplicationStatus;
+  matchScore: number | null;
+  coverLetter: string | null;
+  appliedAt: string;
 }

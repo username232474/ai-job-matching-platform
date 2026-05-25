@@ -6,6 +6,7 @@ import {
   refreshJobEmbedding,
   upsertSkillByName,
 } from '@/lib/jobs/service';
+import { employerCanManageJob } from '@/lib/jobs/employer-access';
 
 const sql = neon(process.env.DATABASE_URL!);
 
@@ -40,6 +41,10 @@ export async function PUT(request: Request, { params }: RouteParams) {
     const existing = await getJobById(jobId);
     if (!existing) {
       return NextResponse.json({ error: 'Job not found' }, { status: 404 });
+    }
+
+    if (!(await employerCanManageJob(user, jobId))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const body = await request.json();
@@ -110,6 +115,11 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     const { id } = await params;
     const jobId = id;
 
+    if (!(await employerCanManageJob(user, jobId))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    await sql`DELETE FROM applications WHERE "jobId" = ${jobId}`;
     await sql`DELETE FROM job_skills WHERE "jobId" = ${jobId}`;
     await sql`DELETE FROM jobs WHERE id = ${jobId}`;
 

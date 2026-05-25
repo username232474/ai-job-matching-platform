@@ -2,6 +2,7 @@
 
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter, usePathname } from 'next/navigation';
+import { useState, useEffect } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -9,7 +10,16 @@ import {
   Button,
   Box,
   Container,
+  Badge,
+  IconButton,
+  Popover,
+  List,
+  ListItem,
+  ListItemText,
+  Divider,
 } from '@mui/material';
+import NotificationsIcon from '@mui/icons-material/Notifications';
+import { fetchNotifications, markNotificationsAsRead, clearAllNotifications, NotificationItem } from '@/lib/api/notifications';
 
 export function AppShell({
   children,
@@ -22,6 +32,56 @@ export function AppShell({
   const router = useRouter();
   const pathname = usePathname();
 
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifAnchorEl, setNotifAnchorEl] = useState<HTMLButtonElement | null>(null);
+
+  const loadNotifications = async () => {
+    if (!user) return;
+    const list = await fetchNotifications();
+    setNotifications(list);
+  };
+
+  useEffect(() => {
+    if (user) {
+      loadNotifications();
+      const interval = setInterval(loadNotifications, 30000); // Poll every 30s
+      return () => clearInterval(interval);
+    }
+  }, [user]);
+
+  const handleNotifClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setNotifAnchorEl(event.currentTarget);
+  };
+
+  const handleNotifClose = () => {
+    setNotifAnchorEl(null);
+  };
+
+  const handleMarkAllRead = async () => {
+    await markNotificationsAsRead();
+    await loadNotifications();
+  };
+
+  const handleClearAll = async () => {
+    await clearAllNotifications();
+    setNotifications([]);
+    handleNotifClose();
+  };
+
+  const handleNotificationItemClick = async (notif: NotificationItem) => {
+    if (!notif.isRead) {
+      await markNotificationsAsRead([notif.id]);
+      await loadNotifications();
+    }
+    handleNotifClose();
+    // Redirect based on type if applicable
+    if (notif.type === 'application_status') {
+      router.push('/applications');
+    } else if (notif.type === 'new_candidate') {
+      router.push('/employer/jobs');
+    }
+  };
+
   if (loading) {
     return (
       <Container>
@@ -33,6 +93,9 @@ export function AppShell({
   if (!user) {
     return null;
   }
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const popoverOpen = Boolean(notifAnchorEl);
 
   const nav = (path: string, label: string) => (
     <Button
@@ -61,11 +124,30 @@ export function AppShell({
           </Typography>
           {nav('/dashboard', 'Dashboard')}
           {user.role.toUpperCase().includes('SEEKER') && nav('/jobs', 'Jobs')}
+          {user.role.toUpperCase().includes('SEEKER') && nav('/applications', 'My applications')}
+          {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
+            nav('/employer/jobs', 'Manage jobs')}
           {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
             nav('/jobs/create', 'Post job')}
           {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
-            nav('/jobs', 'My jobs')}
+            nav('/jobs', 'Browse jobs')}
           {nav('/profile', 'Profile')}
+          
+          <IconButton
+            color="inherit"
+            onClick={handleNotifClick}
+            onDoubleClick={() => router.push('/notifications')}
+            sx={{ mr: 1 }}
+            aria-label="Notifications"
+          >
+            <Badge badgeContent={unreadCount} color="error">
+              <NotificationsIcon />
+            </Badge>
+          </IconButton>
+          <Button color="inherit" size="small" onClick={() => router.push('/notifications')} sx={{ mr: 2 }}>
+            All
+          </Button>
+
           <Typography variant="body2" sx={{ mr: 2, opacity: 0.9 }}>
             {user.name}
           </Typography>
@@ -77,6 +159,90 @@ export function AppShell({
       <Container maxWidth={maxWidth === false ? false : maxWidth} sx={{ py: 4 }}>
         {children}
       </Container>
+
+      {/* Notifications Popover */}
+      <Popover
+        open={popoverOpen}
+        anchorEl={notifAnchorEl}
+        onClose={handleNotifClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+        slotProps={{
+          paper: {
+            sx: { width: 320, maxHeight: 400 },
+          }
+        }}
+      >
+        <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+            Notifications
+          </Typography>
+          {unreadCount > 0 && (
+            <Button size="small" onClick={handleMarkAllRead}>
+              Mark all read
+            </Button>
+          )}
+        </Box>
+        <Divider />
+        <List sx={{ p: 0, maxHeight: 300, overflow: 'auto' }}>
+          {notifications.length === 0 ? (
+            <ListItem sx={{ py: 3 }}>
+              <ListItemText
+                primary="No notifications yet"
+                primaryTypographyProps={{ align: 'center', color: 'text.secondary', variant: 'body2' }}
+              />
+            </ListItem>
+          ) : (
+            notifications.map((notif) => (
+              <ListItem
+                key={notif.id}
+                sx={{
+                  bgcolor: notif.isRead ? 'transparent' : 'action.hover',
+                  cursor: 'pointer',
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                  py: 1.5,
+                }}
+                onClick={() => handleNotificationItemClick(notif)}
+              >
+                <ListItemText
+                  primary={notif.title}
+                  secondary={
+                    <>
+                      <Typography variant="body2" color="text.primary" sx={{ my: 0.5, fontSize: '0.825rem' }}>
+                        {notif.message}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {new Date(notif.createdAt).toLocaleTimeString()}
+                      </Typography>
+                    </>
+                  }
+                  primaryTypographyProps={{
+                    variant: 'subtitle2',
+                    fontWeight: notif.isRead ? 500 : 700,
+                  }}
+                />
+              </ListItem>
+            ))
+          )}
+        </List>
+        {notifications.length > 0 && (
+          <>
+            <Divider />
+            <Box sx={{ p: 1, display: 'flex', justifyContent: 'center' }}>
+              <Button size="small" color="error" fullWidth onClick={handleClearAll}>
+                Clear All
+              </Button>
+            </Box>
+          </>
+        )}
+      </Popover>
     </>
   );
 }

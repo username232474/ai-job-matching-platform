@@ -35,27 +35,60 @@ function SkillList({
   items,
   icon,
   color,
+  showResources = false,
 }: {
   title: string;
   items: { skill: string; importance?: string }[];
   icon: React.ReactNode;
   color: string;
+  showResources?: boolean;
 }) {
   if (items.length === 0) return null;
   return (
     <Box sx={{ mb: 2 }}>
-      <Typography variant="subtitle2" sx={{ mb: 1, color }}>
+      <Typography variant="subtitle2" sx={{ mb: 1, color, fontWeight: 600 }}>
         {title} ({items.length})
       </Typography>
       <List dense disablePadding>
         {items.map((item) => (
-          <ListItem key={item.skill} disableGutters sx={{ py: 0.25 }}>
-            <ListItemIcon sx={{ minWidth: 32 }}>{icon}</ListItemIcon>
-            <ListItemText primary={item.skill} />
-            {item.importance && (
-              <Chip label={item.importance} size="small" variant="outlined" sx={{ ml: 1 }} />
+          <Box key={item.skill} sx={{ mb: 1.5 }}>
+            <ListItem disableGutters sx={{ py: 0.25, display: 'flex', alignItems: 'center' }}>
+              <ListItemIcon sx={{ minWidth: 32 }}>{icon}</ListItemIcon>
+              <ListItemText primary={item.skill} primaryTypographyProps={{ variant: 'body2' }} />
+              {item.importance && (
+                <Chip label={item.importance} size="small" variant="outlined" sx={{ ml: 1, height: 20, fontSize: '0.7rem' }} />
+              )}
+            </ListItem>
+            {showResources && (
+              <Box sx={{ pl: 4, display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+                <Typography variant="caption" color="text.secondary">Recommend: </Typography>
+                <a
+                  href={`https://www.coursera.org/search?query=${encodeURIComponent(item.skill)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <Chip label="Coursera" size="small" sx={{ height: 18, fontSize: '0.65rem', cursor: 'pointer' }} color="primary" variant="outlined" clickable />
+                </a>
+                <a
+                  href={`https://www.udemy.com/courses/search/?q=${encodeURIComponent(item.skill)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <Chip label="Udemy" size="small" sx={{ height: 18, fontSize: '0.65rem', cursor: 'pointer' }} color="secondary" variant="outlined" clickable />
+                </a>
+                <a
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(item.skill + ' course')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <Chip label="YouTube" size="small" sx={{ height: 18, fontSize: '0.65rem', cursor: 'pointer' }} color="error" variant="outlined" clickable />
+                </a>
+              </Box>
             )}
-          </ListItem>
+          </Box>
         ))}
       </List>
     </Box>
@@ -106,12 +139,14 @@ export function SkillGapChart({ report }: { report: SkillGapReport }) {
         items={report.partial}
         icon={<WarningAmberIcon sx={{ color: STATUS_COLORS.partial, fontSize: 20 }} />}
         color={STATUS_COLORS.partial}
+        showResources={true}
       />
       <SkillList
         title="Skills to learn"
         items={report.missing}
         icon={<CancelIcon sx={{ color: STATUS_COLORS.missing, fontSize: 20 }} />}
         color={STATUS_COLORS.missing}
+        showResources={true}
       />
     </Paper>
   );

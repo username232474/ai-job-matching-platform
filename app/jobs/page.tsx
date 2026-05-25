@@ -5,23 +5,23 @@ import { useRouter } from 'next/navigation';
 import { Grid, Typography, Box, Alert, CircularProgress, Button } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppShell } from '@/components/layout/AppShell';
-import { JobFiltersSidebar } from '@/components/jobs/JobFiltersSidebar';
+import { JobFilters } from '@/components/jobs/JobFilters';
 import { JobCard } from '@/components/jobs/JobCard';
 import { fetchJobs } from '@/lib/api/jobs';
-import type { Job, JobFilters } from '@/lib/types/jobs';
+import type { Job, JobFilters as JobFiltersType } from '@/lib/types/jobs';
 
-const EMPTY_FILTERS: JobFilters = {};
+const EMPTY_FILTERS: JobFiltersType = {};
 
 export default function JobsPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [filters, setFilters] = useState<JobFilters>(EMPTY_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState<JobFilters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<JobFiltersType>(EMPTY_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState<JobFiltersType>(EMPTY_FILTERS);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadJobs = useCallback(async (f: JobFilters) => {
+  const loadJobs = useCallback(async (f: JobFiltersType) => {
     setLoading(true);
     setError('');
     try {
@@ -71,7 +71,7 @@ export default function JobsPage() {
 
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 3 }}>
-          <JobFiltersSidebar
+          <JobFilters
             filters={filters}
             onChange={setFilters}
             onApply={() => setAppliedFilters({ ...filters })}

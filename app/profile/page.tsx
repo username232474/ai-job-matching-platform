@@ -20,6 +20,10 @@ import {
   Tabs,
   Tab,
   Grid,
+  Switch,
+  FormControlLabel,
+  MenuItem,
+  LinearProgress,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -45,8 +49,18 @@ interface WorkExperience {
 interface ProfileData {
   bio?: string;
   location?: string;
-  github_url?: string;
-  linkedin_url?: string;
+  phone?: string;
+  website?: string;
+  githubUrl?: string;
+  linkedinUrl?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  jobType?: string;
+  workMode?: string;
+  experienceLevel?: string;
+  isAnonymous?: boolean;
+  resumeUrl?: string;
+  profileComplete?: number;
 }
 
 export default function ProfilePage() {
@@ -96,7 +110,7 @@ export default function ProfilePage() {
     }
   };
 
-  const updateProfile = async (field: string, value: string) => {
+  const updateProfile = async (field: string, value: any) => {
     try {
       const response = await fetch('/api/profile', {
         method: 'PUT',
@@ -106,6 +120,7 @@ export default function ProfilePage() {
       if (response.ok) {
         setSuccess('Profile updated');
         setTimeout(() => setSuccess(''), 3000);
+        fetchProfile();
       }
     } catch {
       setError('Update failed');
@@ -196,58 +211,238 @@ export default function ProfilePage() {
 
         {tab === 0 && (
           <Paper sx={{ p: 3 }}>
-            <Grid container spacing={3}>
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="Full Name"
-                  value={user?.name || ''}
-                  disabled
-                />
+            {user?.role === 'job_seeker' ? (
+              <Grid container spacing={3}>
+                {profile.profileComplete != null && (
+                  <Grid size={{ xs: 12 }}>
+                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                      Profile Completeness: {profile.profileComplete}%
+                    </Typography>
+                    <LinearProgress
+                      variant="determinate"
+                      value={profile.profileComplete}
+                      sx={{ height: 8, borderRadius: 4 }}
+                    />
+                  </Grid>
+                )}
+                
+                <Grid size={{ xs: 12 }}>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={profile.isAnonymous === true}
+                        onChange={(e) => updateProfile('isAnonymous', e.target.checked)}
+                      />
+                    }
+                    label="Anonymous Profile Mode (Hides your identity from employers until you apply)"
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Full Name"
+                    value={user?.name || ''}
+                    disabled
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Email"
+                    value={user?.email || ''}
+                    disabled
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Bio"
+                    multiline
+                    rows={3}
+                    value={profile.bio || ''}
+                    onChange={(e) => updateProfile('bio', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Location"
+                    value={profile.location || ''}
+                    onChange={(e) => updateProfile('location', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Phone"
+                    value={profile.phone || ''}
+                    onChange={(e) => updateProfile('phone', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Personal Website / Portfolio"
+                    value={profile.website || ''}
+                    onChange={(e) => updateProfile('website', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Resume PDF URL"
+                    value={profile.resumeUrl || ''}
+                    onChange={(e) => updateProfile('resumeUrl', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="GitHub URL"
+                    value={profile.githubUrl || profile.github_url || ''}
+                    onChange={(e) => updateProfile('githubUrl', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="LinkedIn URL"
+                    value={profile.linkedinUrl || profile.linkedin_url || ''}
+                    onChange={(e) => updateProfile('linkedinUrl', e.target.value)}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                  <Divider sx={{ my: 1 }}><Chip label="Job Preferences" size="small" /></Divider>
+                </Grid>
+
+                <Grid size={{ xs: 6, sm: 3 }}>
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="Min Salary (ETB)"
+                    value={profile.salaryMin ?? ''}
+                    onChange={(e) => updateProfile('salaryMin', e.target.value ? parseFloat(e.target.value) : null)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 6, sm: 3 }}>
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="Max Salary (ETB)"
+                    value={profile.salaryMax ?? ''}
+                    onChange={(e) => updateProfile('salaryMax', e.target.value ? parseFloat(e.target.value) : null)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 3 }}>
+                  <TextField
+                    fullWidth
+                    select
+                    label="Job Type"
+                    value={profile.jobType || ''}
+                    onChange={(e) => updateProfile('jobType', e.target.value)}
+                  >
+                    <MenuItem value="">None</MenuItem>
+                    <MenuItem value="full-time">Full-time</MenuItem>
+                    <MenuItem value="part-time">Part-time</MenuItem>
+                    <MenuItem value="contract">Contract</MenuItem>
+                    <MenuItem value="remote">Remote</MenuItem>
+                  </TextField>
+                </Grid>
+                <Grid size={{ xs: 12, sm: 3 }}>
+                  <TextField
+                    fullWidth
+                    select
+                    label="Work Mode"
+                    value={profile.workMode || ''}
+                    onChange={(e) => updateProfile('workMode', e.target.value)}
+                  >
+                    <MenuItem value="">None</MenuItem>
+                    <MenuItem value="onsite">On-site</MenuItem>
+                    <MenuItem value="hybrid">Hybrid</MenuItem>
+                    <MenuItem value="remote">Remote</MenuItem>
+                  </TextField>
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    select
+                    label="Experience Level"
+                    value={profile.experienceLevel || ''}
+                    onChange={(e) => updateProfile('experienceLevel', e.target.value)}
+                  >
+                    <MenuItem value="">None</MenuItem>
+                    <MenuItem value="entry">Entry Level</MenuItem>
+                    <MenuItem value="mid">Mid Level</MenuItem>
+                    <MenuItem value="senior">Senior Level</MenuItem>
+                    <MenuItem value="lead">Lead / Executive</MenuItem>
+                  </TextField>
+                </Grid>
               </Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="Email"
-                  value={user?.email || ''}
-                  disabled
-                />
+            ) : (
+              <Grid container spacing={3}>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Company Name"
+                    value={profile.companyName || ''}
+                    onChange={(e) => updateProfile('companyName', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Company Size"
+                    placeholder="e.g. 1-10, 11-50, 51-200, 201+"
+                    value={profile.companySize || ''}
+                    onChange={(e) => updateProfile('companySize', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Industry"
+                    value={profile.industry || ''}
+                    onChange={(e) => updateProfile('industry', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Website URL"
+                    value={profile.website || ''}
+                    onChange={(e) => updateProfile('website', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Logo URL"
+                    value={profile.logo || ''}
+                    onChange={(e) => updateProfile('logo', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Location"
+                    value={profile.location || ''}
+                    onChange={(e) => updateProfile('location', e.target.value)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Company Description"
+                    multiline
+                    rows={4}
+                    value={profile.description || ''}
+                    onChange={(e) => updateProfile('description', e.target.value)}
+                  />
+                </Grid>
               </Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="Bio"
-                  multiline
-                  rows={4}
-                  value={profile.bio || ''}
-                  onChange={(e) => updateProfile('bio', e.target.value)}
-                />
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="Location"
-                  value={profile.location || ''}
-                  onChange={(e) => updateProfile('location', e.target.value)}
-                />
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="GitHub URL"
-                  value={profile.github_url || ''}
-                  onChange={(e) => updateProfile('githubUrl', e.target.value)}
-                />
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="LinkedIn URL"
-                  value={profile.linkedin_url || ''}
-                  onChange={(e) => updateProfile('linkedinUrl', e.target.value)}
-                />
-              </Grid>
-            </Grid>
+            )}
           </Paper>
         )}
 

@@ -1,6 +1,5 @@
 import type { SkillGapItem, SkillGapReport, SkillImportance } from '@/lib/types/jobs';
-import { cosineSimilarity, toMatchScore } from './similarity';
-import { generateEmbedding } from './embeddings';
+import { cosineSimilarity, toMatchScore } from '@/lib/matching/similarity';
 
 interface JobSkillRow {
   name: string;
@@ -10,16 +9,6 @@ interface JobSkillRow {
 interface UserSkillRow {
   name: string;
   proficiency: string;
-}
-
-function normalize(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9+#]/g, '');
-}
-
-function namesMatch(a: string, b: string): boolean {
-  const na = normalize(a);
-  const nb = normalize(b);
-  return na === nb || na.includes(nb) || nb.includes(na);
 }
 
 export async function buildSkillGapReport(
@@ -33,48 +22,42 @@ export async function buildSkillGapReport(
   const partial: SkillGapItem[] = [];
   const missing: SkillGapItem[] = [];
 
-  const userNames = userSkills.map((s) => s.name);
-
   for (const req of jobSkills) {
     const importance = (req.importance || 'nice-to-have') as SkillImportance;
-    const direct = userNames.find((u) => namesMatch(u, req.name));
+    const reqLower = req.name.toLowerCase();
 
-    if (direct) {
+    // Check for exact match (case-insensitive)
+    const exactMatch = userSkills.find(
+      (u) => u.name.toLowerCase() === reqLower
+    );
+
+    if (exactMatch) {
       matched.push({ skill: req.name, status: 'matched', importance });
       continue;
     }
 
-    let isPartial = false;
-    if (userSkills.length > 0) {
-      try {
-        const reqEmb = await generateEmbedding(req.name);
-        for (const us of userSkills) {
-          const userEmb = await generateEmbedding(us.name);
-          if (cosineSimilarity(reqEmb, userEmb) >= 0.72) {
-            partial.push({ skill: req.name, status: 'partial', importance });
-            isPartial = true;
-            break;
-          }
-        }
-      } catch {
-        /* semantic check optional */
-      }
-    }
+    // Check for partial match: one name contains the other (case-insensitive)
+    const partialMatch = userSkills.find((u) => {
+      const uLower = u.name.toLowerCase();
+      return uLower.includes(reqLower) || reqLower.includes(uLower);
+    });
 
-    if (!isPartial) {
+    if (partialMatch) {
+      partial.push({ skill: req.name, status: 'partial', importance });
+    } else {
       missing.push({ skill: req.name, status: 'missing', importance });
     }
   }
 
-  let matchScore = 50;
+  // Compute match score
+  let matchScore: number;
   if (profileEmbedding && jobEmbedding) {
     matchScore = toMatchScore(cosineSimilarity(profileEmbedding, jobEmbedding));
-  } else if (jobSkills.length > 0) {
-    const ratio = matched.length / jobSkills.length;
-    matchScore = Math.round(ratio * 70 + (partial.length / jobSkills.length) * 20);
+  } else {
+    matchScore = Math.round((matched.length / Math.max(jobSkills.length, 1)) * 100);
   }
 
-  const estimatedWeeksToClose = Math.max(2, missing.length * 2 + partial.length);
+  const estimatedWeeksToClose = missing.length * 2;
 
   return {
     jobId,
