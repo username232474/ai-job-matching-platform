@@ -1,5 +1,4 @@
 import type { JobRecommendation } from '@/lib/types/jobs';
-import { MOCK_RECOMMENDATIONS } from '@/lib/mock/jobs';
 
 export async function fetchJobRecommendations(): Promise<JobRecommendation[]> {
   try {
@@ -9,7 +8,7 @@ export async function fetchJobRecommendations(): Promise<JobRecommendation[]> {
       return data.recommendations ?? data;
     }
   } catch {
-    /* fallback */
+    /* ignore */
   }
-  return MOCK_RECOMMENDATIONS;
+  return [];
 }

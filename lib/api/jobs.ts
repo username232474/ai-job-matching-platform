@@ -1,5 +1,4 @@
 import type { Job, JobFilters } from '@/lib/types/jobs';
-import { filterMockJobs, getMockJob, MOCK_JOBS } from '@/lib/mock/jobs';
 import type { SkillInput, JobFormValues } from '@/components/jobs/JobForm';
 
 function buildQuery(filters: JobFilters): string {
@@ -21,13 +20,17 @@ async function parseError(res: Response): Promise<string> {
 }
 
 export async function fetchJobs(filters: JobFilters = {}): Promise<Job[]> {
-  const res = await fetch(`/api/jobs${buildQuery(filters)}`, { credentials: 'include' });
-  if (res.ok) {
-    const data = await res.json();
-    const jobs = data.jobs ?? data;
-    if (Array.isArray(jobs) && jobs.length > 0) return jobs;
+  try {
+    const res = await fetch(`/api/jobs${buildQuery(filters)}`, { credentials: 'include' });
+    if (res.ok) {
+      const data = await res.json();
+      const jobs = data.jobs ?? data;
+      if (Array.isArray(jobs)) return jobs;
+    }
+  } catch {
+    /* ignore */
   }
-  return filterMockJobs(filters as Record<string, string | number | boolean | undefined>);
+  return [];
 }
 
 export async function fetchJobById(id: string): Promise<Job | null> {
@@ -38,14 +41,9 @@ export async function fetchJobById(id: string): Promise<Job | null> {
       return data.job ?? data;
     }
   } catch {
-    /* fallback */
+    /* ignore */
   }
-  return getMockJob(id) ?? null;
-}
-
-export async function fetchJobsOrEmpty(filters: JobFilters = {}): Promise<Job[]> {
-  const jobs = await fetchJobs(filters);
-  return jobs.length > 0 ? jobs : MOCK_JOBS;
+  return null;
 }
 
 export function jobToFormValues(job: Job): JobFormValues {
@@ -156,7 +154,6 @@ export interface EmployerJobsDashboard {
   };
 }
 
-/** Employer dashboard — GET /api/jobs/my (same path as Abebech) */
 export async function fetchMyJobs(): Promise<EmployerJobsDashboard> {
   const res = await fetch('/api/jobs/my', { credentials: 'include' });
   if (!res.ok) throw new Error(await parseError(res));
