@@ -195,7 +195,9 @@ export function AppShell({
             <ListItem sx={{ py: 3 }}>
               <ListItemText
                 primary="No notifications yet"
-                primaryTypographyProps={{ align: 'center', color: 'text.secondary', variant: 'body2' }}
+                slotProps={{
+                  primary: { align: 'center', color: 'text.secondary', variant: 'body2' },
+                }}
               />
             </ListItem>
           ) : (
@@ -223,9 +225,11 @@ export function AppShell({
                       </Typography>
                     </>
                   }
-                  primaryTypographyProps={{
-                    variant: 'subtitle2',
-                    fontWeight: notif.isRead ? 500 : 700,
+                  slotProps={{
+                    primary: {
+                      variant: 'subtitle2',
+                      fontWeight: notif.isRead ? 500 : 700,
+                    },
                   }}
                 />
               </ListItem>
