@@ -4,31 +4,22 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import {
-  Container,
-  Box,
   Typography,
   Button,
   Paper,
-  AppBar,
-  Toolbar,
   Grid,
   Card,
   CardContent,
+  Box,
 } from '@mui/material';
-
-interface User {
-  id: string;
-  email: string;
-  name: string;
-  role: string;
-}
+import { AppShell } from '@/components/layout/AppShell';
+import { JobRecommendations } from '@/components/dashboard/JobRecommendations';
+import { TrendingSkills } from '@/components/dashboard/TrendingSkills';
+import { ApplicationsTracker } from '@/components/applications/ApplicationsTracker';
+import { EmployerHiringPanel } from '@/components/applications/EmployerHiringPanel';
 
 export default function DashboardPage() {
-  const { user, loading, logout } = useAuth() as { 
-    user: User | null; 
-    loading: boolean; 
-    logout: () => Promise<void>;
-  };
+  const { user, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -37,138 +28,108 @@ export default function DashboardPage() {
     }
   }, [user, loading, router]);
 
-  const handleLogout = async () => {
-    await logout();
-  };
-
-  const handleProfileClick = () => {
-    router.push('/profile');
-  };
-
-  const handleBrowseJobs = () => {
-    router.push('/jobs');
-  };
-
-  const handlePostJob = () => {
-    router.push('/jobs/create');
-  };
-
-  const handleFindCandidates = () => {
-    router.push('/candidates');
-  };
-
-  if (loading) {
-    return (
-      <Container>
-        <Typography sx={{ mt: 4, textAlign: 'center' }}>Loading...</Typography>
-      </Container>
-    );
-  }
-
-  if (!user) {
+  if (loading || !user) {
     return null;
   }
 
+  const isSeeker = user.role.toUpperCase().includes('SEEKER');
+  const isEmployer =
+    user.role.toUpperCase().includes('EMPLOYER') ||
+    user.role.toUpperCase().includes('ADMIN');
+
   return (
-    <>
-      <AppBar position="static">
-        <Toolbar>
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>
-            AI Job Matching Platform
-          </Typography>
-          <Button color="inherit" onClick={handleProfileClick} sx={{ mr: 2 }}>
-            My Profile
-          </Button>
-          <Typography sx={{ mr: 2 }}>
-            {user.name} ({user.role})
-          </Typography>
-          <Button color="inherit" onClick={handleLogout}>
-            Logout
-          </Button>
-        </Toolbar>
-      </AppBar>
+    <AppShell>
+      <Typography variant="h4" gutterBottom>
+        Dashboard
+      </Typography>
 
-      <Container maxWidth="lg">
-        <Box sx={{ mt: 4 }}>
-          <Typography variant="h4" gutterBottom>
-            Dashboard
-          </Typography>
-          
-          <Grid container spacing={3}>
-            <Grid size={{ xs: 12, md: 8 }}>
-              <Paper sx={{ p: 3, mb: 3 }}>
-                <Typography variant="h5" gutterBottom>
-                  Welcome, {user.name}! 🎉
-                </Typography>
-                <Typography variant="body1" sx={{ mb: 2 }}>
-                  Your account has been successfully created.
-                </Typography>
-                
-                {user.role === 'job_seeker' && (
-                  <Box sx={{ mt: 2 }}>
-                    <Typography variant="h6" gutterBottom>Quick Actions:</Typography>
-                    <Button 
-                      variant="contained" 
-                      color="primary" 
-                      onClick={handleProfileClick}
-                      sx={{ mr: 2 }}
-                    >
-                      Complete Your Profile
-                    </Button>
-                    <Button 
-                      variant="outlined" 
-                      color="primary"
-                      onClick={handleBrowseJobs}
-                    >
-                      Browse Jobs
-                    </Button>
-                  </Box>
-                )}
-                
-                {user.role === 'employer' && (
-                  <Box sx={{ mt: 2 }}>
-                    <Typography variant="h6" gutterBottom>Quick Actions:</Typography>
-                    <Button 
-                      variant="contained" 
-                      color="primary" 
-                      onClick={handlePostJob}
-                      sx={{ mr: 2 }}
-                    >
-                      Post a Job
-                    </Button>
-                    <Button 
-                      variant="outlined" 
-                      color="primary"
-                      onClick={handleFindCandidates}
-                    >
-                      Find Candidates
-                    </Button>
-                  </Box>
-                )}
-              </Paper>
-            </Grid>
+      <Grid container spacing={3}>
+        <Grid size={{ xs: 12, md: isSeeker ? 8 : 12 }}>
+          <Paper sx={{ p: 3, mb: 3 }}>
+            <Typography variant="h5" gutterBottom>
+              Welcome, {user.name}
+            </Typography>
+            <Typography variant="body1" sx={{ mb: 2 }}>
+              Signed in as <strong>{user.role.replace('_', ' ')}</strong>
+            </Typography>
 
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Card>
-                <CardContent>
-                  <Typography variant="h6" gutterBottom>Profile Status</Typography>
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    Complete your profile to get better job matches!
-                  </Typography>
-                  <Button 
-                    size="small" 
-                    color="primary" 
-                    onClick={handleProfileClick}
-                    sx={{ mt: 2 }}
-                  >
-                    Go to Profile →
-                  </Button>
-                </CardContent>
-              </Card>
-            </Grid>
+            {isSeeker && (
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <Button variant="contained" onClick={() => router.push('/profile')}>
+                  Complete profile
+                </Button>
+                <Button variant="outlined" onClick={() => router.push('/jobs')}>
+                  Browse jobs
+                </Button>
+                <Button variant="outlined" onClick={() => router.push('/applications')}>
+                  My applications
+                </Button>
+              </Box>
+            )}
+
+            {isEmployer && (
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <Button variant="contained" onClick={() => router.push('/jobs/create')}>
+                  Post a job
+                </Button>
+                <Button variant="outlined" onClick={() => router.push('/employer/jobs')}>
+                  Manage jobs
+                </Button>
+                <Button variant="outlined" onClick={() => router.push('/jobs')}>
+                  View listings
+                </Button>
+              </Box>
+            )}
+          </Paper>
+        </Grid>
+
+        {isSeeker && (
+          <Grid size={{ xs: 12, md: 4 }}>
+            <Card sx={{ mb: 2 }}>
+              <CardContent>
+                <Typography variant="h6" gutterBottom>
+                  Profile tip
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  More skills = better AI match scores and recommendations.
+                </Typography>
+                <Button size="small" sx={{ mt: 2 }} onClick={() => router.push('/profile')}>
+                  Edit profile
+                </Button>
+              </CardContent>
+            </Card>
           </Grid>
-        </Box>
-      </Container>
-    </>
+        )}
+
+        {isSeeker && (
+          <>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <ApplicationsTracker />
+            </Grid>
+            <Grid size={{ xs: 12, md: 8 }}>
+              <JobRecommendations />
+            </Grid>
+          </>
+        )}
+
+        {isEmployer && (
+          <Grid size={{ xs: 12, md: isSeeker ? 4 : 6 }}>
+            <EmployerHiringPanel />
+          </Grid>
+        )}
+
+        {isSeeker && (
+          <Grid size={{ xs: 12, md: 4 }}>
+            <TrendingSkills />
+          </Grid>
+        )}
+
+        {!isSeeker && isEmployer && (
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TrendingSkills />
+          </Grid>
+        )}
+      </Grid>
+    </AppShell>
   );
 }

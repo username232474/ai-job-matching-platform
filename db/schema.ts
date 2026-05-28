@@ -1,121 +1,192 @@
-import { pgTable, serial, varchar, text, integer, boolean, timestamp, decimal, jsonb } from 'drizzle-orm/pg-core';
+import { pgTable, text, varchar, timestamp, boolean, doublePrecision, integer } from 'drizzle-orm/pg-core';
 
 // Users table
 export const users = pgTable('users', {
-  id: serial('id').primaryKey(),
-  email: varchar('email', { length: 255 }).unique().notNull(),
-  passwordHash: varchar('password_hash', { length: 255 }),
-  name: varchar('name', { length: 255 }),
-  role: varchar('role', { length: 50 }).default('job_seeker'),
-  isActive: boolean('is_active').default(true),
-  createdAt: timestamp('created_at').defaultNow(),
-  updatedAt: timestamp('updated_at').defaultNow(),
+  id: text('id').primaryKey(),
+  email: text('email').unique().notNull(),
+  name: text('name').notNull(),
+  password: text('password'),
+  role: text('role').notNull(),
+  isActive: boolean('isActive').default(true).notNull(),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
 
-// Job Seeker Profiles
+// Job Seeker Profiles table
 export const jobSeekerProfiles = pgTable('job_seeker_profiles', {
-  id: serial('id').primaryKey(),
-  userId: integer('user_id').references(() => users.id),
+  id: text('id').primaryKey(),
+  userId: text('userId').references(() => users.id).notNull(),
   bio: text('bio'),
-  location: varchar('location', { length: 255 }),
-  avatarUrl: text('avatar_url'),
-  resumeUrl: text('resume_url'),
-  privacyMode: boolean('privacy_mode').default(false),
-  portfolioUrl: text('portfolio_url'),
-  githubUrl: text('github_url'),
-  linkedinUrl: text('linkedin_url'),
-  createdAt: timestamp('created_at').defaultNow(),
-  updatedAt: timestamp('updated_at').defaultNow(),
+  location: text('location'),
+  phone: text('phone'),
+  website: text('website'),
+  githubUrl: text('githubUrl'),
+  linkedinUrl: text('linkedinUrl'),
+  salaryMin: doublePrecision('salaryMin'),
+  salaryMax: doublePrecision('salaryMax'),
+  jobType: text('jobType'),
+  workMode: text('workMode'),
+  experienceLevel: text('experienceLevel'),
+  isAnonymous: boolean('isAnonymous').default(false).notNull(),
+  profileComplete: doublePrecision('profileComplete').default(0).notNull(),
+  resumeUrl: text('resumeUrl'),
+  profileEmbedding: text('profileEmbedding'),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
 
 // Skills table
 export const skills = pgTable('skills', {
-  id: serial('id').primaryKey(),
-  name: varchar('name', { length: 255 }).unique().notNull(),
-  category: varchar('category', { length: 100 }),
-  embedding: text('embedding'),
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  category: text('category'),
+  description: text('description'),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
 
-// User Skills
-export const userSkills = pgTable('user_skills', {
-  id: serial('id').primaryKey(),
-  userId: integer('user_id').references(() => users.id),
-  skillId: integer('skill_id').references(() => skills.id),
-  proficiency: varchar('proficiency', { length: 50 }),
-  yearsOfExperience: decimal('years_of_experience'),
+// Job Seeker Skills table
+export const jobSeekerSkills = pgTable('job_seeker_skills', {
+  id: text('id').primaryKey(),
+  jobSeekerId: text('jobSeekerId').references(() => jobSeekerProfiles.id).notNull(),
+  skillId: text('skillId').references(() => skills.id).notNull(),
+  proficiency: text('proficiency'),
+  yearsOfExperience: integer('yearsOfExperience'),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+});
+
+// Employer Profiles table
+export const employerProfiles = pgTable('employer_profiles', {
+  id: text('id').primaryKey(),
+  userId: text('userId').references(() => users.id).notNull(),
+  companyName: text('companyName').notNull(),
+  companySize: text('companySize'),
+  industry: text('industry'),
+  website: text('website'),
+  logo: text('logo'),
+  description: text('description'),
+  location: text('location'),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
 
 // Jobs table
 export const jobs = pgTable('jobs', {
-  id: serial('id').primaryKey(),
-  employerId: integer('employer_id').references(() => users.id),
-  title: varchar('title', { length: 255 }).notNull(),
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
   description: text('description'),
-  location: varchar('location', { length: 255 }),
-  salaryMin: integer('salary_min'),
-  salaryMax: integer('salary_max'),
-  jobType: varchar('job_type', { length: 100 }),
-  experienceLevel: varchar('experience_level', { length: 50 }),
-  isActive: boolean('is_active').default(true),
-  applicationDeadline: timestamp('application_deadline'),
-  embedding: text('embedding'),
-  createdAt: timestamp('created_at').defaultNow(),
-  updatedAt: timestamp('updated_at').defaultNow(),
+  requirements: text('requirements'),
+  responsibilities: text('responsibilities'),
+  location: text('location'),
+  salaryMin: doublePrecision('salaryMin'),
+  salaryMax: doublePrecision('salaryMax'),
+  jobType: text('jobType'),
+  workMode: text('workMode'),
+  experienceLevel: text('experienceLevel'),
+  applicationDeadline: timestamp('applicationDeadline'),
+  isActive: boolean('isActive').default(true).notNull(),
+  views: integer('views').default(0).notNull(),
+  employerId: text('employerId').references(() => employerProfiles.id).notNull(),
+  jobEmbedding: text('jobEmbedding'),
+  company_name: varchar('company_name', { length: 255 }),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
 
-// Job Skills
+// Job Skills table
 export const jobSkills = pgTable('job_skills', {
-  id: serial('id').primaryKey(),
-  jobId: integer('job_id').references(() => jobs.id),
-  skillId: integer('skill_id').references(() => skills.id),
-  importance: varchar('importance', { length: 50 }),
+  id: text('id').primaryKey(),
+  jobId: text('jobId').references(() => jobs.id).notNull(),
+  skillId: text('skillId').references(() => skills.id).notNull(),
+  importance: text('importance'),
 });
 
-// Applications
+// Applications table
 export const applications = pgTable('applications', {
-  id: serial('id').primaryKey(),
-  jobId: integer('job_id').references(() => jobs.id),
-  seekerId: integer('seeker_id').references(() => users.id),
-  status: varchar('status', { length: 50 }).default('applied'),
-  matchScore: decimal('match_score', { precision: 5, scale: 2 }),
-  coverLetter: text('cover_letter'),
-  appliedAt: timestamp('applied_at').defaultNow(),
-  updatedAt: timestamp('updated_at').defaultNow(),
+  id: text('id').primaryKey(),
+  jobId: text('jobId').references(() => jobs.id).notNull(),
+  jobSeekerId: text('jobSeekerId').references(() => users.id).notNull(),
+  status: text('status').default('applied').notNull(),
+  coverLetter: text('coverLetter'),
+  appliedAt: timestamp('appliedAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
 
-// Notifications
+// Notifications table
 export const notifications = pgTable('notifications', {
-  id: serial('id').primaryKey(),
-  userId: integer('user_id').references(() => users.id),
-  title: varchar('title', { length: 255 }),
-  message: text('message'),
-  type: varchar('type', { length: 50 }),
-  isRead: boolean('is_read').default(false),
-  metadata: jsonb('metadata'),
-  createdAt: timestamp('created_at').defaultNow(),
+  id: text('id').primaryKey(),
+  userId: text('userId').references(() => users.id).notNull(),
+  type: text('type').notNull(),
+  title: text('title').notNull(),
+  message: text('message').notNull(),
+  isRead: boolean('isRead').default(false).notNull(),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
 });
 
-// Work Experience
+// Work Experiences table
 export const workExperiences = pgTable('work_experiences', {
-  id: serial('id').primaryKey(),
-  userId: integer('user_id').references(() => users.id),
-  company: varchar('company', { length: 255 }),
-  position: varchar('position', { length: 255 }),
-  location: varchar('location', { length: 255 }),
-  startDate: timestamp('start_date'),
-  endDate: timestamp('end_date'),
-  current: boolean('current').default(false),
+  id: text('id').primaryKey(),
+  jobSeekerId: text('jobSeekerId').references(() => users.id).notNull(),
+  company: text('company').notNull(),
+  position: text('position').notNull(),
   description: text('description'),
+  startDate: timestamp('startDate').notNull(),
+  endDate: timestamp('endDate'),
+  isCurrent: boolean('isCurrent').default(false).notNull(),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
 
-// Education
+// Education table
 export const education = pgTable('education', {
-  id: serial('id').primaryKey(),
-  userId: integer('user_id').references(() => users.id),
-  institution: varchar('institution', { length: 255 }),
-  degree: varchar('degree', { length: 255 }),
-  field: varchar('field', { length: 255 }),
-  startDate: timestamp('start_date'),
-  endDate: timestamp('end_date'),
-  current: boolean('current').default(false),
+  id: text('id').primaryKey(),
+  jobSeekerId: text('jobSeekerId').references(() => users.id).notNull(),
+  institution: text('institution').notNull(),
+  degree: text('degree').notNull(),
+  field: text('field'),
+  gpa: doublePrecision('gpa'),
+  startDate: timestamp('startDate').notNull(),
+  endDate: timestamp('endDate'),
+  description: text('description'),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+});
+
+// Saved Jobs table
+export const savedJobs = pgTable('saved_jobs', {
+  id: text('id').primaryKey(),
+  jobId: text('jobId').references(() => jobs.id).notNull(),
+  jobSeekerId: text('jobSeekerId').references(() => users.id).notNull(),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+});
+
+// Search Events table (analytics)
+export const searchEvents = pgTable('search_events', {
+  id: text('id').primaryKey(),
+  userId: text('userId'),
+  query: text('query').notNull(),
+  filters: text('filters'),
+  resultCount: integer('resultCount').notNull().default(0),
+  page: integer('page').notNull().default(1),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+});
+
+// Refresh Tokens table
+export const refreshTokens = pgTable('refresh_tokens', {
+  id: text('id').primaryKey(),
+  userId: text('userId').references(() => users.id).notNull(),
+  token: text('token').unique().notNull(),
+  expiresAt: timestamp('expiresAt').notNull(),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+});
+
+// Password Reset Tokens table
+export const passwordResetTokens = pgTable('password_reset_tokens', {
+  id: text('id').primaryKey(),
+  userId: text('userId').references(() => users.id).notNull(),
+  token: text('token').unique().notNull(),
+  expiresAt: timestamp('expiresAt').notNull(),
+  usedAt: timestamp('usedAt'),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
 });

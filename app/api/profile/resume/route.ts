@@ -1,31 +1,22 @@
-import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import jwt from 'jsonwebtoken';
-import { writeFile, mkdir, unlink } from 'fs/promises';
-import path from 'path';
+export const runtime = 'nodejs';
+
 import { neon } from '@neondatabase/serverless';
+import { NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/auth/get-user';
+import { writeFile, mkdir } from 'fs/promises';
+import { join } from 'path';
+import { randomUUID } from 'crypto';
 
 const sql = neon(process.env.DATABASE_URL!);
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
-interface JwtPayload {
-  id: number;
-  email: string;
-  name: string;
-  role: string;
-}
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads', 'resumes');
 
-async function getCurrentUser(): Promise<JwtPayload | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
-  if (!token) return null;
-  try {
-    return jwt.verify(token, JWT_SECRET) as JwtPayload;
-  } catch {
-    return null;
-  }
-}
-
+/**
+ * POST /api/profile/resume
+ * Accepts multipart/form-data with a PDF file field named "resume".
+ * Saves to public/uploads/resumes/ and updates the user's resumeUrl.
+ */
 export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
@@ -34,73 +25,46 @@ export async function POST(request: Request) {
     }
 
     const formData = await request.formData();
-    const file = formData.get('resume') as File;
+    const file = formData.get('resume') as File | null;
 
     if (!file) {
-      return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
+      return NextResponse.json({ error: 'No file provided. Use field name "resume".' }, { status: 400 });
     }
 
-    // Create uploads directory if it doesn't exist
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'resumes');
-    await mkdir(uploadDir, { recursive: true });
+    // Validate file type
+    if (file.type !== 'application/pdf') {
+      return NextResponse.json({ error: 'Only PDF files are accepted' }, { status: 400 });
+    }
+
+    // Validate file size
+    if (file.size > MAX_FILE_SIZE) {
+      return NextResponse.json({ error: 'File size must not exceed 5 MB' }, { status: 400 });
+    }
+
+    // Ensure upload directory exists
+    await mkdir(UPLOAD_DIR, { recursive: true });
 
     // Generate unique filename
-    const timestamp = Date.now();
-    const filename = `${user.id}_${timestamp}_${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
-    const filepath = path.join(uploadDir, filename);
-    
-    // Save file
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    await writeFile(filepath, buffer);
+    const ext = '.pdf';
+    const filename = `${user.id}_${randomUUID()}${ext}`;
+    const filePath = join(UPLOAD_DIR, filename);
 
-    // Public URL
-    const fileUrl = `/uploads/resumes/${filename}`;
+    // Write file to disk
+    const buffer = Buffer.from(await file.arrayBuffer());
+    await writeFile(filePath, buffer);
 
-    // Update database with resume URL
+    const resumeUrl = `/uploads/resumes/${filename}`;
+
+    // Update resumeUrl in job_seeker_profiles
     await sql`
       UPDATE job_seeker_profiles
-      SET resume_url = ${fileUrl}, updated_at = NOW()
-      WHERE user_id = ${user.id}
+      SET "resumeUrl" = ${resumeUrl}, "updatedAt" = NOW()
+      WHERE "userId" = ${user.id}
     `;
 
-    return NextResponse.json({ success: true, url: fileUrl });
-  } catch {
-    return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
-  }
-}
-
-export async function DELETE() {
-  try {
-    const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Get current resume URL
-    const profile = await sql`
-      SELECT resume_url FROM job_seeker_profiles WHERE user_id = ${user.id}
-    `;
-
-    if (profile[0]?.resume_url) {
-      // Delete file from disk
-      const filepath = path.join(process.cwd(), 'public', profile[0].resume_url);
-      try {
-        await unlink(filepath);
-      } catch {
-        // File might not exist, continue
-      }
-    }
-
-    // Update database
-    await sql`
-      UPDATE job_seeker_profiles
-      SET resume_url = NULL, updated_at = NOW()
-      WHERE user_id = ${user.id}
-    `;
-
-    return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json({ error: 'Delete failed' }, { status: 500 });
+    return NextResponse.json({ resumeUrl });
+  } catch (error) {
+    console.error('Resume upload error:', error);
+    return NextResponse.json({ error: 'Failed to upload resume' }, { status: 500 });
   }
 }

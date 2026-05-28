@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
+import { newId } from '@/lib/db/ids';
 
 const sql = neon(process.env.DATABASE_URL!);
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
@@ -47,7 +48,6 @@ export async function POST(request: Request) {
     const { 
       company, 
       position, 
-      location, 
       startDate, 
       endDate, 
       current, 
@@ -72,14 +72,15 @@ export async function POST(request: Request) {
       endDateObj = new Date(endDate);
     }
 
+    const expId = newId('exp');
     const result = await sql`
       INSERT INTO work_experiences (
-        user_id, company, position, location, 
-        start_date, end_date, current, description
+        id, "jobSeekerId", company, position, description, 
+        "startDate", "endDate", "isCurrent", "createdAt", "updatedAt"
       )
       VALUES (
-        ${user.id}, ${company}, ${position}, ${location || null}, 
-        ${startDateObj}, ${endDateObj}, ${current === true}, ${description || null}
+        ${expId}, ${user.id}, ${company}, ${position}, ${description || null}, 
+        ${startDateObj}, ${endDateObj}, ${current === true}, NOW(), NOW()
       )
       RETURNING *
     `;
@@ -107,8 +108,8 @@ export async function GET() {
 
     const experiences = await sql`
       SELECT * FROM work_experiences 
-      WHERE user_id = ${user.id} 
-      ORDER BY start_date DESC
+      WHERE "jobSeekerId" = ${user.id} 
+      ORDER BY "startDate" DESC
     `;
 
     return NextResponse.json({ experiences });
@@ -130,7 +131,7 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
-    const { id, company, position, location, startDate, endDate, current, description } = body;
+    const { id, company, position, startDate, endDate, current, description } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'Experience ID required' }, { status: 400 });
@@ -152,12 +153,12 @@ export async function PUT(request: Request) {
       SET 
         company = ${company},
         position = ${position},
-        location = ${location},
-        start_date = ${startDateObj},
-        end_date = ${endDateObj},
-        current = ${current === true},
-        description = ${description}
-      WHERE id = ${id} AND user_id = ${user.id}
+        "startDate" = ${startDateObj},
+        "endDate" = ${endDateObj},
+        "isCurrent" = ${current === true},
+        description = ${description},
+        "updatedAt" = NOW()
+      WHERE id = ${id} AND "jobSeekerId" = ${user.id}
     `;
 
     return NextResponse.json({ success: true });
@@ -187,7 +188,7 @@ export async function DELETE(request: Request) {
 
     await sql`
       DELETE FROM work_experiences
-      WHERE id = ${parseInt(id)} AND user_id = ${user.id}
+      WHERE id = ${id} AND "jobSeekerId" = ${user.id}
     `;
 
     return NextResponse.json({ success: true });
@@ -199,3 +200,4 @@ export async function DELETE(request: Request) {
     );
   }
 }
+

@@ -4,15 +4,16 @@ import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
+// Next.js 16 proxy API: this function runs for every matched request.
 export function proxy(request: NextRequest): NextResponse {
   const token = request.cookies.get('auth_token')?.value;
-  const { pathname } = request.nextUrl;
+  const path = request.nextUrl.pathname;
   
   const publicPaths = ['/login', '/register'];
-  const isPublicPath = publicPaths.some((path) => pathname.startsWith(path));
+  const isPublicPath = publicPaths.some(publicPath => path.startsWith(publicPath));
   
   const publicApiPaths = ['/api/login', '/api/register', '/api/auth/me'];
-  const isPublicApiPath = publicApiPaths.some((path) => pathname.startsWith(path));
+  const isPublicApiPath = publicApiPaths.some(apiPath => path.startsWith(apiPath));
   
   if (isPublicPath || isPublicApiPath) {
     return NextResponse.next();
@@ -26,7 +27,7 @@ export function proxy(request: NextRequest): NextResponse {
   try {
     jwt.verify(token, JWT_SECRET);
     return NextResponse.next();
-  } catch {
+  } catch (error) {
     const loginUrl = new URL('/login', request.url);
     return NextResponse.redirect(loginUrl);
   }

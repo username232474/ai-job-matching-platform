@@ -2,6 +2,8 @@ import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
+import { newId } from '@/lib/db/ids';
+import { upsertSkillByName } from '@/lib/jobs/service';
 
 const sql = neon(process.env.DATABASE_URL!);
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
@@ -51,39 +53,37 @@ export async function POST(request: Request) {
     }
 
     // Check if skill exists, if not create it
-    const existingSkill = await sql`
-      SELECT * FROM skills WHERE name ILIKE ${skillName}
+    const skillId = await upsertSkillByName(skillName);
+
+    // Get user's profile ID
+    const profile = await sql`
+      SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}
     `;
-
-    let skillId: number;
-    if (existingSkill.length === 0) {
-      const newSkill = await sql`
-        INSERT INTO skills (name)
-        VALUES (${skillName})
-        RETURNING id
-      `;
-      skillId = newSkill[0].id;
-    } else {
-      skillId = existingSkill[0].id;
+    
+    if (profile.length === 0) {
+      return NextResponse.json({ error: 'Job seeker profile not found' }, { status: 404 });
     }
+    const jobSeekerId = profile[0].id;
 
-    // Check if user already has this skill
+    // Check if user already has this skill in job_seeker_skills
     const existing = await sql`
-      SELECT * FROM user_skills
-      WHERE user_id = ${user.id} AND skill_id = ${skillId}
+      SELECT * FROM job_seeker_skills
+      WHERE "jobSeekerId" = ${jobSeekerId} AND "skillId" = ${skillId}
     `;
 
     if (existing.length > 0) {
       await sql`
-        UPDATE user_skills
+        UPDATE job_seeker_skills
         SET proficiency = ${proficiency || 'beginner'},
-            years_of_experience = ${yearsOfExperience || 0}
-        WHERE user_id = ${user.id} AND skill_id = ${skillId}
+            "yearsOfExperience" = ${yearsOfExperience ? parseInt(yearsOfExperience) : 0},
+            "updatedAt" = NOW()
+        WHERE "jobSeekerId" = ${jobSeekerId} AND "skillId" = ${skillId}
       `;
     } else {
+      const jssId = newId('jss');
       await sql`
-        INSERT INTO user_skills (user_id, skill_id, proficiency, years_of_experience)
-        VALUES (${user.id}, ${skillId}, ${proficiency || 'beginner'}, ${yearsOfExperience || 0})
+        INSERT INTO job_seeker_skills (id, "jobSeekerId", "skillId", proficiency, "yearsOfExperience", "createdAt", "updatedAt")
+        VALUES (${jssId}, ${jobSeekerId}, ${skillId}, ${proficiency || 'beginner'}, ${yearsOfExperience ? parseInt(yearsOfExperience) : 0}, NOW(), NOW())
       `;
     }
 
@@ -109,9 +109,18 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Skill ID required' }, { status: 400 });
     }
 
+    const profile = await sql`
+      SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}
+    `;
+    
+    if (profile.length === 0) {
+      return NextResponse.json({ error: 'Job seeker profile not found' }, { status: 404 });
+    }
+    const jobSeekerId = profile[0].id;
+
     await sql`
-      DELETE FROM user_skills
-      WHERE user_id = ${user.id} AND skill_id = ${parseInt(skillId)}
+      DELETE FROM job_seeker_skills
+      WHERE "jobSeekerId" = ${jobSeekerId} AND "skillId" = ${skillId}
     `;
 
     return NextResponse.json({ success: true });
@@ -120,3 +129,4 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'Failed to remove skill' }, { status: 500 });
   }
 }
+
