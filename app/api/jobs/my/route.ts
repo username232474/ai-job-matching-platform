@@ -17,14 +17,23 @@ async function getUser() {
 }
 
 export async function GET() {
-  const user = await getUser();
-  if (!user || user.role !== 'employer') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  try {
+    const user = await getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized - Please login' }, { status: 401 });
+    }
+    
+    if (user.role !== 'employer') {
+      return NextResponse.json({ error: 'Unauthorized - Employers only' }, { status: 403 });
+    }
+    
+    const jobs = await sql`
+      SELECT * FROM jobs WHERE employer_id = ${user.id} ORDER BY created_at DESC
+    `;
+    
+    return NextResponse.json({ jobs });
+  } catch (error) {
+    console.error('Error fetching employer jobs:', error);
+    return NextResponse.json({ error: 'Failed to fetch jobs' }, { status: 500 });
   }
-
-  const jobs = await sql`
-    SELECT * FROM jobs WHERE employer_id = ${user.id} ORDER BY created_at DESC
-  `;
-  
-  return NextResponse.json({ jobs });
 }

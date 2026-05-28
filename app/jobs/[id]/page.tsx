@@ -3,119 +3,170 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import { Container, Box, Typography, Button, Paper, Chip, Divider, Grid, IconButton, Alert, CircularProgress, Tab, Tabs } from '@mui/material';
+import {
+  Container,
+  Box,
+  Typography,
+  Button,
+  Paper,
+  Chip,
+  Divider,
+  Grid,
+  IconButton,
+  Alert,
+  CircularProgress,
+} from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import WorkIcon from '@mui/icons-material/Work';
 import BusinessIcon from '@mui/icons-material/Business';
-import MatchScore from '@/components/matching/MatchScore';
-import SkillGapChart from '@/components/matching/SkillGapChart';
 
-export default function JobDetailPage({ params }: { params: { id: string } }) {
+interface PageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default function JobDetailPage({ params }: PageProps) {
   const { user } = useAuth();
   const router = useRouter();
+  const [jobId, setJobId] = useState<number | null>(null);
   const [job, setJob] = useState<any>(null);
-  const [skills, setSkills] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [match, setMatch] = useState<any>(null);
-  const [gap, setGap] = useState<any>(null);
-  const [matchLoading, setMatchLoading] = useState(false);
-  const [tab, setTab] = useState(0);
+  const [error, setError] = useState('');
 
+  // Unwrap params
   useEffect(() => {
-    fetchJob();
-    if (user) {
-      fetchMatch();
-      fetchGap();
+    const unwrapParams = async () => {
+      const resolvedParams = await params;
+      setJobId(parseInt(resolvedParams.id));
+    };
+    unwrapParams();
+  }, [params]);
+
+  // Fetch job
+  useEffect(() => {
+    if (jobId) {
+      fetchJob();
     }
-  }, [params.id, user]);
+  }, [jobId]);
 
   const fetchJob = async () => {
-    const res = await fetch(`/api/jobs/${params.id}`);
-    const data = await res.json();
-    setJob(data.job);
-    setSkills(data.skills);
-    setLoading(false);
+    try {
+      const res = await fetch(`/api/jobs?id=${jobId}`);
+      const data = await res.json();
+      if (res.ok && data.job) {
+        setJob(data.job);
+      } else {
+        setError('Job not found');
+      }
+    } catch (err) {
+      setError('Failed to load job');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const fetchMatch = async () => {
-    setMatchLoading(true);
-    const res = await fetch(`/api/matching?jobId=${params.id}`);
-    const data = await res.json();
-    setMatch(data.match);
-    setMatchLoading(false);
-  };
+  if (loading) {
+    return (
+      <Container>
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+          <CircularProgress />
+        </Box>
+      </Container>
+    );
+  }
 
-  const fetchGap = async () => {
-    const res = await fetch('/api/matching/skill-gap', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jobId: parseInt(params.id) }),
-    });
-    const data = await res.json();
-    setGap(data.gap);
-  };
+  if (error || !job) {
+    return (
+      <Container>
+        <Box sx={{ py: 4 }}>
+          <Alert severity="error">{error || 'Job not found'}</Alert>
+          <Button onClick={() => router.push('/jobs')} sx={{ mt: 2 }}>
+            Back to Jobs
+          </Button>
+        </Box>
+      </Container>
+    );
+  }
 
-  if (loading) return <CircularProgress />;
-  if (!job) return <Alert severity="error">Job not found</Alert>;
+  const formatSalary = () => {
+    if (job.salary_min && job.salary_max) {
+      return `$${job.salary_min.toLocaleString()} - $${job.salary_max.toLocaleString()}`;
+    } else if (job.salary_min) {
+      return `$${job.salary_min.toLocaleString()}+`;
+    } else if (job.salary_max) {
+      return `Up to $${job.salary_max.toLocaleString()}`;
+    }
+    return 'Competitive';
+  };
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      <IconButton onClick={() => router.back()} sx={{ mb: 2 }}><ArrowBackIcon /></IconButton>
-      
+      <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+        <IconButton onClick={() => router.back()} sx={{ mr: 2 }}>
+          <ArrowBackIcon />
+        </IconButton>
+        <Typography variant="h4" sx={{ fontWeight: 800 }}>
+          Job Details
+        </Typography>
+      </Box>
+
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 8 }}>
           <Paper sx={{ p: 4 }}>
-            <Typography variant="h4" sx={{ fontWeight: 700 }}>{job.title}</Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, my: 2 }}>
-              <BusinessIcon fontSize="small" color="action" />
-              <Typography variant="body1" color="text.secondary">{job.company}</Typography>
+            <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
+              {job.title}
+            </Typography>
+            
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+              <BusinessIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+              <Typography variant="body1" color="text.secondary">
+                {job.company || 'Unknown Company'}
+              </Typography>
             </Box>
+
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mb: 3 }}>
-              <Chip icon={<LocationOnIcon />} label={job.location || 'Remote'} />
-              <Chip icon={<AttachMoneyIcon />} label={`$${job.salary_min?.toLocaleString() || '0'} - $${job.salary_max?.toLocaleString() || '0'}`} />
-              <Chip icon={<WorkIcon />} label={job.job_type} />
+              <Chip icon={<LocationOnIcon />} label={job.location || 'Remote'} variant="outlined" />
+              <Chip icon={<AttachMoneyIcon />} label={formatSalary()} variant="outlined" />
+              <Chip icon={<WorkIcon />} label={job.job_type || 'Full-time'} variant="outlined" />
+              {job.experience_level && <Chip label={job.experience_level} variant="outlined" />}
             </Box>
 
-            <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }}>
-              <Tab label="Description" />
-              <Tab label="AI Match Analysis" />
-            </Tabs>
+            <Divider sx={{ my: 2 }} />
 
-            {tab === 0 && (
-              <>
-                <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap' }}>{job.description}</Typography>
-                {skills.length > 0 && (
-                  <>
-                    <Divider sx={{ my: 2 }} />
-                    <Typography variant="h6">Required Skills</Typography>
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
-                      {skills.map((s: any) => <Chip key={s.id} label={s.name} color="primary" />)}
-                    </Box>
-                  </>
-                )}
-              </>
-            )}
-
-            {tab === 1 && (
-              <>
-                <MatchScore score={match?.score || 0} matched={match?.matched || []} missing={match?.missing || []} loading={matchLoading} />
-                <Divider sx={{ my: 2 }} />
-                <SkillGapChart gap={gap} loading={matchLoading} />
-              </>
-            )}
+            <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+              Job Description
+            </Typography>
+            <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+              {job.description}
+            </Typography>
           </Paper>
         </Grid>
 
         <Grid size={{ xs: 12, md: 4 }}>
           <Paper sx={{ p: 3, position: 'sticky', top: 20 }}>
-            <Typography variant="h6">Job Summary</Typography>
-            <Box sx={{ my: 2 }}>
-              <Typography variant="caption" color="text.secondary">Posted</Typography>
-              <Typography>{new Date(job.created_at).toLocaleDateString()}</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+              Job Summary
+            </Typography>
+            
+            <Box sx={{ mb: 2 }}>
+              <Typography variant="body2" color="text.secondary">Posted</Typography>
+              <Typography variant="body1">
+                {new Date(job.created_at).toLocaleDateString()}
+              </Typography>
             </Box>
-            <Button fullWidth variant="contained" sx={{ bgcolor: '#667eea' }}>Apply Now</Button>
+
+            <Divider sx={{ my: 2 }} />
+
+            <Button
+              fullWidth
+              variant="contained"
+              size="large"
+              onClick={() => router.push('/login')}
+              sx={{ bgcolor: '#667eea' }}
+            >
+              Apply Now
+            </Button>
           </Paper>
         </Grid>
       </Grid>

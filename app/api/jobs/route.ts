@@ -2,7 +2,6 @@ import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { embeddings } from '@/lib/ai/embeddings';
 
 const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';
@@ -17,59 +16,64 @@ async function getUser() {
   }
 }
 
-// GET - List jobs
-export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const search = searchParams.get('search') || '';
-  const location = searchParams.get('location') || '';
-  const type = searchParams.get('jobType') || '';
-  
-  let query = sql`SELECT j.*, u.name as company FROM jobs j JOIN users u ON j.employer_id = u.id WHERE j.is_active = true`;
-  
-  if (search) query = sql`${query} AND (j.title ILIKE ${`%${search}%`} OR j.description ILIKE ${`%${search}%`})`;
-  if (location) query = sql`${query} AND j.location ILIKE ${`%${location}%`}`;
-  if (type) query = sql`${query} AND j.job_type = ${type}`;
-  
-  query = sql`${query} ORDER BY j.created_at DESC LIMIT 20`;
-  
-  const jobs = await query;
-  return NextResponse.json({ jobs });
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id');
+    
+    // If id parameter is provided, return single job
+    if (id) {
+      const jobId = parseInt(id);
+      const result = await sql`
+        SELECT j.*, u.name as company 
+        FROM jobs j
+        LEFT JOIN users u ON j.employer_id = u.id
+        WHERE j.id = ${jobId}
+      `;
+      
+      if (result.length === 0) {
+        return NextResponse.json({ error: 'Job not found' }, { status: 404 });
+      }
+      return NextResponse.json({ job: result[0] });
+    }
+    
+    // Otherwise return all jobs
+    const jobs = await sql`
+      SELECT j.*, u.name as company 
+      FROM jobs j
+      LEFT JOIN users u ON j.employer_id = u.id
+      WHERE j.is_active = true 
+      ORDER BY j.created_at DESC
+    `;
+    return NextResponse.json({ jobs });
+  } catch (error) {
+    console.error('Error:', error);
+    return NextResponse.json({ error: 'Failed to fetch jobs' }, { status: 500 });
+  }
 }
 
-// POST - Create job
-export async function POST(req: Request) {
-  const user = await getUser();
-  if (!user || user.role !== 'employer') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const body = await req.json();
-  const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, requiredSkills } = body;
-
-  if (!title || !description || !jobType) {
-    return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
-  }
-
-  const embedding = await embeddings.generate(`${title} ${description}`);
-  const result = await sql`
-    INSERT INTO jobs (employer_id, title, description, location, salary_min, salary_max, job_type, experience_level, embedding)
-    VALUES (${user.id}, ${title}, ${description}, ${location}, ${salaryMin}, ${salaryMax}, ${jobType}, ${experienceLevel}, ${JSON.stringify(embedding)})
-    RETURNING id
-  `;
-  
-  const jobId = result[0].id;
-
-  for (const skill of (requiredSkills || [])) {
-    let skillRes = await sql`SELECT id FROM skills WHERE name ILIKE ${skill.name}`;
-    let skillId;
-    if (skillRes.length === 0) {
-      const newSkill = await sql`INSERT INTO skills (name) VALUES (${skill.name}) RETURNING id`;
-      skillId = newSkill[0].id;
-    } else {
-      skillId = skillRes[0].id;
+export async function POST(request: Request) {
+  try {
+    const user = await getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized - Please login' }, { status: 401 });
     }
-    await sql`INSERT INTO job_skills (job_id, skill_id, importance) VALUES (${jobId}, ${skillId}, ${skill.importance || 'must_have'})`;
+    if (user.role !== 'employer') {
+      return NextResponse.json({ error: 'Unauthorized - Employers only' }, { status: 403 });
+    }
+    
+    const body = await request.json();
+    const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel } = body;
+    
+    const result = await sql`
+      INSERT INTO jobs (employer_id, title, description, location, salary_min, salary_max, job_type, experience_level, is_active)
+      VALUES (${user.id}, ${title}, ${description}, ${location}, ${salaryMin}, ${salaryMax}, ${jobType}, ${experienceLevel}, true)
+      RETURNING id
+    `;
+    
+    return NextResponse.json({ success: true, jobId: result[0].id });
+  } catch (error) {
+    console.error('Error creating job:', error);
+    return NextResponse.json({ error: 'Failed to create job' }, { status: 500 });
   }
-
-  return NextResponse.json({ success: true, jobId });
 }
