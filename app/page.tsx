@@ -66,6 +66,13 @@ import PlayCircleIcon from '@mui/icons-material/PlayCircle';
 import PauseIcon from '@mui/icons-material/Pause';
 import GoogleIcon from '@mui/icons-material/Google';
 import AppleIcon from '@mui/icons-material/Apple';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import SecurityIcon from '@mui/icons-material/Security';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import FlagIcon from '@mui/icons-material/Flag';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
+import DescriptionIcon from '@mui/icons-material/Description';
 
 // Animated Counter Component
 const AnimatedCounter = ({ end, duration = 2.5, suffix = '' }: { end: number; duration?: number; suffix?: string }) => {
@@ -184,7 +191,6 @@ const VideoDemo = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    // Auto-play the video when component mounts
     if (videoRef.current) {
       videoRef.current.play().catch(error => {
         console.log('Auto-play prevented:', error);
@@ -299,7 +305,7 @@ const JobCard = ({ title, company, type, date, deadline, description }: any) => 
   );
 };
 
-// Chat Popup Component
+// Chat Popup Component - Fixed without PaperProps
 const ChatPopup = () => {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
@@ -361,8 +367,8 @@ const ChatPopup = () => {
         onClose={() => setOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{
-          sx: {
+        sx={{
+          '& .MuiDialog-paper': {
             height: '500px',
             borderRadius: 3,
             position: 'fixed',
@@ -829,21 +835,84 @@ export default function LandingPage() {
         </Container>
       </SectionWrapper>
 
-      {/* FAQ */}
+      {/* Career Path Intelligence Section */}
+      <SectionWrapper>
+        <Box sx={{ bgcolor: '#f8fafc', py: 8 }}>
+          <Container>
+            <Typography variant="h3" align="center" sx={{ fontWeight: 800, mb: 2, color: '#1a1a2e' }}>
+              Career Path Intelligence
+            </Typography>
+            <Typography variant="body1" align="center" sx={{ color: '#6c757d', mb: 6 }}>
+              Visual roadmap showing where you are → where you can go
+            </Typography>
+            <Grid container spacing={3} sx={{ justifyContent: 'center' }}>
+              <Grid size={{ xs: 12, md: 10 }}>
+                <Card sx={{ p: 4, bgcolor: 'white', borderRadius: 4 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+                    <Box sx={{ textAlign: 'center', flex: 1 }}>
+                      <Box sx={{ width: 60, height: 60, borderRadius: '50%', bgcolor: '#e0e7ff', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 1 }}>
+                        <PeopleIcon sx={{ color: '#2563eb' }} />
+                      </Box>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Junior Dev</Typography>
+                      <Typography variant="caption" color="text.secondary">You are here</Typography>
+                    </Box>
+                    <Box sx={{ flex: 0.5, textAlign: 'center' }}>
+                      <TrendingUpIcon sx={{ color: '#2563eb', fontSize: 40 }} />
+                    </Box>
+                    <Box sx={{ textAlign: 'center', flex: 1 }}>
+                      <Box sx={{ width: 60, height: 60, borderRadius: '50%', bgcolor: '#d4edda', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 1 }}>
+                        <WorkIcon sx={{ color: '#22c55e' }} />
+                      </Box>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Mid-Level Dev</Typography>
+                      <Typography variant="caption" color="text.secondary">2-3 years</Typography>
+                    </Box>
+                    <Box sx={{ flex: 0.5, textAlign: 'center' }}>
+                      <TrendingUpIcon sx={{ color: '#2563eb', fontSize: 40 }} />
+                    </Box>
+                    <Box sx={{ textAlign: 'center', flex: 1 }}>
+                      <Box sx={{ width: 60, height: 60, borderRadius: '50%', bgcolor: '#d4edda', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 1 }}>
+                        <EmojiEventsIcon sx={{ color: '#22c55e' }} />
+                      </Box>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Senior Dev</Typography>
+                      <Typography variant="caption" color="text.secondary">3-5 years</Typography>
+                    </Box>
+                    <Box sx={{ flex: 0.5, textAlign: 'center' }}>
+                      <TrendingUpIcon sx={{ color: '#2563eb', fontSize: 40 }} />
+                    </Box>
+                    <Box sx={{ textAlign: 'center', flex: 1 }}>
+                      <Box sx={{ width: 60, height: 60, borderRadius: '50%', bgcolor: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 1 }}>
+                        <StarIcon sx={{ color: '#f59e0b' }} />
+                      </Box>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Lead/Architect</Typography>
+                      <Typography variant="caption" color="text.secondary">5+ years</Typography>
+                    </Box>
+                  </Box>
+                </Card>
+              </Grid>
+            </Grid>
+          </Container>
+        </Box>
+      </SectionWrapper>
+
+      {/* FAQ Section */}
       <SectionWrapper>
         <Box sx={{ bgcolor: '#f8fafc', py: 8 }} id="faq">
           <Container>
-            <Typography variant="h3" align="center" sx={{ fontWeight: 800, mb: 6 }}>Frequently Asked Questions</Typography>
-            {faqs.map((faq, index) => (
-              <Accordion key={index} expanded={expandedFaq === `panel${index}`} onChange={handleFaqChange(`panel${index}`)} sx={{ mb: 2, '&:before': { display: 'none' } }}>
-                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                  <Typography variant="h6" sx={{ fontWeight: 600 }}>{faq.q}</Typography>
-                </AccordionSummary>
-                <AccordionDetails>
-                  <Typography variant="body2" sx={{ color: '#64748b' }}>{faq.a}</Typography>
-                </AccordionDetails>
-              </Accordion>
-            ))}
+            <Typography variant="h3" align="center" sx={{ fontWeight: 800, mb: 6, color: '#1a1a2e' }}>Frequently Asked Questions</Typography>
+            <Grid container spacing={3} sx={{ justifyContent: 'center' }}>
+              <Grid size={{ xs: 12, md: 8 }}>
+                {faqs.map((faq, index) => (
+                  <Accordion key={index} expanded={expandedFaq === `panel${index}`} onChange={handleFaqChange(`panel${index}`)} sx={{ mb: 2, '&:before': { display: 'none' } }}>
+                    <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                      <Typography variant="h6" sx={{ fontWeight: 600 }}>{faq.q}</Typography>
+                    </AccordionSummary>
+                    <AccordionDetails>
+                      <Typography variant="body2" sx={{ color: '#64748b' }}>{faq.a}</Typography>
+                    </AccordionDetails>
+                  </Accordion>
+                ))}
+              </Grid>
+            </Grid>
           </Container>
         </Box>
       </SectionWrapper>
