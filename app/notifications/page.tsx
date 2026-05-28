@@ -104,8 +104,10 @@ export default function NotificationsPage() {
                         </Typography>
                       </>
                     }
-                    primaryTypographyProps={{
-                      fontWeight: notif.isRead ? 500 : 700,
+                    slotProps={{
+                      primary: {
+                        sx: { fontWeight: notif.isRead ? 500 : 700 },
+                      },
                     }}
                   />
                 </ListItem>

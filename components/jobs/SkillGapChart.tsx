@@ -54,7 +54,12 @@ function SkillList({
           <Box key={item.skill} sx={{ mb: 1.5 }}>
             <ListItem disableGutters sx={{ py: 0.25, display: 'flex', alignItems: 'center' }}>
               <ListItemIcon sx={{ minWidth: 32 }}>{icon}</ListItemIcon>
-              <ListItemText primary={item.skill} primaryTypographyProps={{ variant: 'body2' }} />
+              <ListItemText
+                primary={item.skill}
+                slotProps={{
+                  primary: { variant: 'body2' },
+                }}
+              />
               {item.importance && (
                 <Chip label={item.importance} size="small" variant="outlined" sx={{ ml: 1, height: 20, fontSize: '0.7rem' }} />
               )}

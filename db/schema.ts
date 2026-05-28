@@ -160,3 +160,33 @@ export const savedJobs = pgTable('saved_jobs', {
   jobSeekerId: text('jobSeekerId').references(() => users.id).notNull(),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
 });
+
+// Search Events table (analytics)
+export const searchEvents = pgTable('search_events', {
+  id: text('id').primaryKey(),
+  userId: text('userId'),
+  query: text('query').notNull(),
+  filters: text('filters'),
+  resultCount: integer('resultCount').notNull().default(0),
+  page: integer('page').notNull().default(1),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+});
+
+// Refresh Tokens table
+export const refreshTokens = pgTable('refresh_tokens', {
+  id: text('id').primaryKey(),
+  userId: text('userId').references(() => users.id).notNull(),
+  token: text('token').unique().notNull(),
+  expiresAt: timestamp('expiresAt').notNull(),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+});
+
+// Password Reset Tokens table
+export const passwordResetTokens = pgTable('password_reset_tokens', {
+  id: text('id').primaryKey(),
+  userId: text('userId').references(() => users.id).notNull(),
+  token: text('token').unique().notNull(),
+  expiresAt: timestamp('expiresAt').notNull(),
+  usedAt: timestamp('usedAt'),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+});

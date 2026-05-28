@@ -10,6 +10,8 @@ function buildQuery(filters: JobFilters): string {
   if (filters.salaryMin) params.set('salaryMin', String(filters.salaryMin));
   if (filters.salaryMax) params.set('salaryMax', String(filters.salaryMax));
   if (filters.remoteOnly) params.set('remoteOnly', 'true');
+  if (filters.page) params.set('page', String(filters.page));
+  if (filters.pageSize) params.set('pageSize', String(filters.pageSize));
   const q = params.toString();
   return q ? `?${q}` : '';
 }

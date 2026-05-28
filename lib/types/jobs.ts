@@ -34,6 +34,8 @@ export interface JobFilters {
   salaryMin?: number;
   salaryMax?: number;
   remoteOnly?: boolean;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface SkillGapItem {

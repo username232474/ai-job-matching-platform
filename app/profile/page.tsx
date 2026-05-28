@@ -22,6 +22,7 @@ import {
   Grid,
   Switch,
   FormControlLabel,
+  Divider,
   MenuItem,
   LinearProgress,
 } from '@mui/material';
@@ -52,7 +53,9 @@ interface ProfileData {
   phone?: string;
   website?: string;
   githubUrl?: string;
+  github_url?: string;
   linkedinUrl?: string;
+  linkedin_url?: string;
   salaryMin?: number;
   salaryMax?: number;
   jobType?: string;
@@ -60,7 +63,15 @@ interface ProfileData {
   experienceLevel?: string;
   isAnonymous?: boolean;
   resumeUrl?: string;
+  resume_url?: string;
   profileComplete?: number;
+
+  // Employer profile fields (when user is employer)
+  companyName?: string;
+  companySize?: string;
+  industry?: string;
+  logo?: string;
+  description?: string;
 }
 
 export default function ProfilePage() {
@@ -87,16 +98,7 @@ export default function ProfilePage() {
     description: ''
   });
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login');
-    }
-    if (user) {
-      fetchProfile();
-    }
-  }, [user, authLoading, router]);
-
-  const fetchProfile = async () => {
+  async function fetchProfile() {
     try {
       const response = await fetch('/api/profile');
       const data = await response.json();
@@ -108,7 +110,16 @@ export default function ProfilePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push('/login');
+    }
+    if (user) {
+      fetchProfile();
+    }
+  }, [user, authLoading, router]);
 
   const updateProfile = async (field: string, value: any) => {
     try {

@@ -228,7 +228,7 @@ export function AppShell({
                   slotProps={{
                     primary: {
                       variant: 'subtitle2',
-                      fontWeight: notif.isRead ? 500 : 700,
+                      sx: { fontWeight: notif.isRead ? 500 : 700 },
                     },
                   }}
                 />

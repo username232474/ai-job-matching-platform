@@ -11,6 +11,7 @@ import { fetchJobs } from '@/lib/api/jobs';
 import type { Job, JobFilters as JobFiltersType } from '@/lib/types/jobs';
 
 const EMPTY_FILTERS: JobFiltersType = {};
+const PAGE_SIZE = 20;
 
 export default function JobsPage() {
   const { user, loading: authLoading } = useAuth();
@@ -20,19 +21,20 @@ export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
 
   const loadJobs = useCallback(async (f: JobFiltersType) => {
     setLoading(true);
     setError('');
     try {
-      const list = await fetchJobs(f);
+      const list = await fetchJobs({ ...f, page, pageSize: PAGE_SIZE });
       setJobs(list);
     } catch {
       setError('Failed to load jobs');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
@@ -74,9 +76,13 @@ export default function JobsPage() {
           <JobFilters
             filters={filters}
             onChange={setFilters}
-            onApply={() => setAppliedFilters({ ...filters })}
+            onApply={() => {
+              setPage(1);
+              setAppliedFilters({ ...filters });
+            }}
             onReset={() => {
               setFilters(EMPTY_FILTERS);
+              setPage(1);
               setAppliedFilters(EMPTY_FILTERS);
             }}
           />
@@ -87,7 +93,27 @@ export default function JobsPage() {
               <CircularProgress />
             </Box>
           ) : (
-            jobs.map((job) => <JobCard key={job.id} job={job} />)
+            <>
+              {jobs.map((job) => (
+                <JobCard key={job.id} job={job} />
+              ))}
+              <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, mt: 2 }}>
+                <Button
+                  variant="outlined"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outlined"
+                  disabled={jobs.length < PAGE_SIZE}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </Button>
+              </Box>
+            </>
           )}
         </Grid>
       </Grid>

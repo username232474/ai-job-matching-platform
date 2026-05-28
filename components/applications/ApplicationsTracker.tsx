@@ -93,8 +93,10 @@ export function ApplicationsTracker() {
                 <ListItemText
                   primary={app.job.title}
                   secondary={app.job.companyName}
-                  primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
-                  secondaryTypographyProps={{ variant: 'caption' }}
+                  slotProps={{
+                    primary: { variant: 'body2', sx: { fontWeight: 600 } },
+                    secondary: { variant: 'caption' },
+                  }}
                 />
                 <ApplicationStatus status={app.status} />
               </ListItem>

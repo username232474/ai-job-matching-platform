@@ -4,7 +4,8 @@ import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
-export function middleware(request: NextRequest) {
+// Next.js 16 proxy API: this function runs for every matched request.
+export function proxy(request: NextRequest): NextResponse {
   const token = request.cookies.get('auth_token')?.value;
   const path = request.nextUrl.pathname;
   
@@ -37,6 +38,7 @@ export const config = {
     '/dashboard/:path*',
     '/profile/:path*',
     '/jobs/:path*',
+    '/applications/:path*',
     '/api/((?!login|register|auth/me).)*',
   ],
 };

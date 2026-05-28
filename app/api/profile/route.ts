@@ -166,12 +166,12 @@ export async function PUT(request: Request) {
       WHERE "userId" = ${user.id}
     `;
 
-    // Refresh profile embeddings in the background (optional helper)
+    // Enqueue profile embedding refresh through the queue stub
     try {
-      const { refreshUserProfileEmbedding } = await import('@/lib/jobs/service');
-      await refreshUserProfileEmbedding(user.id);
+      const { enqueueEmbeddingJob } = await import('@/lib/queues/embedding-queue');
+      await enqueueEmbeddingJob({ type: 'profile', id: user.id });
     } catch (e) {
-      console.warn('Embedding refresh failed during profile update', e);
+      console.warn('Embedding queue failed during profile update', e);
     }
 
     return NextResponse.json({ success: true });

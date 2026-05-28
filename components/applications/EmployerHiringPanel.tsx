@@ -88,7 +88,9 @@ export function EmployerHiringPanel() {
                 <ListItemText
                   primary={job.title}
                   secondary={`${job.applicantCount} applicant${job.applicantCount !== 1 ? 's' : ''}`}
-                  primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
+                  slotProps={{
+                    primary: { variant: 'body2', sx: { fontWeight: 600 } },
+                  }}
                 />
                 {job.newCount > 0 && (
                   <Chip label={`${job.newCount} new`} size="small" color="primary" />

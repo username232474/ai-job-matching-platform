@@ -9,12 +9,17 @@ import { newId } from '@/lib/db/ids';
 import { getOrCreateEmployerProfileId } from '@/lib/jobs/employer';
 import {
   getJobSkills,
-  refreshJobEmbedding,
   upsertSkillByName,
   refreshUserProfileEmbedding,
   getProfileEmbedding,
 } from '@/lib/jobs/service';
-import { cosineSimilarity, toMatchScore } from '@/lib/matching/similarity';
+import { toMatchScore } from '@/lib/matching/similarity';
+import { embeddingFromJson } from '@/lib/matching/embeddings';
+import { hybridScore, keywordScore, semanticScore } from '@/lib/search/ranking';
+import { logSearchEvent } from '@/lib/search/analytics';
+import { getBehavioralScore } from '@/lib/search/behavioral';
+import { expandQuery } from '@/lib/search/synonyms';
+import { enqueueEmbeddingJob } from '@/lib/queues/embedding-queue';
 
 const sql = neon(process.env.DATABASE_URL!);
 
@@ -22,48 +27,473 @@ export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();
     const { searchParams } = new URL(request.url);
-    const search = searchParams.get('search') ?? '';
+    const rawSearch = searchParams.get('search') ?? '';
     const location = searchParams.get('location') ?? '';
     const jobType = searchParams.get('jobType') ?? '';
     const experienceLevel = searchParams.get('experienceLevel') ?? '';
     const salaryMin = searchParams.get('salaryMin');
     const remoteOnly = searchParams.get('remoteOnly') === 'true';
+    const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
+    const pageSize = Math.min(50, Math.max(1, Number(searchParams.get('pageSize') ?? '20') || 20));
 
-    let rows = await sql`
-      SELECT j.*, ep."companyName" as employer_company
-      FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
-      WHERE j."isActive" = true
-      ORDER BY j."createdAt" DESC
-    `;
+    // Expand query with synonyms before building the tsquery
+    const search = rawSearch ? expandQuery(rawSearch) : '';
 
-    if (search) {
-      const q = search.toLowerCase();
-      rows = rows.filter(
-        (r) =>
-          String(r.title).toLowerCase().includes(q) ||
-          String(r.description ?? '').toLowerCase().includes(q) ||
-          String(r.company_name ?? '').toLowerCase().includes(q)
-      );
-    }
-    if (location) {
-      const loc = location.toLowerCase();
-      rows = rows.filter((r) => String(r.location ?? '').toLowerCase().includes(loc));
-    }
-    if (jobType) rows = rows.filter((r) => r.jobType === jobType);
-    if (experienceLevel) rows = rows.filter((r) => r.experienceLevel === experienceLevel);
-    if (salaryMin) {
-      const min = Number(salaryMin);
-      rows = rows.filter((r) => (r.salaryMax ?? r.salaryMin ?? 0) >= min);
-    }
-    if (remoteOnly) {
-      rows = rows.filter(
-        (r) => r.jobType === 'remote' || r.workMode === 'remote' || String(r.location ?? '').toLowerCase() === 'remote'
-      );
+    const locationPattern = location ? `%${location}%` : null;
+    const salaryMinNum = salaryMin ? Number(salaryMin) : null;
+    const offset = (page - 1) * pageSize;
+
+    let rows;
+
+    // Build a single query with all filters pushed to SQL
+    if (search && locationPattern && jobType && experienceLevel && salaryMinNum !== null && remoteOnly) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND j.location ILIKE ${locationPattern}
+          AND j."jobType" = ${jobType}
+          AND j."experienceLevel" = ${experienceLevel}
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+          AND (j."jobType" = 'remote' OR j."workMode" = 'remote' OR lower(j.location) = 'remote')
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && locationPattern && jobType && experienceLevel && salaryMinNum !== null) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND j.location ILIKE ${locationPattern}
+          AND j."jobType" = ${jobType}
+          AND j."experienceLevel" = ${experienceLevel}
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && locationPattern && jobType && experienceLevel) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND j.location ILIKE ${locationPattern}
+          AND j."jobType" = ${jobType}
+          AND j."experienceLevel" = ${experienceLevel}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && locationPattern && jobType) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND j.location ILIKE ${locationPattern}
+          AND j."jobType" = ${jobType}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && locationPattern && experienceLevel) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND j.location ILIKE ${locationPattern}
+          AND j."experienceLevel" = ${experienceLevel}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && locationPattern && salaryMinNum !== null) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND j.location ILIKE ${locationPattern}
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && locationPattern) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND j.location ILIKE ${locationPattern}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && jobType && experienceLevel && salaryMinNum !== null) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND j."jobType" = ${jobType}
+          AND j."experienceLevel" = ${experienceLevel}
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && jobType && experienceLevel) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND j."jobType" = ${jobType}
+          AND j."experienceLevel" = ${experienceLevel}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && jobType) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND j."jobType" = ${jobType}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && experienceLevel) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND j."experienceLevel" = ${experienceLevel}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && salaryMinNum !== null) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search && remoteOnly) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+          AND (j."jobType" = 'remote' OR j."workMode" = 'remote' OR lower(j.location) = 'remote')
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (search) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND to_tsvector('english',
+                coalesce(j.title,'') || ' ' ||
+                coalesce(j.description,'') || ' ' ||
+                coalesce(j.company_name,'')
+              ) @@ plainto_tsquery('english', ${search})
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (locationPattern && jobType && experienceLevel && salaryMinNum !== null && remoteOnly) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j.location ILIKE ${locationPattern}
+          AND j."jobType" = ${jobType}
+          AND j."experienceLevel" = ${experienceLevel}
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+          AND (j."jobType" = 'remote' OR j."workMode" = 'remote' OR lower(j.location) = 'remote')
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (locationPattern && jobType && experienceLevel && salaryMinNum !== null) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j.location ILIKE ${locationPattern}
+          AND j."jobType" = ${jobType}
+          AND j."experienceLevel" = ${experienceLevel}
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (locationPattern && jobType && experienceLevel) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j.location ILIKE ${locationPattern}
+          AND j."jobType" = ${jobType}
+          AND j."experienceLevel" = ${experienceLevel}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (locationPattern && jobType) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j.location ILIKE ${locationPattern}
+          AND j."jobType" = ${jobType}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (locationPattern && experienceLevel) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j.location ILIKE ${locationPattern}
+          AND j."experienceLevel" = ${experienceLevel}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (locationPattern && salaryMinNum !== null) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j.location ILIKE ${locationPattern}
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (locationPattern && remoteOnly) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j.location ILIKE ${locationPattern}
+          AND (j."jobType" = 'remote' OR j."workMode" = 'remote' OR lower(j.location) = 'remote')
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (locationPattern) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j.location ILIKE ${locationPattern}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (jobType && experienceLevel && salaryMinNum !== null) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j."jobType" = ${jobType}
+          AND j."experienceLevel" = ${experienceLevel}
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (jobType && experienceLevel) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j."jobType" = ${jobType}
+          AND j."experienceLevel" = ${experienceLevel}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (jobType && salaryMinNum !== null) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j."jobType" = ${jobType}
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (jobType && remoteOnly) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j."jobType" = ${jobType}
+          AND (j."jobType" = 'remote' OR j."workMode" = 'remote' OR lower(j.location) = 'remote')
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (jobType) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j."jobType" = ${jobType}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (experienceLevel && salaryMinNum !== null) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j."experienceLevel" = ${experienceLevel}
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (experienceLevel && remoteOnly) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j."experienceLevel" = ${experienceLevel}
+          AND (j."jobType" = 'remote' OR j."workMode" = 'remote' OR lower(j.location) = 'remote')
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (experienceLevel) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j."experienceLevel" = ${experienceLevel}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (salaryMinNum !== null && remoteOnly) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+          AND (j."jobType" = 'remote' OR j."workMode" = 'remote' OR lower(j.location) = 'remote')
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (salaryMinNum !== null) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND coalesce(j."salaryMax", j."salaryMin", 0) >= ${salaryMinNum}
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else if (remoteOnly) {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND (j."jobType" = 'remote' OR j."workMode" = 'remote' OR lower(j.location) = 'remote')
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
+    } else {
+      rows = await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+        ORDER BY j."createdAt" DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `;
     }
 
     let profileEmbedding: number[] | null = null;
-    if (user?.role === 'job_seeker') {
+    if (user?.role?.toUpperCase().includes('SEEKER')) {
       try {
         profileEmbedding = await getProfileEmbedding(user.id);
         if (!profileEmbedding) {
@@ -74,23 +504,39 @@ export async function GET(request: Request) {
       }
     }
 
-    const jobs = await Promise.all(
+    const scored = await Promise.all(
       rows.map(async (row) => {
         const skills = await getJobSkills(String(row.id));
         const job = mapJobRow(row as Record<string, unknown>, skills);
-        if (profileEmbedding && row.jobEmbedding) {
-          const { embeddingFromJson } = await import('@/lib/matching/embeddings');
-          const jobEmb = embeddingFromJson(row.jobEmbedding as string);
-          if (jobEmb) {
-            job.matchScore = toMatchScore(cosineSimilarity(profileEmbedding, jobEmb));
-          }
-        }
-        return job;
+
+        const text = `${job.title} ${job.companyName} ${job.description ?? ''} ${job.location ?? ''}`;
+        const k = keywordScore(rawSearch, text);
+        const jEmb = embeddingFromJson(row.jobEmbedding as string | null | undefined);
+        const s = semanticScore(profileEmbedding, jEmb);
+        const b = await getBehavioralScore(user?.id, String(row.id));
+        const final = hybridScore({ semantic: s, keyword: k, behavioral: b });
+
+        job.matchScore = toMatchScore(final);
+
+        return { job, final };
       })
     );
 
-    jobs.sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
-    return NextResponse.json({ jobs });
+    scored.sort((a, b) => b.final - a.final);
+
+    const total = scored.length;
+    const paged = scored.map((x) => x.job);
+
+    // Log search analytics (fire-and-forget)
+    logSearchEvent({
+      userId: user?.id ?? null,
+      query: rawSearch,
+      filters: { location, jobType, experienceLevel, salaryMin, remoteOnly },
+      resultCount: total,
+      page,
+    });
+
+    return NextResponse.json({ jobs: paged, total, page, pageSize });
   } catch (error) {
     console.error('GET jobs error:', error);
     return NextResponse.json({ error: 'Failed to fetch jobs' }, { status: 500 });
@@ -149,11 +595,8 @@ export async function POST(request: Request) {
       `;
     }
 
-    try {
-      await refreshJobEmbedding(jobId);
-    } catch (e) {
-      console.warn('Embedding refresh failed for job', jobId, e);
-    }
+    // Enqueue embedding generation through the queue stub
+    await enqueueEmbeddingJob({ type: 'job', id: jobId });
 
     const { getJobById } = await import('@/lib/jobs/service');
     const job = await getJobById(jobId);
