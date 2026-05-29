@@ -28,6 +28,7 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 
 interface Skill {
   id: number;
@@ -305,7 +306,20 @@ export default function ProfilePage() {
                     label="Resume PDF URL"
                     value={profile.resumeUrl || ''}
                     onChange={(e) => updateProfile('resumeUrl', e.target.value)}
+                    placeholder="e.g. /uploads/resumes/... or external link"
                   />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex', alignItems: 'center' }}>
+                  <Button
+                    variant="outlined"
+                    color="secondary"
+                    startIcon={<AutoAwesomeIcon />}
+                    onClick={() => router.push('/profile/resume-report')}
+                    fullWidth
+                    sx={{ height: 56, borderWidth: 2, '&:hover': { borderWidth: 2 } }}
+                  >
+                    View AI Resume Dashboard
+                  </Button>
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField
