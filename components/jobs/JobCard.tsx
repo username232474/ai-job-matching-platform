@@ -1,69 +1,29 @@
 'use client';
 
 import { Card, CardContent, Typography, Box, Chip, Button } from '@mui/material';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import WorkIcon from '@mui/icons-material/Work';
 import { useRouter } from 'next/navigation';
-import type { Job } from '@/lib/types/jobs';
-import { MatchScoreDisplay } from './MatchScoreDisplay';
 
-function formatSalary(min: number | null, max: number | null): string {
-  if (min && max) return `${min.toLocaleString()} – ${max.toLocaleString()} ETB`;
-  if (min) return `From ${min.toLocaleString()} ETB`;
-  if (max) return `Up to ${max.toLocaleString()} ETB`;
-  return 'Salary not listed';
-}
-
-export function JobCard({ job }: { job: Job }) {
+export default function JobCard({ id, title, company, location, jobType, salaryMin, salaryMax, matchScore }: any) {
   const router = useRouter();
-
+  
   return (
-    <Card
-      variant="outlined"
-      sx={{
-        mb: 2,
-        transition: 'box-shadow 0.2s',
-        '&:hover': { boxShadow: 4 },
-      }}
-    >
+    <Card sx={{ mb: 2, cursor: 'pointer', '&:hover': { transform: 'translateY(-2px)', boxShadow: 6 }, transition: 'all 0.2s' }} onClick={() => router.push(`/jobs/${id}`)}>
       <CardContent>
-        <Box
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            gap: 2,
-          }}
-        >
-          <Box sx={{ flex: 1, minWidth: 200 }}>
-            <Typography variant="h6" component="h2">
-              {job.title}
-            </Typography>
-            <Typography color="primary" variant="subtitle2">
-              {job.companyName}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              {job.location} · {job.jobType.replace('-', ' ')} · {job.experienceLevel}
-            </Typography>
-            <Typography variant="body2" sx={{ mt: 1 }}>
-              {formatSalary(job.salaryMin, job.salaryMax)}
-            </Typography>
-            <Box sx={{ mt: 1.5, display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-              {job.skills.slice(0, 4).map((s) => (
-                <Chip key={s.id} label={s.name} size="small" variant="outlined" />
-              ))}
-            </Box>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>{title}</Typography>
+            <Typography variant="body2" color="text.secondary">{company}</Typography>
           </Box>
-          {job.matchScore != null && (
-            <MatchScoreDisplay score={job.matchScore} size="small" />
-          )}
+          {matchScore && <Chip label={`${matchScore}% Match`} color={matchScore >= 70 ? 'success' : 'warning'} size="small" />}
         </Box>
-        <Button
-          variant="contained"
-          size="small"
-          sx={{ mt: 2 }}
-          onClick={() => router.push(`/jobs/${job.id}`)}
-        >
-          View details
-        </Button>
+        <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
+          <Chip icon={<LocationOnIcon />} label={location || 'Remote'} size="small" variant="outlined" />
+          <Chip icon={<WorkIcon />} label={jobType} size="small" variant="outlined" />
+          {salaryMin && <Typography variant="caption">${salaryMin?.toLocaleString()}+</Typography>}
+        </Box>
+        <Button size="small" sx={{ mt: 2 }}>View Details →</Button>
       </CardContent>
     </Card>
   );

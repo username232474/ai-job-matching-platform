@@ -8,6 +8,13 @@
       "when": 1779095341148,
       "tag": "0000_bizarre_talon",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1779462655304,
+      "tag": "0001_slimy_captain_stacy",
+      "breakpoints": true
     }
   ]
 }

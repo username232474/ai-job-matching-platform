@@ -1,6 +1,5 @@
 import { pgTable, text, varchar, timestamp, boolean, doublePrecision, integer } from 'drizzle-orm/pg-core';
 
-// Users table
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
   email: text('email').unique().notNull(),
@@ -37,7 +36,6 @@ export const jobSeekerProfiles = pgTable('job_seeker_profiles', {
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
 
-// Skills table
 export const skills = pgTable('skills', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
@@ -73,7 +71,6 @@ export const employerProfiles = pgTable('employer_profiles', {
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
 
-// Jobs table
 export const jobs = pgTable('jobs', {
   id: text('id').primaryKey(),
   title: text('title').notNull(),
@@ -91,7 +88,6 @@ export const jobs = pgTable('jobs', {
   views: integer('views').default(0).notNull(),
   employerId: text('employerId').references(() => employerProfiles.id).notNull(),
   jobEmbedding: text('jobEmbedding'),
-  company_name: varchar('company_name', { length: 255 }),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });

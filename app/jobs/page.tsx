@@ -1,243 +1,175 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Grid,
-  Typography,
+  Container,
   Box,
-  Alert,
-  CircularProgress,
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
+  Typography,
   TextField,
+  Button,
+  Paper,
+  Grid,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Chip,
+  CircularProgress,
+  InputAdornment,
+  Card,
+  CardContent,
 } from '@mui/material';
-import BookmarkAddIcon from '@mui/icons-material/BookmarkAdd';
-import { useAuth } from '@/contexts/AuthContext';
-import { AppShell } from '@/components/layout/AppShell';
-import { JobFilters } from '@/components/jobs/JobFilters';
-import { JobCard } from '@/components/jobs/JobCard';
-import { SavedSearchesList } from '@/components/jobs/SavedSearchesList';
-import { fetchJobs } from '@/lib/api/jobs';
-import type { Job, JobFilters as JobFiltersType } from '@/lib/types/jobs';
+import SearchIcon from '@mui/icons-material/Search';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import WorkIcon from '@mui/icons-material/Work';
 
-const EMPTY_FILTERS: JobFiltersType = {};
-const PAGE_SIZE = 20;
+interface Job {
+  id: number;
+  title: string;
+  description: string;
+  location: string;
+  salary_min: number;
+  salary_max: number;
+  job_type: string;
+  experience_level: string;
+  company: string;
+  created_at: string;
+}
 
 export default function JobsPage() {
-  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [filters, setFilters] = useState<JobFiltersType>(EMPTY_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState<JobFiltersType>(EMPTY_FILTERS);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [page, setPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [location, setLocation] = useState('');
+  const [jobType, setJobType] = useState('');
 
-  // Saved Searches state
-  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
-  const [searchName, setSearchName] = useState('');
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const [saveLoading, setSaveLoading] = useState(false);
-
-  const loadJobs = useCallback(async (f: JobFiltersType) => {
+  const fetchJobs = async () => {
     setLoading(true);
-    setError('');
     try {
-      const list = await fetchJobs({ ...f, page, pageSize: PAGE_SIZE });
-      setJobs(list);
-    } catch {
-      setError('Failed to load jobs');
+      const params = new URLSearchParams();
+      if (searchTerm) params.append('search', searchTerm);
+      if (location) params.append('location', location);
+      if (jobType) params.append('jobType', jobType);
+
+      const response = await fetch(`/api/jobs?${params}`);
+      const data = await response.json();
+      
+      if (response.ok) {
+        setJobs(data.jobs || []);
+      }
+    } catch (error) {
+      console.error('Error fetching jobs:', error);
     } finally {
       setLoading(false);
     }
-  }, [page]);
-
-  useEffect(() => {
-    if (!authLoading && !user) router.push('/login');
-  }, [user, authLoading, router]);
-
-  useEffect(() => {
-    if (user) loadJobs(appliedFilters);
-  }, [user, appliedFilters, loadJobs]);
-
-  if (authLoading || !user) return null;
-
-  const isEmployer =
-    user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN');
-
-  const handleSaveSearch = async () => {
-    if (!searchName.trim()) return;
-    setSaveLoading(true);
-    setError('');
-    try {
-      const res = await fetch('/api/saved-searches', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: searchName,
-          query: filters.search || '',
-          filters: {
-            location: filters.location,
-            jobType: filters.jobType,
-            experienceLevel: filters.experienceLevel,
-            salaryMin: filters.salaryMin,
-            remoteOnly: filters.remoteOnly,
-          },
-        }),
-      });
-
-      if (res.ok) {
-        setSaveDialogOpen(false);
-        setSearchName('');
-        setRefreshTrigger((prev) => prev + 1);
-      } else {
-        const data = await res.json();
-        setError(data.error || 'Failed to save search');
-      }
-    } catch {
-      setError('Network error saving search');
-    } finally {
-      setSaveLoading(false);
-    }
   };
 
-  const handleSelectSavedSearch = (query: string, savedFilters: any) => {
-    const newFilters = {
-      search: query,
-      ...savedFilters,
-    };
-    setFilters(newFilters);
-    setPage(1);
-    setAppliedFilters(newFilters);
-  };
+  useEffect(() => {
+    fetchJobs();
+  }, [searchTerm, location, jobType]);
 
   return (
-    <AppShell maxWidth="xl">
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 800 }}>
-          {isEmployer ? 'Job Listings' : 'Browse Jobs'}
-        </Typography>
-        {isEmployer && (
-          <Button variant="contained" onClick={() => router.push('/jobs/create')}>
-            Post New Job
-          </Button>
-        )}
-      </Box>
+    <Container maxWidth="lg" sx={{ py: 4 }}>
+      <Typography variant="h4" gutterBottom sx={{ fontWeight: 800, mb: 3 }}>
+        Find Your Dream Job
+      </Typography>
 
-      {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
-
-      {jobs.length === 0 && !loading && (
-        <Alert severity="info" sx={{ mb: 3 }}>
-          No jobs match your search parameters. Employers can post jobs, or you can adjust your filters.
-        </Alert>
-      )}
-
-      <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 3 }}>
-          {/* Saved Searches list */}
-          {!isEmployer && (
-            <SavedSearchesList
-              onSelectSearch={handleSelectSavedSearch}
-              refreshTrigger={refreshTrigger}
-            />
-          )}
-
-          {/* Job Filter Form */}
-          <JobFilters
-            filters={filters}
-            onChange={setFilters}
-            onApply={() => {
-              setPage(1);
-              setAppliedFilters({ ...filters });
-            }}
-            onReset={() => {
-              setFilters(EMPTY_FILTERS);
-              setPage(1);
-              setAppliedFilters(EMPTY_FILTERS);
-            }}
-          />
-
-          {/* Save Current Search Button */}
-          {!isEmployer && (
-            <Button
-              variant="outlined"
-              startIcon={<BookmarkAddIcon />}
+      <Paper sx={{ p: 3, mb: 4 }}>
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, md: 5 }}>
+            <TextField
               fullWidth
-              sx={{ mt: 2, height: 48 }}
-              onClick={() => setSaveDialogOpen(true)}
-            >
-              Save Current Search
+              label="Job title or keyword"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, md: 4 }}>
+            <TextField
+              fullWidth
+              label="Location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <LocationOnIcon />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+            <FormControl fullWidth>
+              <InputLabel>Job Type</InputLabel>
+              <Select
+                value={jobType}
+                onChange={(e) => setJobType(e.target.value)}
+                label="Job Type"
+              >
+                <MenuItem value="">All</MenuItem>
+                <MenuItem value="Full-time">Full-time</MenuItem>
+                <MenuItem value="Part-time">Part-time</MenuItem>
+                <MenuItem value="Contract">Contract</MenuItem>
+                <MenuItem value="Remote">Remote</MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+          <Grid size={{ xs: 12, md: 1 }}>
+            <Button fullWidth variant="contained" onClick={() => fetchJobs()} sx={{ height: '56px' }}>
+              Search
             </Button>
-          )}
+          </Grid>
         </Grid>
+      </Paper>
 
-        <Grid size={{ xs: 12, md: 9 }}>
-          {loading ? (
-            <Box sx={{ textAlign: 'center', py: 8 }}>
-              <CircularProgress />
-            </Box>
-          ) : (
-            <>
-              {jobs.map((job) => (
-                <JobCard key={job.id} job={job} />
-              ))}
-              <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, mt: 4 }}>
-                <Button
-                  variant="outlined"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  sx={{ width: 120 }}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outlined"
-                  disabled={jobs.length < PAGE_SIZE}
-                  onClick={() => setPage((p) => p + 1)}
-                  sx={{ width: 120 }}
-                >
-                  Next
-                </Button>
-              </Box>
-            </>
-          )}
-        </Grid>
-      </Grid>
-
-      {/* Save Search Dialog */}
-      <Dialog open={saveDialogOpen} onClose={() => setSaveDialogOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>Save Search Filters</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Give this search a name to easily run it again from your sidebar dashboard.
+      {loading ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+          <CircularProgress />
+        </Box>
+      ) : jobs.length === 0 ? (
+        <Paper sx={{ p: 6, textAlign: 'center' }}>
+          <Typography variant="h6" gutterBottom>No jobs found</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Try adjusting your search filters.
           </Typography>
-          <TextField
-            autoFocus
-            fullWidth
-            label="Search Name"
-            placeholder="e.g. Remote React Jobs in Addis"
-            value={searchName}
-            onChange={(e) => setSearchName(e.target.value)}
-            disabled={saveLoading}
-          />
-        </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setSaveDialogOpen(false)} disabled={saveLoading}>
-            Cancel
-          </Button>
-          <Button
-            onClick={handleSaveSearch}
-            variant="contained"
-            disabled={saveLoading || !searchName.trim()}
+        </Paper>
+      ) : (
+        jobs.map((job) => (
+          <Card 
+            key={job.id} 
+            sx={{ mb: 2, cursor: 'pointer' }}
+            onClick={() => router.push(`/jobs/${job.id}`)}
           >
-            {saveLoading ? 'Saving...' : 'Save Search'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </AppShell>
+            <CardContent>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>{job.title}</Typography>
+              <Typography variant="body2" color="text.secondary" gutterBottom>
+                {job.company}
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 2, mt: 1 }}>
+                <Chip label={job.location || 'Remote'} size="small" variant="outlined" />
+                <Chip label={job.job_type || 'Full-time'} size="small" variant="outlined" />
+                {job.salary_min && (
+                  <Typography variant="caption">${job.salary_min.toLocaleString()}+</Typography>
+                )}
+              </Box>
+            </CardContent>
+          </Card>
+        ))
+      )}
+    </Container>
   );
 }

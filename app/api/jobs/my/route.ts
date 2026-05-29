@@ -1,21 +1,39 @@
-export const runtime = 'nodejs';
-
+import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
-import { getEmployerJobsWithStats } from '@/lib/jobs/my-jobs';
+import { cookies } from 'next/headers';
+import jwt from 'jsonwebtoken';
 
-// GET — employer's jobs with applicant counts (matches Abebech api/jobs/my)
+const sql = neon(process.env.DATABASE_URL!);
+const SECRET = process.env.JWT_SECRET || 'secret';
+
+async function getUser() {
+  const token = (await cookies()).get('auth_token')?.value;
+  if (!token) return null;
+  try {
+    return jwt.verify(token, SECRET) as any;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET() {
   try {
-    const user = requireRole(await getCurrentUser(), ['employer', 'admin']);
+    const user = await getUser();
     if (!user) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized - Please login' }, { status: 401 });
     }
-
-    const { jobs, stats } = await getEmployerJobsWithStats(user);
-    return NextResponse.json({ jobs, stats });
+    
+    if (user.role !== 'employer') {
+      return NextResponse.json({ error: 'Unauthorized - Employers only' }, { status: 403 });
+    }
+    
+    const jobs = await sql`
+      SELECT * FROM jobs WHERE employer_id = ${user.id} ORDER BY created_at DESC
+    `;
+    
+    return NextResponse.json({ jobs });
   } catch (error) {
-    console.error('GET jobs/my error:', error);
+    console.error('Error fetching employer jobs:', error);
     return NextResponse.json({ error: 'Failed to fetch jobs' }, { status: 500 });
   }
 }
