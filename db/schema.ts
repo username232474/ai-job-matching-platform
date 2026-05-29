@@ -1,6 +1,5 @@
 import { pgTable, text, varchar, timestamp, boolean, doublePrecision, integer } from 'drizzle-orm/pg-core';
 
-// Users table
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
   email: text('email').unique().notNull(),
@@ -8,6 +7,7 @@ export const users = pgTable('users', {
   password: text('password'),
   role: text('role').notNull(),
   isActive: boolean('isActive').default(true).notNull(),
+  emailVerified: boolean('emailVerified').default(false).notNull(),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
@@ -30,12 +30,12 @@ export const jobSeekerProfiles = pgTable('job_seeker_profiles', {
   isAnonymous: boolean('isAnonymous').default(false).notNull(),
   profileComplete: doublePrecision('profileComplete').default(0).notNull(),
   resumeUrl: text('resumeUrl'),
+  resumeJson: text('resumeJson'),
   profileEmbedding: text('profileEmbedding'),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
 
-// Skills table
 export const skills = pgTable('skills', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
@@ -71,7 +71,6 @@ export const employerProfiles = pgTable('employer_profiles', {
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
 
-// Jobs table
 export const jobs = pgTable('jobs', {
   id: text('id').primaryKey(),
   title: text('title').notNull(),
@@ -89,7 +88,6 @@ export const jobs = pgTable('jobs', {
   views: integer('views').default(0).notNull(),
   employerId: text('employerId').references(() => employerProfiles.id).notNull(),
   jobEmbedding: text('jobEmbedding'),
-  company_name: varchar('company_name', { length: 255 }),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
@@ -188,5 +186,25 @@ export const passwordResetTokens = pgTable('password_reset_tokens', {
   token: text('token').unique().notNull(),
   expiresAt: timestamp('expiresAt').notNull(),
   usedAt: timestamp('usedAt'),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+});
+
+// Saved Searches table
+export const savedSearches = pgTable('saved_searches', {
+  id: text('id').primaryKey(),
+  userId: text('userId').references(() => users.id).notNull(),
+  name: text('name').notNull(),
+  query: text('query').notNull(),
+  filters: text('filters'), // JSON string of applied search parameters
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+});
+
+// Recommendation Events table (for behavioral learning)
+export const recommendationEvents = pgTable('recommendation_events', {
+  id: text('id').primaryKey(),
+  userId: text('userId').references(() => users.id).notNull(),
+  jobId: text('jobId').references(() => jobs.id).notNull(),
+  eventType: text('eventType').notNull(), // click, save, apply, ignore, dismiss
+  matchScore: doublePrecision('matchScore'),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
 });

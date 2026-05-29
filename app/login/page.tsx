@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   Container,
   Box,
@@ -12,12 +12,17 @@ import {
   Alert,
   CircularProgress,
   Link,
+  Tabs,
+  Tab,
 } from '@mui/material';
 
 export default function LoginPage() {
-  const router = useRouter();
+  const { login, register } = useAuth();
+  const [tab, setTab] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [role, setRole] = useState('candidate');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -27,23 +32,23 @@ export default function LoginPage() {
     setError('');
     
     try {
-      const response = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Login failed');
-      }
-
-      // Redirect to dashboard on successful login
-      router.push('/dashboard');
-      router.refresh();
+      await login(email, password);
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Login failed';
+      setError(errorMessage);
+      setLoading(false);
+    }
+  };
+
+  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    
+    try {
+      await register(name, email, password, role);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Registration failed';
       setError(errorMessage);
       setLoading(false);
     }
@@ -60,6 +65,11 @@ export default function LoginPage() {
             Sign in to your account
           </Typography>
           
+          <Tabs value={tab} onChange={(_event: React.SyntheticEvent, newValue: number) => setTab(newValue)} sx={{ mb: 3 }}>
+            <Tab label="Login" />
+            <Tab label="Register" />
+          </Tabs>
+
           {error && (
             <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>
               {error}

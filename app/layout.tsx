@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/contexts/AuthContext';
-import { MuiRegistry } from '@/components/providers/MuiRegistry';
+import { ReduxProvider } from '@/components/providers/ReduxProvider';
+import { MuiThemeProvider } from '@/components/providers/MuiThemeProvider';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
   title: 'AI-Powered Job Matching Platform',
@@ -18,12 +19,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={inter.className}>
-        <MuiRegistry>
-          <AuthProvider>
-            {children}
-          </AuthProvider>
-        </MuiRegistry>
+      <body className={`${inter.className} ${inter.variable}`}>
+        <ReduxProvider>
+          <MuiThemeProvider>
+            <AuthProvider>
+              {children}
+            </AuthProvider>
+          </MuiThemeProvider>
+        </ReduxProvider>
       </body>
     </html>
   );

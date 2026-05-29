@@ -1,218 +1,74 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import {
-  Typography,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Button,
-  Chip,
-  Alert,
-  CircularProgress,
-  Box,
-  IconButton,
-  Tooltip,
-} from '@mui/material';
-import PeopleIcon from '@mui/icons-material/People';
-import EditIcon from '@mui/icons-material/Edit';
-import PauseIcon from '@mui/icons-material/Pause';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import DeleteIcon from '@mui/icons-material/Delete';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { AppShell } from '@/components/layout/AppShell';
-import { fetchMyJobs, type EmployerJobSummary } from '@/lib/api/jobs';
-import { setJobActive, deleteJob } from '@/lib/api/jobs';
+import { useRouter } from 'next/navigation';
+import { Container, Box, Typography, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip, IconButton, Alert, CircularProgress } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 
 export default function EmployerJobsPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [jobs, setJobs] = useState<EmployerJobSummary[]>([]);
+  const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
-
-  const load = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const { jobs: list } = await fetchMyJobs();
-      setJobs(list);
-    } catch {
-      setError('Failed to load your jobs');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
-  }, [user, authLoading, router]);
+    if (user && user.role !== 'employer') router.push('/dashboard');
+    if (user) fetchJobs();
+  }, [user, authLoading]);
 
-  useEffect(() => {
-    if (
-      user &&
-      (user.role.toUpperCase().includes('EMPLOYER') ||
-        user.role.toUpperCase().includes('ADMIN'))
-    ) {
-      load();
-    }
-  }, [user]);
+  const fetchJobs = async () => {
+    const res = await fetch('/api/jobs/my');
+    const data = await res.json();
+    setJobs(data.jobs || []);
+    setLoading(false);
+  };
 
-  if (authLoading || !user) return null;
-
-  if (
-    !user.role.toUpperCase().includes('EMPLOYER') &&
-    !user.role.toUpperCase().includes('ADMIN')
-  ) {
-    return (
-      <AppShell>
-        <Alert severity="warning">This page is for employers only.</Alert>
-      </AppShell>
-    );
-  }
-
-  const toggleActive = async (job: EmployerJobSummary) => {
-    setUpdatingId(job.jobId);
-    try {
-      await setJobActive(job.jobId, !job.isActive);
-      setJobs((prev) =>
-        prev.map((j) =>
-          j.jobId === job.jobId ? { ...j, isActive: !j.isActive } : j
-        )
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update job');
-    } finally {
-      setUpdatingId(null);
+  const handleDelete = async (id: number) => {
+    if (confirm('Delete this job?')) {
+      await fetch(`/api/jobs/${id}`, { method: 'DELETE' });
+      fetchJobs();
     }
   };
 
-  const handleDelete = async (job: EmployerJobSummary) => {
-    if (
-      !confirm(
-        `Delete "${job.title}"? This removes all applications for this job.`
-      )
-    ) {
-      return;
-    }
-    setUpdatingId(job.jobId);
-    try {
-      await deleteJob(job.jobId);
-      setJobs((prev) => prev.filter((j) => j.jobId !== job.jobId));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete job');
-    } finally {
-      setUpdatingId(null);
-    }
-  };
+  if (loading || authLoading) return <CircularProgress />;
 
   return (
-    <AppShell maxWidth="xl">
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Box>
-          <Typography variant="h4" gutterBottom>
-            My job listings
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Edit, pause, or review applicants for each posting.
-          </Typography>
-        </Box>
-        <Button variant="contained" onClick={() => router.push('/jobs/create')}>
-          Post new job
-        </Button>
+    <Container sx={{ py: 4 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
+        <Typography variant="h4" sx={{ fontWeight: 800 }}>My Jobs</Typography>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => router.push('/jobs/create')}>Post Job</Button>
       </Box>
 
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-      {loading ? (
-        <Box sx={{ textAlign: 'center', py: 8 }}>
-          <CircularProgress />
-        </Box>
-      ) : jobs.length === 0 ? (
-        <Alert severity="info">
-          You have not posted any jobs yet.{' '}
-          <Button size="small" onClick={() => router.push('/jobs/create')}>
-            Create your first job
-          </Button>
-        </Alert>
+      {jobs.length === 0 ? (
+        <Paper sx={{ p: 6, textAlign: 'center' }}>
+          <Typography>No jobs posted yet</Typography>
+          <Button variant="contained" onClick={() => router.push('/jobs/create')} sx={{ mt: 2 }}>Post Your First Job</Button>
+        </Paper>
       ) : (
         <TableContainer component={Paper}>
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Title</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell align="center">Applicants</TableCell>
-                <TableCell align="center">New</TableCell>
-                <TableCell align="right">Actions</TableCell>
+                <TableCell>Title</TableCell><TableCell>Location</TableCell><TableCell>Type</TableCell><TableCell>Status</TableCell><TableCell>Posted</TableCell><TableCell align="center">Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {jobs.map((job) => (
-                <TableRow key={job.jobId} hover>
-                  <TableCell>
-                    <Typography variant="subtitle2">{job.title}</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {job.companyName}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={job.isActive ? 'Active' : 'Paused'}
-                      color={job.isActive ? 'success' : 'default'}
-                      size="small"
-                    />
-                  </TableCell>
-                  <TableCell align="center">{job.applicantCount}</TableCell>
+              {jobs.map((job: any) => (
+                <TableRow key={job.id}>
+                  <TableCell><Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{job.title}</Typography></TableCell>
+                  <TableCell>{job.location || 'Remote'}</TableCell>
+                  <TableCell><Chip label={job.job_type} size="small" /></TableCell>
+                  <TableCell><Chip label={job.is_active ? 'Active' : 'Paused'} color={job.is_active ? 'success' : 'default'} size="small" /></TableCell>
+                  <TableCell>{new Date(job.created_at).toLocaleDateString()}</TableCell>
                   <TableCell align="center">
-                    {job.newCount > 0 ? (
-                      <Chip label={job.newCount} size="small" color="primary" />
-                    ) : (
-                      '—'
-                    )}
-                  </TableCell>
-                  <TableCell align="right">
-                    <Tooltip title="View applicants">
-                      <IconButton
-                        size="small"
-                        onClick={() => router.push(`/employer/applications/${job.jobId}`)}
-                      >
-                        <PeopleIcon />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Edit job">
-                      <IconButton
-                        size="small"
-                        onClick={() => router.push(`/employer/jobs/${job.jobId}/edit`)}
-                      >
-                        <EditIcon />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Delete job">
-                      <IconButton
-                        size="small"
-                        color="error"
-                        disabled={updatingId === job.jobId}
-                        onClick={() => handleDelete(job)}
-                      >
-                        <DeleteIcon />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title={job.isActive ? 'Pause listing' : 'Activate listing'}>
-                      <IconButton
-                        size="small"
-                        disabled={updatingId === job.jobId}
-                        onClick={() => toggleActive(job)}
-                      >
-                        {job.isActive ? <PauseIcon /> : <PlayArrowIcon />}
-                      </IconButton>
-                    </Tooltip>
+                    <IconButton size="small" onClick={() => router.push(`/jobs/${job.id}`)}><VisibilityIcon /></IconButton>
+                    <IconButton size="small" onClick={() => router.push(`/jobs/${job.id}/edit`)}><EditIcon /></IconButton>
+                    <IconButton size="small" onClick={() => handleDelete(job.id)} color="error"><DeleteIcon /></IconButton>
                   </TableCell>
                 </TableRow>
               ))}
@@ -220,6 +76,6 @@ export default function EmployerJobsPage() {
           </Table>
         </TableContainer>
       )}
-    </AppShell>
+    </Container>
   );
 }

@@ -1,62 +1,63 @@
-export const runtime = 'nodejs';
-export const maxDuration = 60;
-
+import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
-import {
-  getJobById,
-  getJobEmbedding,
-  getUserSkills,
-  refreshJobEmbedding,
-  refreshUserProfileEmbedding,
-} from '@/lib/jobs/service';
-import { buildSkillGapReport } from '@/lib/matching/skill-gap';
+import { cookies } from 'next/headers';
+import jwt from 'jsonwebtoken';
+import { calculateMatch } from '@/lib/ai/matching';
 
-export async function GET(request: Request) {
+const sql = neon(process.env.DATABASE_URL!);
+const SECRET = process.env.JWT_SECRET || 'secret';
+
+async function getUser() {
+  const token = (await cookies()).get('auth_token')?.value;
+  if (!token) return null;
   try {
-    const user = requireRole(await getCurrentUser(), ['job_seeker', 'admin']);
-    if (!user) {
-      return NextResponse.json({ error: 'Job seeker access required' }, { status: 403 });
-    }
-
-    const jobId = new URL(request.url).searchParams.get('jobId') || '';
-    if (!jobId) {
-      return NextResponse.json({ error: 'jobId required' }, { status: 400 });
-    }
-
-    const job = await getJobById(jobId);
-    if (!job) {
-      return NextResponse.json({ error: 'Job not found' }, { status: 404 });
-    }
-
-    let jobEmbedding = await getJobEmbedding(jobId);
-    if (!jobEmbedding) {
-      await refreshJobEmbedding(jobId);
-      jobEmbedding = await getJobEmbedding(jobId);
-    }
-
-    const userSkills = await getUserSkills(user.id);
-    let profileEmbedding: number[] | null = null;
-    try {
-      profileEmbedding = await refreshUserProfileEmbedding(user.id);
-    } catch {
-      profileEmbedding = null;
-    }
-
-    const report = await buildSkillGapReport(
-      jobId,
-      job.skills.map((s) => ({ name: s.name, importance: s.importance })),
-      userSkills.map((s) => ({
-        name: String(s.name),
-        proficiency: String(s.proficiency ?? ''),
-      })),
-      profileEmbedding,
-      jobEmbedding
-    );
-
-    return NextResponse.json({ report });
-  } catch (error) {
-    console.error('Skill gap error:', error);
-    return NextResponse.json({ error: 'Failed to analyze skill gap' }, { status: 500 });
+    return jwt.verify(token, SECRET) as any;
+  } catch {
+    return null;
   }
+}
+
+export async function POST(req: Request) {
+  const user = await getUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const { jobId } = await req.json();
+
+  // Get job details
+  const jobRes = await sql`SELECT title FROM jobs WHERE id = ${jobId}`;
+  
+  // Get skills
+  const jobSkillsRes = await sql`
+    SELECT s.name FROM job_skills js JOIN skills s ON js.skill_id = s.id WHERE js.job_id = ${jobId}
+  `;
+  const userSkillsRes = await sql`
+    SELECT s.name FROM user_skills us JOIN skills s ON us.skill_id = s.id WHERE us.user_id = ${user.id}
+  `;
+  
+  const jobSkills = jobSkillsRes.map((r: any) => r.name);
+  const userSkills = userSkillsRes.map((r: any) => r.name);
+  
+  const match = await calculateMatch(userSkills, jobSkills);
+  
+  const resources = match.missing.map(skill => ({
+    skill,
+    courses: [
+      { platform: 'Coursera', url: `https://coursera.org/search?query=${encodeURIComponent(skill)}` },
+      { platform: 'Udemy', url: `https://udemy.com/courses/search/?q=${encodeURIComponent(skill)}` }
+    ]
+  }));
+  
+  return NextResponse.json({
+    gap: {
+      jobTitle: jobRes[0]?.title,
+      score: match.score,
+      matched: match.matched,
+      missing: match.missing,
+      partial: match.partial,
+      resources,
+      tips: match.tips
+    }
+  });
 }

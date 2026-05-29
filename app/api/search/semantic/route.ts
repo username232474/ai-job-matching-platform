@@ -8,6 +8,10 @@ import { findSimilarJobs } from '@/lib/matching/pgvector';
 import { getJobSkills } from '@/lib/jobs/service';
 import { mapJobRow } from '@/lib/jobs/serialize';
 import { toMatchScore } from '@/lib/matching/similarity';
+import { hybridScore, keywordScore } from '@/lib/search/ranking';
+import { getBehavioralScore } from '@/lib/search/behavioral';
+import { expandQuery } from '@/lib/search/synonyms';
+import { logSearchEvent } from '@/lib/search/analytics';
 
 const sql = neon(process.env.DATABASE_URL!);
 
@@ -15,7 +19,7 @@ const sql = neon(process.env.DATABASE_URL!);
  * GET /api/search/semantic?q=<query>&page=1&pageSize=20
  *
  * Generates an embedding for the query text and uses pgvector to find
- * the top similar jobs ordered by cosine similarity.
+ * the top similar jobs ordered by cosine similarity with hybrid ranking.
  */
 export async function GET(request: Request) {
   try {
@@ -25,7 +29,7 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const q = (searchParams.get('q') ?? '').trim();
+    let q = (searchParams.get('q') ?? '').trim();
     const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
     const pageSize = Math.min(50, Math.max(1, Number(searchParams.get('pageSize') ?? '20') || 20));
 
@@ -33,15 +37,18 @@ export async function GET(request: Request) {
       return NextResponse.json({ jobs: [], total: 0, page, pageSize });
     }
 
+    // Expand query with synonyms for better matching
+    const expandedQuery = expandQuery(q);
+
     // Generate embedding for the search query
-    const queryEmbedding = await generateEmbedding(q);
+    const queryEmbedding = await generateEmbedding(expandedQuery);
 
     // Use pgvector to find similar jobs
     const offset = (page - 1) * pageSize;
     let similarJobs: { id: string; similarity: number }[] = [];
 
     try {
-      similarJobs = await findSimilarJobs(queryEmbedding, pageSize, offset);
+      similarJobs = await findSimilarJobs(queryEmbedding, pageSize * 2, offset); // Get more for re-ranking
     } catch (pgErr) {
       // pgvector extension may not be enabled — fall back to empty
       console.warn('pgvector query failed (extension may not be enabled):', pgErr);
@@ -49,6 +56,14 @@ export async function GET(request: Request) {
     }
 
     if (similarJobs.length === 0) {
+      // Log search event even with no results
+      await logSearchEvent({
+        userId: user.id,
+        query: q,
+        filters: {},
+        resultCount: 0,
+        page,
+      });
       return NextResponse.json({ jobs: [], total: 0, page, pageSize });
     }
 
@@ -68,15 +83,49 @@ export async function GET(request: Request) {
       rows.map(async (row) => {
         const skills = await getJobSkills(String(row.id));
         const job = mapJobRow(row as Record<string, unknown>, skills);
-        job.matchScore = toMatchScore(simMap.get(job.id) ?? 0);
+        
+        // Calculate keyword score
+        const keywordMatchScore = keywordScore(q, `${job.title} ${job.description} ${skills.map(s => s.name).join(' ')}`);
+        
+        // Get behavioral score
+        const behavioralScore = await getBehavioralScore(user.id, job.id);
+        
+        // Calculate hybrid score
+        const semanticScore = simMap.get(job.id) ?? 0;
+        const finalScore = hybridScore({
+          semantic: semanticScore,
+          keyword: keywordMatchScore,
+          behavioral: behavioralScore,
+          weights: { semantic: 0.65, keyword: 0.25, behavioral: 0.1 },
+        });
+        
+        job.matchScore = toMatchScore(finalScore);
         return job;
       })
     );
 
-    // Sort by similarity descending (preserving pgvector order)
-    jobs.sort((a, b) => (simMap.get(b.id) ?? 0) - (simMap.get(a.id) ?? 0));
+    // Sort by hybrid score descending
+    jobs.sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
 
-    return NextResponse.json({ jobs, total: jobs.length, page, pageSize });
+    // Paginate the re-ranked results
+    const paginatedJobs = jobs.slice(0, pageSize);
+
+    // Log search event for analytics
+    await logSearchEvent({
+      userId: user.id,
+      query: q,
+      filters: {},
+      resultCount: paginatedJobs.length,
+      page,
+    });
+
+    return NextResponse.json({ 
+      jobs: paginatedJobs, 
+      total: jobs.length, 
+      page, 
+      pageSize,
+      queryExpanded: expandedQuery !== q,
+    });
   } catch (error) {
     console.error('Semantic search error:', error);
     return NextResponse.json({ error: 'Semantic search failed' }, { status: 500 });

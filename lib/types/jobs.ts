@@ -53,10 +53,18 @@ export interface SkillGapReport {
   estimatedWeeksToClose?: number;
 }
 
+export interface RecommendationExplanation {
+  primaryReason: string;
+  matchingSkills: string[];
+  missingSkills: string[];
+  confidence: 'high' | 'medium' | 'low';
+}
+
 export interface JobRecommendation {
   job: Job;
   matchScore: number;
   reason?: string;
+  explanation?: RecommendationExplanation;
 }
 
 export type ApplicationStatus = 'applied' | 'reviewed' | 'shortlisted' | 'rejected' | 'hired';
