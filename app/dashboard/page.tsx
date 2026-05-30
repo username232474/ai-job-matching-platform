@@ -26,12 +26,13 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import PeopleIcon from '@mui/icons-material/People';
 import AddIcon from '@mui/icons-material/Add';
-import JobCard from '@/components/jobs/JobCard';
+import { JobRecommendations } from '@/components/dashboard/JobRecommendations';
+import { TrendingSkills } from '@/components/dashboard/TrendingSkills';
+import { AppShell } from '@/components/layout/AppShell';
 
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [recommendations, setRecommendations] = useState([]);
   const [myJobs, setMyJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
@@ -40,18 +41,6 @@ export default function DashboardPage() {
     matchScore: 95,
     profileComplete: 0,
   });
-
-  const fetchRecommendations = useCallback(async () => {
-    try {
-      const res = await fetch('/api/recommendations');
-      if (res.ok) {
-        const data = await res.json();
-        setRecommendations(data.jobs || []);
-      }
-    } catch (error) {
-      console.error('Error fetching recommendations:', error);
-    }
-  }, []);
 
   const fetchMyJobs = useCallback(async () => {
     try {
@@ -127,12 +116,6 @@ export default function DashboardPage() {
     ));
   }, [myJobs, handleViewJob]);
 
-  const memoizedRecommendations = useMemo(() => {
-    return recommendations.map((job: any) => (
-      <JobCard key={job.id} {...job} company={job.company} matchScore={job.matchScore} />
-    ));
-  }, [recommendations]);
-
   useEffect(() => {
     if (!authLoading && !user) {
       router.push('/login');
@@ -142,9 +125,7 @@ export default function DashboardPage() {
         setLoading(true);
         const promises = [];
 
-        if (user.role === 'job_seeker') {
-          promises.push(fetchRecommendations());
-        } else if (user.role === 'employer') {
+        if (user.role === 'employer') {
           promises.push(fetchMyJobs());
         }
         promises.push(fetchStats());
@@ -155,15 +136,15 @@ export default function DashboardPage() {
 
       fetchData();
     }
-  }, [user, authLoading, fetchRecommendations, fetchMyJobs, fetchStats, router]);
+  }, [user, authLoading, fetchMyJobs, fetchStats, router]);
 
   if (loading || authLoading) {
     return (
-      <Container>
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+      <AppShell>
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '40vh' }}>
           <CircularProgress />
         </Box>
-      </Container>
+      </AppShell>
     );
   }
 
@@ -172,7 +153,7 @@ export default function DashboardPage() {
   // EMPLOYER DASHBOARD
   if (user.role === 'employer') {
     return (
-      <>
+      <AppShell maxWidth="lg">
         <Box
           sx={{
             background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
@@ -314,13 +295,13 @@ export default function DashboardPage() {
             )}
           </Paper>
         </Container>
-      </>
+      </AppShell>
     );
   }
 
   // JOB SEEKER DASHBOARD
   return (
-    <>
+    <AppShell maxWidth="lg">
       <Box
         sx={{
           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
@@ -338,8 +319,8 @@ export default function DashboardPage() {
         </Container>
       </Box>
 
-      <Container sx={{ py: 6 }}>
-        <Grid container spacing={3} sx={{ mb: 6 }}>
+      <Box sx={{ py: 4 }}>
+        <Grid container spacing={3} sx={{ mb: 4 }}>
           <Grid size={{ xs: 12, sm: 4 }}>
             <Card
               sx={{
@@ -390,38 +371,34 @@ export default function DashboardPage() {
           </Grid>
         </Grid>
 
-        <Paper sx={{ p: 4, borderRadius: 3, boxShadow: 3 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4, flexWrap: 'wrap', gap: 2 }}>
-            <Typography variant="h5" sx={{ fontWeight: 700 }}>🤖 AI Recommended Jobs</Typography>
-            <Chip label="Based on your skills" color="primary" sx={{ borderRadius: 2 }} />
-          </Box>
-
-          {recommendations.length === 0 ? (
-            <Box sx={{ textAlign: 'center', py: 8 }}>
-              <Typography color="text.secondary" sx={{ mb: 3, fontSize: '1.1rem' }}>
-                Complete your profile with skills to get personalized job recommendations.
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12, md: 8 }}>
+            <JobRecommendations />
+          </Grid>
+          <Grid size={{ xs: 12, md: 4 }}>
+            <TrendingSkills />
+            <Paper sx={{ p: 3, mt: 3, borderRadius: 3 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
+                Quick links
               </Typography>
-              <Button
-                variant="contained"
-                onClick={handleCompleteProfile}
-                sx={{
-                  py: 1.5,
-                  px: 4,
-                  borderRadius: 2,
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  '&:hover': {
-                    background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)',
-                  },
-                }}
-              >
-                Complete Profile
-              </Button>
-            </Box>
-          ) : (
-            memoizedRecommendations
-          )}
-        </Paper>
-      </Container>
-    </>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Button variant="outlined" onClick={() => router.push('/jobs')}>
+                  AI job search
+                </Button>
+                <Button variant="outlined" onClick={() => router.push('/applications')}>
+                  My applications
+                </Button>
+                <Button variant="outlined" onClick={() => router.push('/profile/resume-report')}>
+                  Resume intelligence
+                </Button>
+                <Button variant="outlined" onClick={handleCompleteProfile}>
+                  Edit profile
+                </Button>
+              </Box>
+            </Paper>
+          </Grid>
+        </Grid>
+      </Box>
+    </AppShell>
   );
 }

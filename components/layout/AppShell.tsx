@@ -124,7 +124,10 @@ export function AppShell({
           </Typography>
           {nav('/dashboard', 'Dashboard')}
           {user.role.toUpperCase().includes('SEEKER') && nav('/jobs', 'Jobs')}
-          {user.role.toUpperCase().includes('SEEKER') && nav('/applications', 'My applications')}
+          {user.role.toUpperCase().includes('SEEKER') && nav('/saved-jobs', 'Saved')}
+          {user.role.toUpperCase().includes('SEEKER') && nav('/applications', 'Applications')}
+          {user.role === 'admin' && nav('/admin', 'Admin')}
+          {user.role === 'admin' && nav('/search-analytics', 'Search analytics')}
           {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
             nav('/employer/jobs', 'Manage jobs')}
           {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&

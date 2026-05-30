@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { AppShell } from '@/components/layout/AppShell';
 import {
   Container,
   Box,
@@ -31,12 +32,35 @@ interface Job {
   title: string;
   description: string;
   location: string;
-  salary_min: number;
-  salary_max: number;
+  salary_min?: number;
+  salary_max?: number;
   job_type: string;
   experience_level: string;
   company: string;
   created_at: string;
+  matchScore?: number;
+}
+
+function normalizeJob(row: Record<string, unknown>): Job {
+  return {
+    id: String(row.id),
+    title: String(row.title ?? ''),
+    description: String(row.description ?? ''),
+    location: String(row.location ?? ''),
+    salary_min:
+      row.salary_min != null || row.salaryMin != null
+        ? Number(row.salary_min ?? row.salaryMin)
+        : undefined,
+    salary_max:
+      row.salary_max != null || row.salaryMax != null
+        ? Number(row.salary_max ?? row.salaryMax)
+        : undefined,
+    job_type: String(row.job_type ?? row.jobType ?? 'Full-time'),
+    experience_level: String(row.experience_level ?? row.experienceLevel ?? ''),
+    company: String(row.company ?? row.companyName ?? row.employer_company ?? 'Company'),
+    created_at: String(row.created_at ?? row.createdAt ?? ''),
+    matchScore: row.matchScore != null ? Number(row.matchScore) : undefined,
+  };
 }
 
 // Memoized Job Card Component
@@ -57,9 +81,18 @@ const JobCard = ({ job, onClick }: { job: Job; onClick: () => void }) => {
       onClick={onClick}
     >
       <CardContent sx={{ p: 3 }}>
-        <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, color: '#1e293b' }}>
-          {job.title}
-        </Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, color: '#1e293b' }}>
+            {job.title}
+          </Typography>
+          {job.matchScore != null && job.matchScore > 0 && (
+            <Chip
+              label={`${Math.round(job.matchScore)}% match`}
+              size="small"
+              color={job.matchScore >= 70 ? 'success' : 'warning'}
+            />
+          )}
+        </Box>
         <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 2 }}>
           {job.company}
         </Typography>
@@ -92,7 +125,9 @@ const JobCard = ({ job, onClick }: { job: Job; onClick: () => void }) => {
 
 export default function JobsPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [aiSearch, setAiSearch] = useState(true);
   const [featuredJobs, setFeaturedJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -109,20 +144,45 @@ export default function JobsPage() {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
+  const isJobSeeker =
+    !!user &&
+    (user.role === 'job_seeker' || user.role.toLowerCase().includes('seeker'));
+
   const fetchJobs = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+      const useSemantic =
+        isJobSeeker && aiSearch && debouncedSearchTerm.trim().length > 0;
+
+      if (useSemantic) {
+        const params = new URLSearchParams({
+          q: debouncedSearchTerm.trim(),
+          pageSize: '30',
+        });
+        const response = await fetch(`/api/search/semantic?${params}`, {
+          credentials: 'include',
+        });
+        const data = await response.json();
+        if (response.ok) {
+          setJobs((data.jobs ?? []).map((j: Record<string, unknown>) => normalizeJob(j)));
+          return;
+        }
+      }
+
       const params = new URLSearchParams();
       if (debouncedSearchTerm) params.append('search', debouncedSearchTerm);
       if (location) params.append('location', location);
       if (jobType) params.append('jobType', jobType);
+      if (isJobSeeker && aiSearch && debouncedSearchTerm) {
+        params.append('semantic', 'true');
+      }
 
       const response = await fetch(`/api/jobs?${params}`);
       const data = await response.json();
 
       if (response.ok) {
-        setJobs(data.jobs || []);
+        setJobs((data.jobs || []).map((j: Record<string, unknown>) => normalizeJob(j)));
       } else {
         setError('Failed to fetch jobs');
       }
@@ -132,14 +192,14 @@ export default function JobsPage() {
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearchTerm, location, jobType]);
+  }, [debouncedSearchTerm, location, jobType, aiSearch, isJobSeeker]);
 
   const fetchFeaturedJobs = useCallback(async () => {
     try {
       const response = await fetch('/api/jobs?limit=4');
       const data = await response.json();
       if (response.ok) {
-        setFeaturedJobs(data.jobs || []);
+        setFeaturedJobs((data.jobs || []).map((j: Record<string, unknown>) => normalizeJob(j)));
       }
     } catch (error) {
       console.error('Error fetching featured jobs:', error);
@@ -209,8 +269,8 @@ export default function JobsPage() {
     ));
   }, [featuredJobs, handleJobClick]);
 
-  return (
-    <Container maxWidth="lg" sx={{ py: 6 }}>
+  const pageBody = (
+    <>
       {/* Featured Jobs Banner */}
       {!searchTerm && !location && !jobType && featuredJobs.length > 0 && (
         <Paper sx={{
@@ -261,6 +321,14 @@ export default function JobsPage() {
         <Typography variant="body1" color="text.secondary">
           Discover opportunities that match your skills and career goals
         </Typography>
+        {isJobSeeker && (
+          <Chip
+            label={aiSearch ? 'AI semantic search ON' : 'Keyword search only'}
+            color={aiSearch ? 'primary' : 'default'}
+            onClick={() => setAiSearch((v) => !v)}
+            sx={{ mt: 2, cursor: 'pointer' }}
+          />
+        )}
       </Box>
 
       <Paper sx={{ p: 4, mb: 6, borderRadius: 3, boxShadow: 3 }}>
@@ -370,6 +438,16 @@ export default function JobsPage() {
           {memoizedJobCards}
         </Grid>
       )}
+    </>
+  );
+
+  if (user) {
+    return <AppShell maxWidth="lg">{pageBody}</AppShell>;
+  }
+
+  return (
+    <Container maxWidth="lg" sx={{ py: 6 }}>
+      {pageBody}
     </Container>
   );
 }

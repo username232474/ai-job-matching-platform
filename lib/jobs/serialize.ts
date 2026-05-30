@@ -23,7 +23,12 @@ export function mapJobRow(
         ? String(row.application_deadline)
         : null,
     skills,
-    matchScore: row.match_score != null ? Number(row.match_score) : undefined,
+    matchScore:
+      row.matchScore != null
+        ? Number(row.matchScore)
+        : row.match_score != null
+          ? Number(row.match_score)
+          : undefined,
     createdAt: row.createdAt ? String(row.createdAt) : row.created_at ? String(row.created_at) : undefined,
     employerId: row.employerId ? String(row.employerId) : row.employer_id ? String(row.employer_id) : undefined,
   };

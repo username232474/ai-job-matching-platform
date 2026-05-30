@@ -16,9 +16,30 @@ export async function fetchMatchScore(jobId: string): Promise<number> {
 
 export async function fetchSkillGap(jobId: string): Promise<SkillGapReport> {
   try {
-    const res = await fetch(`/api/matching/skill-gap?jobId=${jobId}`, { credentials: 'include' });
+    const res = await fetch(`/api/skill-gap?jobId=${encodeURIComponent(jobId)}`, {
+      credentials: 'include',
+    });
     if (res.ok) {
       const data = await res.json();
+      const a = data.analysis;
+      if (a) {
+        return {
+          jobId,
+          matchScore: Math.round((a.overallMatchScore ?? 0) * 100),
+          matched: (a.strongSkills ?? []).map((skill: string) => ({
+            skill,
+            status: 'matched' as const,
+          })),
+          partial: (a.partialSkills ?? []).map((skill: string) => ({
+            skill,
+            status: 'partial' as const,
+          })),
+          missing: (a.missingSkills ?? []).map((skill: string) => ({
+            skill,
+            status: 'missing' as const,
+          })),
+        };
+      }
       return data.report ?? data;
     }
   } catch {
