@@ -32,7 +32,7 @@ export async function GET() {
   if (user.role === 'employer') {
     // Get employer's job stats
     const jobs = await sql`
-      SELECT id FROM jobs WHERE employer_id = ${user.id}
+      SELECT id FROM jobs WHERE "employerId" = ${user.id}
     `;
     stats.totalJobs = jobs.length;
 
@@ -40,25 +40,25 @@ export async function GET() {
     if (jobs.length > 0) {
       const jobIds = jobs.map((j: any) => j.id).join(',');
       const apps = await sql`
-        SELECT COUNT(*) FROM applications WHERE job_id IN (${jobIds})
+        SELECT COUNT(*) FROM applications WHERE "jobId" IN (${jobIds})
       `;
       stats.totalApplications = parseInt(apps[0]?.count || '0');
     }
   } else {
     // Get job seeker stats
     const applications = await sql`
-      SELECT COUNT(*) FROM applications WHERE seeker_id = ${user.id}
+      SELECT COUNT(*) FROM applications WHERE "jobSeekerId" = ${user.id}
     `;
     stats.totalApplications = parseInt(applications[0]?.count || '0');
 
     // Get profile completion
     const profile = await sql`
-      SELECT bio, location, resume_url FROM job_seeker_profiles WHERE user_id = ${user.id}
+      SELECT bio, location, "resumeUrl" FROM job_seeker_profiles WHERE "userId" = ${user.id}
     `;
     let complete = 0;
     if (profile[0]?.bio) complete += 33;
     if (profile[0]?.location) complete += 33;
-    if (profile[0]?.resume_url) complete += 34;
+    if (profile[0]?.resumeUrl) complete += 34;
     stats.profileComplete = complete;
   }
 

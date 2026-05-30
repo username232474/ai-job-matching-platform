@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Container,
@@ -17,6 +17,10 @@ import {
   Select,
   MenuItem,
 } from '@mui/material';
+import WorkIcon from '@mui/icons-material/Work';
+
+// Disable SSR for this page to prevent hydration errors with MUI
+export const dynamic = 'force-dynamic';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -28,11 +32,11 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleRegister = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError('');
-    
+
     if (password !== confirmPassword) {
       setError('Passwords do not match');
       setLoading(false);
@@ -44,7 +48,7 @@ export default function RegisterPage() {
       setLoading(false);
       return;
     }
-    
+
     try {
       const response = await fetch('/api/register', {
         method: 'POST',
@@ -66,19 +70,37 @@ export default function RegisterPage() {
       setError(errorMessage);
       setLoading(false);
     }
-  };
+  }, [name, email, password, confirmPassword, role, router]);
 
   return (
-    <Container maxWidth="sm">
-      <Box sx={{ mt: 8, mb: 4 }}>
-        <Paper sx={{ p: 4 }}>
-          <Typography variant="h4" align="center" gutterBottom>
-            AI Job Matching Platform
-          </Typography>
-          <Typography variant="body1" align="center" color="text.secondary" sx={{ mb: 3 }}>
-            Create your account
-          </Typography>
-          
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        bgcolor: '#f8fafc',
+        py: 4,
+      }}
+    >
+      <Container maxWidth="sm">
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
+            borderRadius: 2,
+          }}
+        >
+          <Box sx={{ textAlign: 'center', mb: 4 }}>
+            <WorkIcon sx={{ fontSize: 48, color: '#667eea', mb: 2 }} />
+            <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
+              AI Job Matching Platform
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              Create your account
+            </Typography>
+          </Box>
+
           {error && (
             <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>
               {error}
@@ -106,13 +128,12 @@ export default function RegisterPage() {
               required
               disabled={loading}
             />
-            <FormControl fullWidth margin="normal" required>
+            <FormControl fullWidth margin="normal" required disabled={loading}>
               <InputLabel>I want to</InputLabel>
               <Select
                 value={role}
                 label="I want to"
                 onChange={(e) => setRole(e.target.value)}
-                disabled={loading}
               >
                 <MenuItem value="job_seeker">Find a Job</MenuItem>
                 <MenuItem value="employer">Hire Talent</MenuItem>
@@ -151,7 +172,7 @@ export default function RegisterPage() {
           </form>
 
           <Box sx={{ mt: 2, textAlign: 'center' }}>
-            <Typography variant="body2">
+            <Typography variant="body2" color="text.secondary">
               Already have an account?{' '}
               <Link href="/login" underline="hover">
                 Sign in
@@ -159,7 +180,7 @@ export default function RegisterPage() {
             </Typography>
           </Box>
         </Paper>
-      </Box>
-    </Container>
+      </Container>
+    </Box>
   );
 }

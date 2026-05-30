@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import {
@@ -99,7 +99,7 @@ export default function ProfilePage() {
     description: ''
   });
 
-  async function fetchProfile() {
+  const fetchProfile = useCallback(async () => {
     try {
       const response = await fetch('/api/profile');
       const data = await response.json();
@@ -111,7 +111,7 @@ export default function ProfilePage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -120,9 +120,9 @@ export default function ProfilePage() {
     if (user) {
       fetchProfile();
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, fetchProfile]);
 
-  const updateProfile = async (field: string, value: any) => {
+  const updateProfile = useCallback(async (field: string, value: any) => {
     try {
       const response = await fetch('/api/profile', {
         method: 'PUT',
@@ -137,9 +137,9 @@ export default function ProfilePage() {
     } catch {
       setError('Update failed');
     }
-  };
+  }, [profile, fetchProfile]);
 
-  const addSkill = async () => {
+  const addSkill = useCallback(async () => {
     try {
       const response = await fetch('/api/skills', {
         method: 'POST',
@@ -160,9 +160,9 @@ export default function ProfilePage() {
     } catch {
       setError('Failed to add skill');
     }
-  };
+  }, [newSkill, fetchProfile]);
 
-  const removeSkill = async (skillId: number) => {
+  const removeSkill = useCallback(async (skillId: number) => {
     try {
       const response = await fetch(`/api/skills?skillId=${skillId}`, {
         method: 'DELETE',
@@ -175,9 +175,9 @@ export default function ProfilePage() {
     } catch {
       setError('Failed to remove skill');
     }
-  };
+  }, [fetchProfile]);
 
-  const addExperience = async () => {
+  const addExperience = useCallback(async () => {
     try {
       const response = await fetch('/api/experience', {
         method: 'POST',
@@ -197,32 +197,93 @@ export default function ProfilePage() {
     } catch {
       setError('Failed to add experience');
     }
-  };
+  }, [newExp, fetchProfile]);
+
+  const handleViewResumeDashboard = useCallback(() => {
+    router.push('/profile/resume-report');
+  }, [router]);
+
+  const handleOpenSkillDialog = useCallback(() => {
+    setSkillDialogOpen(true);
+  }, []);
+
+  const handleCloseSkillDialog = useCallback(() => {
+    setSkillDialogOpen(false);
+  }, []);
+
+  const handleOpenExpDialog = useCallback(() => {
+    setExpDialogOpen(true);
+  }, []);
+
+  const handleCloseExpDialog = useCallback(() => {
+    setExpDialogOpen(false);
+  }, []);
+
+  const memoizedSkillChips = useMemo(() => {
+    return skills.map((skill) => (
+      <Chip
+        key={skill.id}
+        label={`${skill.name} (${skill.proficiency})`}
+        onDelete={() => removeSkill(skill.id)}
+        deleteIcon={<DeleteIcon />}
+        color="primary"
+        variant="outlined"
+        sx={{ borderRadius: 2, fontSize: '0.9rem', py: 1 }}
+      />
+    ));
+  }, [skills, removeSkill]);
+
+  const memoizedExperienceCards = useMemo(() => {
+    return experiences.map((exp) => (
+      <Paper key={exp.id} sx={{ p: 4, mb: 3, borderRadius: 2, bgcolor: '#f8fafc', boxShadow: 1 }}>
+        <Typography variant="h6" sx={{ fontWeight: 700, color: '#1e293b', mb: 1 }}>{exp.position}</Typography>
+        <Typography sx={{ color: '#667eea', fontWeight: 600, mb: 1 }}>{exp.company}</Typography>
+        <Typography variant="body2" sx={{ color: '#64748b', mb: 2 }}>
+          {exp.start_date?.split('T')[0]} - {exp.current ? 'Present' : exp.end_date?.split('T')[0]}
+        </Typography>
+        <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.6 }}>{exp.description}</Typography>
+      </Paper>
+    ));
+  }, [experiences]);
 
   if (loading || authLoading) {
     return <Typography sx={{ mt: 4, textAlign: 'center' }}>Loading...</Typography>;
   }
 
   return (
-    <Container maxWidth="lg">
-      <Box sx={{ mt: 4, mb: 4 }}>
-        <Typography variant="h4" gutterBottom>
+    <Container maxWidth="lg" sx={{ py: 6 }}>
+      <Box sx={{ mb: 6 }}>
+        <Typography variant="h4" sx={{ fontWeight: 800, color: '#1e293b', mb: 1 }}>
           My Profile
         </Typography>
+        <Typography variant="body1" color="text.secondary">
+          Manage your profile information and preferences
+        </Typography>
+      </Box>
 
-        {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
-        {success && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
+      {error && <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }} onClose={() => setError('')}>{error}</Alert>}
+      {success && <Alert severity="success" sx={{ mb: 3, borderRadius: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
 
-        <Paper sx={{ width: '100%', mb: 2 }}>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)}>
-            <Tab label="Basic Info" />
-            <Tab label="Skills" />
-            <Tab label="Work Experience" />
-          </Tabs>
-        </Paper>
+      <Paper sx={{ width: '100%', mb: 4, borderRadius: 3, boxShadow: 3 }}>
+        <Tabs
+          value={tab}
+          onChange={(_, v) => setTab(v)}
+          sx={{
+            '& .MuiTab-root': {
+              fontWeight: 600,
+              textTransform: 'none',
+            },
+          }}
+        >
+          <Tab label="Basic Info" />
+          <Tab label="Skills" />
+          <Tab label="Work Experience" />
+        </Tabs>
+      </Paper>
 
+      <Box>
         {tab === 0 && (
-          <Paper sx={{ p: 3 }}>
+          <Paper sx={{ p: 5, borderRadius: 3, boxShadow: 3 }}>
             {user?.role === 'job_seeker' ? (
               <Grid container spacing={3}>
                 {profile.profileComplete != null && (
@@ -256,6 +317,7 @@ export default function ProfilePage() {
                     label="Full Name"
                     value={user?.name || ''}
                     disabled
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
@@ -264,6 +326,7 @@ export default function ProfilePage() {
                     label="Email"
                     value={user?.email || ''}
                     disabled
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12 }}>
@@ -274,6 +337,7 @@ export default function ProfilePage() {
                     rows={3}
                     value={profile.bio || ''}
                     onChange={(e) => updateProfile('bio', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
@@ -282,6 +346,7 @@ export default function ProfilePage() {
                     label="Location"
                     value={profile.location || ''}
                     onChange={(e) => updateProfile('location', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
@@ -290,6 +355,7 @@ export default function ProfilePage() {
                     label="Phone"
                     value={profile.phone || ''}
                     onChange={(e) => updateProfile('phone', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
@@ -298,6 +364,7 @@ export default function ProfilePage() {
                     label="Personal Website / Portfolio"
                     value={profile.website || ''}
                     onChange={(e) => updateProfile('website', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
@@ -307,6 +374,7 @@ export default function ProfilePage() {
                     value={profile.resumeUrl || ''}
                     onChange={(e) => updateProfile('resumeUrl', e.target.value)}
                     placeholder="e.g. /uploads/resumes/... or external link"
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex', alignItems: 'center' }}>
@@ -314,9 +382,16 @@ export default function ProfilePage() {
                     variant="outlined"
                     color="secondary"
                     startIcon={<AutoAwesomeIcon />}
-                    onClick={() => router.push('/profile/resume-report')}
+                    onClick={handleViewResumeDashboard}
                     fullWidth
-                    sx={{ height: 56, borderWidth: 2, '&:hover': { borderWidth: 2 } }}
+                    sx={{
+                      height: 56,
+                      borderWidth: 2,
+                      '&:hover': { borderWidth: 2 },
+                      borderRadius: 2,
+                      borderColor: '#667eea',
+                      color: '#667eea',
+                    }}
                   >
                     View AI Resume Dashboard
                   </Button>
@@ -327,6 +402,7 @@ export default function ProfilePage() {
                     label="GitHub URL"
                     value={profile.githubUrl || profile.github_url || ''}
                     onChange={(e) => updateProfile('githubUrl', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
@@ -335,11 +411,12 @@ export default function ProfilePage() {
                     label="LinkedIn URL"
                     value={profile.linkedinUrl || profile.linkedin_url || ''}
                     onChange={(e) => updateProfile('linkedinUrl', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
 
                 <Grid size={{ xs: 12 }}>
-                  <Divider sx={{ my: 1 }}><Chip label="Job Preferences" size="small" /></Divider>
+                  <Divider sx={{ my: 3 }}><Chip label="Job Preferences" size="small" sx={{ borderRadius: 2 }} /></Divider>
                 </Grid>
 
                 <Grid size={{ xs: 6, sm: 3 }}>
@@ -349,6 +426,7 @@ export default function ProfilePage() {
                     label="Min Salary (ETB)"
                     value={profile.salaryMin ?? ''}
                     onChange={(e) => updateProfile('salaryMin', e.target.value ? parseFloat(e.target.value) : null)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 6, sm: 3 }}>
@@ -358,6 +436,7 @@ export default function ProfilePage() {
                     label="Max Salary (ETB)"
                     value={profile.salaryMax ?? ''}
                     onChange={(e) => updateProfile('salaryMax', e.target.value ? parseFloat(e.target.value) : null)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 3 }}>
@@ -367,6 +446,7 @@ export default function ProfilePage() {
                     label="Job Type"
                     value={profile.jobType || ''}
                     onChange={(e) => updateProfile('jobType', e.target.value)}
+                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
                   >
                     <MenuItem value="">None</MenuItem>
                     <MenuItem value="full-time">Full-time</MenuItem>
@@ -382,6 +462,7 @@ export default function ProfilePage() {
                     label="Work Mode"
                     value={profile.workMode || ''}
                     onChange={(e) => updateProfile('workMode', e.target.value)}
+                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
                   >
                     <MenuItem value="">None</MenuItem>
                     <MenuItem value="onsite">On-site</MenuItem>
@@ -396,6 +477,7 @@ export default function ProfilePage() {
                     label="Experience Level"
                     value={profile.experienceLevel || ''}
                     onChange={(e) => updateProfile('experienceLevel', e.target.value)}
+                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
                   >
                     <MenuItem value="">None</MenuItem>
                     <MenuItem value="entry">Entry Level</MenuItem>
@@ -413,6 +495,7 @@ export default function ProfilePage() {
                     label="Company Name"
                     value={profile.companyName || ''}
                     onChange={(e) => updateProfile('companyName', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
@@ -422,6 +505,7 @@ export default function ProfilePage() {
                     placeholder="e.g. 1-10, 11-50, 51-200, 201+"
                     value={profile.companySize || ''}
                     onChange={(e) => updateProfile('companySize', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
@@ -430,6 +514,7 @@ export default function ProfilePage() {
                     label="Industry"
                     value={profile.industry || ''}
                     onChange={(e) => updateProfile('industry', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12 }}>
@@ -438,6 +523,7 @@ export default function ProfilePage() {
                     label="Website URL"
                     value={profile.website || ''}
                     onChange={(e) => updateProfile('website', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12 }}>
@@ -446,6 +532,7 @@ export default function ProfilePage() {
                     label="Logo URL"
                     value={profile.logo || ''}
                     onChange={(e) => updateProfile('logo', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12 }}>
@@ -454,6 +541,7 @@ export default function ProfilePage() {
                     label="Location"
                     value={profile.location || ''}
                     onChange={(e) => updateProfile('location', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
                 <Grid size={{ xs: 12 }}>
@@ -464,6 +552,7 @@ export default function ProfilePage() {
                     rows={4}
                     value={profile.description || ''}
                     onChange={(e) => updateProfile('description', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
               </Grid>
@@ -472,66 +561,70 @@ export default function ProfilePage() {
         )}
 
         {tab === 1 && (
-          <Paper sx={{ p: 3 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-              <Typography variant="h6">My Skills</Typography>
+          <Paper sx={{ p: 5, borderRadius: 3, boxShadow: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: '#1e293b' }}>My Skills</Typography>
               <Button
                 variant="contained"
                 startIcon={<AddIcon />}
-                onClick={() => setSkillDialogOpen(true)}
+                onClick={handleOpenSkillDialog}
+                sx={{
+                  py: 1.5,
+                  px: 3,
+                  borderRadius: 2,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)',
+                  },
+                }}
               >
                 Add Skill
               </Button>
             </Box>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-              {skills.map((skill) => (
-                <Chip
-                  key={skill.id}
-                  label={`${skill.name} (${skill.proficiency})`}
-                  onDelete={() => removeSkill(skill.id)}
-                  deleteIcon={<DeleteIcon />}
-                  color="primary"
-                  variant="outlined"
-                />
-              ))}
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+              {memoizedSkillChips}
               {skills.length === 0 && (
-                <Typography color="textSecondary">No skills added yet</Typography>
+                <Typography color="textSecondary" sx={{ py: 4, width: '100%', textAlign: 'center' }}>
+                  No skills added yet
+                </Typography>
               )}
             </Box>
           </Paper>
         )}
 
         {tab === 2 && (
-          <Paper sx={{ p: 3 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-              <Typography variant="h6">Work Experience</Typography>
+          <Paper sx={{ p: 5, borderRadius: 3, boxShadow: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: '#1e293b' }}>Work Experience</Typography>
               <Button
                 variant="contained"
                 startIcon={<AddIcon />}
-                onClick={() => setExpDialogOpen(true)}
+                onClick={handleOpenExpDialog}
+                sx={{
+                  py: 1.5,
+                  px: 3,
+                  borderRadius: 2,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)',
+                  },
+                }}
               >
                 Add Experience
               </Button>
             </Box>
-            {experiences.map((exp) => (
-              <Paper key={exp.id} sx={{ p: 2, mb: 2, bgcolor: '#f5f5f5' }}>
-                <Typography variant="h6">{exp.position}</Typography>
-                <Typography sx={{ color: 'primary.main' }}>{exp.company}</Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  {exp.start_date?.split('T')[0]} - {exp.current ? 'Present' : exp.end_date?.split('T')[0]}
-                </Typography>
-                <Typography variant="body2" sx={{ mt: 1 }}>{exp.description}</Typography>
-              </Paper>
-            ))}
+            {memoizedExperienceCards}
             {experiences.length === 0 && (
-              <Typography color="textSecondary">No work experience added yet</Typography>
+              <Typography color="textSecondary" sx={{ py: 4, width: '100%', textAlign: 'center' }}>
+                No work experience added yet
+              </Typography>
             )}
           </Paper>
         )}
       </Box>
 
       {/* Add Skill Dialog */}
-      <Dialog open={skillDialogOpen} onClose={() => setSkillDialogOpen(false)}>
+      <Dialog open={skillDialogOpen} onClose={handleCloseSkillDialog}>
         <DialogTitle>Add Skill</DialogTitle>
         <DialogContent>
           <TextField
@@ -564,13 +657,13 @@ export default function ProfilePage() {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setSkillDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleCloseSkillDialog}>Cancel</Button>
           <Button onClick={addSkill} variant="contained">Add</Button>
         </DialogActions>
       </Dialog>
 
       {/* Add Experience Dialog */}
-      <Dialog open={expDialogOpen} onClose={() => setExpDialogOpen(false)} maxWidth="md" fullWidth>
+      <Dialog open={expDialogOpen} onClose={handleCloseExpDialog} maxWidth="md" fullWidth>
         <DialogTitle>Add Work Experience</DialogTitle>
         <DialogContent>
           <TextField
@@ -613,7 +706,7 @@ export default function ProfilePage() {
             slotProps={{ inputLabel: { shrink: true } }}
             disabled={newExp.current}
           />
-          <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', mt: 2 }}>
             <input
               type="checkbox"
               checked={newExp.current}
@@ -632,7 +725,7 @@ export default function ProfilePage() {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setExpDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleCloseExpDialog}>Cancel</Button>
           <Button onClick={addExperience} variant="contained">Add</Button>
         </DialogActions>
       </Dialog>

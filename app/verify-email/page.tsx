@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Box, Typography, Button, Paper, CircularProgress, Alert } from '@mui/material';
 import MarkEmailReadIcon from '@mui/icons-material/MarkEmailRead';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import { AppShell } from '@/components/layout/AppShell';
 
 export default function VerifyEmailPage() {

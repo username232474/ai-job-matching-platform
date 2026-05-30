@@ -82,11 +82,11 @@ export function JobSearchBar({ filters, onChange, onSearch }: Props) {
           }}
           slotProps={{
             input: {
-              ...params.InputProps,
+              ...params,
               endAdornment: (
                 <>
                   {loading ? <CircularProgress color="inherit" size={16} /> : null}
-                  {params.InputProps.endAdornment}
+                  {params}
                 </>
               ),
             },

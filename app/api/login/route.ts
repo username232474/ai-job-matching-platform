@@ -7,11 +7,18 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
 import { newId } from '@/lib/db/ids';
+import { protectAPI } from '@/lib/middleware/api-protection';
 
 const sql = neon(process.env.DATABASE_URL!);
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
 export async function POST(request: Request) {
+  // Apply rate limiting for auth endpoint
+  const protection = await protectAPI(request as any, { rateLimitType: 'auth' });
+  if (!protection.authorized) {
+    return protection.response;
+  }
+
   try {
     const { email, password } = await request.json();
 

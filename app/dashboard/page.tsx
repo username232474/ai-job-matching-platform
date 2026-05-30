@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import {
@@ -41,21 +41,7 @@ export default function DashboardPage() {
     profileComplete: 0,
   });
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login');
-    }
-    if (user) {
-      if (user.role === 'job_seeker') {
-        fetchRecommendations();
-      } else if (user.role === 'employer') {
-        fetchMyJobs();
-      }
-      fetchStats();
-    }
-  }, [user, authLoading]);
-
-  const fetchRecommendations = async () => {
+  const fetchRecommendations = useCallback(async () => {
     try {
       const res = await fetch('/api/recommendations');
       if (res.ok) {
@@ -64,12 +50,10 @@ export default function DashboardPage() {
       }
     } catch (error) {
       console.error('Error fetching recommendations:', error);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, []);
 
-  const fetchMyJobs = async () => {
+  const fetchMyJobs = useCallback(async () => {
     try {
       const res = await fetch('/api/jobs/my');
       if (res.ok) {
@@ -79,12 +63,10 @@ export default function DashboardPage() {
       }
     } catch (error) {
       console.error('Error fetching my jobs:', error);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, []);
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       const res = await fetch('/api/user/stats');
       if (res.ok) {
@@ -96,7 +78,84 @@ export default function DashboardPage() {
     } catch (error) {
       console.error('Error fetching stats:', error);
     }
-  };
+  }, []);
+
+  const handlePostJob = useCallback(() => {
+    router.push('/jobs/create');
+  }, [router]);
+
+  const handleViewAllJobs = useCallback(() => {
+    router.push('/employer/jobs');
+  }, [router]);
+
+  const handleViewJob = useCallback((jobId: string) => {
+    router.push(`/jobs/${jobId}`);
+  }, [router]);
+
+  const handleCompleteProfile = useCallback(() => {
+    router.push('/profile');
+  }, [router]);
+
+  const memoizedJobRows = useMemo(() => {
+    return myJobs.slice(0, 5).map((job: any) => (
+      <TableRow key={job.id} hover sx={{ '&:hover': { bgcolor: '#f8fafc' } }}>
+        <TableCell>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{job.title}</Typography>
+        </TableCell>
+        <TableCell>{job.location || 'Remote'}</TableCell>
+        <TableCell><Chip label={job.job_type} size="small" variant="outlined" sx={{ borderRadius: 1 }} /></TableCell>
+        <TableCell><Chip label={job.applications_count || 0} size="small" color="primary" sx={{ borderRadius: 1 }} /></TableCell>
+        <TableCell>
+          <Chip
+            label={job.is_active ? 'Active' : 'Paused'}
+            size="small"
+            color={job.is_active ? 'success' : 'default'}
+            sx={{ borderRadius: 1 }}
+          />
+        </TableCell>
+        <TableCell>{new Date(job.created_at).toLocaleDateString()}</TableCell>
+        <TableCell align="center">
+          <Button
+            size="small"
+            onClick={() => handleViewJob(job.id)}
+            sx={{ borderRadius: 2 }}
+          >
+            View
+          </Button>
+        </TableCell>
+      </TableRow>
+    ));
+  }, [myJobs, handleViewJob]);
+
+  const memoizedRecommendations = useMemo(() => {
+    return recommendations.map((job: any) => (
+      <JobCard key={job.id} {...job} company={job.company} matchScore={job.matchScore} />
+    ));
+  }, [recommendations]);
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push('/login');
+    }
+    if (user) {
+      const fetchData = async () => {
+        setLoading(true);
+        const promises = [];
+
+        if (user.role === 'job_seeker') {
+          promises.push(fetchRecommendations());
+        } else if (user.role === 'employer') {
+          promises.push(fetchMyJobs());
+        }
+        promises.push(fetchStats());
+
+        await Promise.all(promises);
+        setLoading(false);
+      };
+
+      fetchData();
+    }
+  }, [user, authLoading, fetchRecommendations, fetchMyJobs, fetchStats, router]);
 
   if (loading || authLoading) {
     return (
@@ -114,95 +173,141 @@ export default function DashboardPage() {
   if (user.role === 'employer') {
     return (
       <>
-        <Box sx={{ bgcolor: '#667eea', color: 'white', py: 4 }}>
+        <Box
+          sx={{
+            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            color: 'white',
+            py: 6,
+          }}
+        >
           <Container>
-            <Typography variant="h4" sx={{ fontWeight: 800 }}>
+            <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
               Welcome back, {user.name}! 👋
             </Typography>
-            <Typography variant="body1" sx={{ mt: 1, opacity: 0.9 }}>
+            <Typography variant="body1" sx={{ opacity: 0.95 }}>
               Manage your job postings and find the best talent.
             </Typography>
           </Container>
         </Box>
 
-        <Container sx={{ py: 4 }}>
-          <Grid container spacing={3} sx={{ mb: 4 }}>
+        <Container sx={{ py: 6 }}>
+          <Grid container spacing={3} sx={{ mb: 6 }}>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Card sx={{ textAlign: 'center', p: 2 }}>
-                <WorkIcon sx={{ fontSize: 40, color: '#2196f3' }} />
+              <Card
+                sx={{
+                  textAlign: 'center',
+                  p: 3,
+                  borderRadius: 3,
+                  boxShadow: 3,
+                  '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
+                  transition: 'all 0.3s',
+                }}
+              >
+                <WorkIcon sx={{ fontSize: 48, color: '#2196f3', mb: 1 }} />
                 <Typography variant="h4" sx={{ fontWeight: 700 }}>{stats.totalJobs}</Typography>
                 <Typography variant="body2" color="text.secondary">Total Jobs Posted</Typography>
               </Card>
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Card sx={{ textAlign: 'center', p: 2 }}>
-                <PeopleIcon sx={{ fontSize: 40, color: '#4caf50' }} />
+              <Card
+                sx={{
+                  textAlign: 'center',
+                  p: 3,
+                  borderRadius: 3,
+                  boxShadow: 3,
+                  '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
+                  transition: 'all 0.3s',
+                }}
+              >
+                <PeopleIcon sx={{ fontSize: 48, color: '#4caf50', mb: 1 }} />
                 <Typography variant="h4" sx={{ fontWeight: 700 }}>{stats.totalApplications}</Typography>
                 <Typography variant="body2" color="text.secondary">Total Applications</Typography>
               </Card>
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Card sx={{ textAlign: 'center', p: 2 }}>
-                <TrendingUpIcon sx={{ fontSize: 40, color: '#ff9800' }} />
+              <Card
+                sx={{
+                  textAlign: 'center',
+                  p: 3,
+                  borderRadius: 3,
+                  boxShadow: 3,
+                  '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
+                  transition: 'all 0.3s',
+                }}
+              >
+                <TrendingUpIcon sx={{ fontSize: 48, color: '#ff9800', mb: 1 }} />
                 <Typography variant="h4" sx={{ fontWeight: 700 }}>{stats.matchScore}%</Typography>
                 <Typography variant="body2" color="text.secondary">Avg. Match Score</Typography>
               </Card>
             </Grid>
           </Grid>
 
-          <Paper sx={{ p: 3, mb: 4 }}>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>Quick Actions</Typography>
+          <Paper sx={{ p: 4, mb: 6, borderRadius: 3, boxShadow: 3 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>Quick Actions</Typography>
             <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-              <Button variant="contained" startIcon={<AddIcon />} onClick={() => router.push('/jobs/create')}>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handlePostJob}
+                sx={{
+                  py: 1.5,
+                  px: 3,
+                  borderRadius: 2,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)',
+                  },
+                }}
+              >
                 Post a New Job
               </Button>
-              <Button variant="outlined" onClick={() => router.push('/employer/jobs')}>
+              <Button
+                variant="outlined"
+                onClick={handleViewAllJobs}
+                sx={{ py: 1.5, px: 3, borderRadius: 2, borderColor: '#667eea', color: '#667eea' }}
+              >
                 View All Jobs
               </Button>
             </Box>
           </Paper>
 
-          <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>Your Recent Jobs</Typography>
+          <Paper sx={{ p: 4, borderRadius: 3, boxShadow: 3 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>Your Recent Jobs</Typography>
             {myJobs.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 4 }}>
-                <Typography color="text.secondary">No jobs posted yet.</Typography>
-                <Button variant="contained" onClick={() => router.push('/jobs/create')} sx={{ mt: 2 }}>
+              <Box sx={{ textAlign: 'center', py: 6 }}>
+                <Typography color="text.secondary" sx={{ mb: 2 }}>No jobs posted yet.</Typography>
+                <Button
+                  variant="contained"
+                  onClick={handlePostJob}
+                  sx={{
+                    py: 1.5,
+                    px: 3,
+                    borderRadius: 2,
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    '&:hover': {
+                      background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)',
+                    },
+                  }}
+                >
                   Post Your First Job
                 </Button>
               </Box>
             ) : (
-              <TableContainer>
+              <TableContainer sx={{ borderRadius: 2 }}>
                 <Table>
-                  <TableHead>
+                  <TableHead sx={{ bgcolor: '#f8fafc' }}>
                     <TableRow>
-                      <TableCell>Job Title</TableCell>
-                      <TableCell>Location</TableCell>
-                      <TableCell>Type</TableCell>
-                      <TableCell>Applications</TableCell>
-                      <TableCell>Status</TableCell>
-                      <TableCell>Posted</TableCell>
-                      <TableCell align="center">Actions</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Job Title</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Location</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Type</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Applications</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Posted</TableCell>
+                      <TableCell align="center" sx={{ fontWeight: 600 }}>Actions</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {myJobs.slice(0, 5).map((job: any) => (
-                      <TableRow key={job.id} hover>
-                        <TableCell>
-                          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{job.title}</Typography>
-                        </TableCell>
-                        <TableCell>{job.location || 'Remote'}</TableCell>
-                        <TableCell><Chip label={job.job_type} size="small" variant="outlined" /></TableCell>
-                        <TableCell><Chip label={job.applications_count || 0} size="small" color="primary" /></TableCell>
-                        <TableCell>
-                          <Chip label={job.is_active ? 'Active' : 'Paused'} size="small" color={job.is_active ? 'success' : 'default'} />
-                        </TableCell>
-                        <TableCell>{new Date(job.created_at).toLocaleDateString()}</TableCell>
-                        <TableCell align="center">
-                          <Button size="small" onClick={() => router.push(`/jobs/${job.id}`)}>View</Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {memoizedJobRows}
                   </TableBody>
                 </Table>
               </TableContainer>
@@ -216,61 +321,104 @@ export default function DashboardPage() {
   // JOB SEEKER DASHBOARD
   return (
     <>
-      <Box sx={{ bgcolor: '#667eea', color: 'white', py: 4 }}>
+      <Box
+        sx={{
+          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          color: 'white',
+          py: 6,
+        }}
+      >
         <Container>
-          <Typography variant="h4" sx={{ fontWeight: 800 }}>
+          <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
             Welcome back, {user.name}! 👋
           </Typography>
-          <Typography variant="body1" sx={{ mt: 1, opacity: 0.9 }}>
+          <Typography variant="body1" sx={{ opacity: 0.95 }}>
             Find your dream job with AI-powered matching.
           </Typography>
         </Container>
       </Box>
 
-      <Container sx={{ py: 4 }}>
-        <Grid container spacing={3} sx={{ mb: 4 }}>
+      <Container sx={{ py: 6 }}>
+        <Grid container spacing={3} sx={{ mb: 6 }}>
           <Grid size={{ xs: 12, sm: 4 }}>
-            <Card sx={{ textAlign: 'center', p: 2 }}>
-              <PsychologyIcon sx={{ fontSize: 40, color: '#9c27b0' }} />
+            <Card
+              sx={{
+                textAlign: 'center',
+                p: 3,
+                borderRadius: 3,
+                boxShadow: 3,
+                '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
+                transition: 'all 0.3s',
+              }}
+            >
+              <PsychologyIcon sx={{ fontSize: 48, color: '#9c27b0', mb: 1 }} />
               <Typography variant="h4" sx={{ fontWeight: 700 }}>AI</Typography>
               <Typography variant="body2" color="text.secondary">Smart Matching</Typography>
             </Card>
           </Grid>
           <Grid size={{ xs: 12, sm: 4 }}>
-            <Card sx={{ textAlign: 'center', p: 2 }}>
-              <TrendingUpIcon sx={{ fontSize: 40, color: '#ff9800' }} />
+            <Card
+              sx={{
+                textAlign: 'center',
+                p: 3,
+                borderRadius: 3,
+                boxShadow: 3,
+                '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
+                transition: 'all 0.3s',
+              }}
+            >
+              <TrendingUpIcon sx={{ fontSize: 48, color: '#ff9800', mb: 1 }} />
               <Typography variant="h4" sx={{ fontWeight: 700 }}>{stats.matchScore}%</Typography>
               <Typography variant="body2" color="text.secondary">Match Accuracy</Typography>
             </Card>
           </Grid>
           <Grid size={{ xs: 12, sm: 4 }}>
-            <Card sx={{ textAlign: 'center', p: 2 }}>
-              <WorkIcon sx={{ fontSize: 40, color: '#2196f3' }} />
+            <Card
+              sx={{
+                textAlign: 'center',
+                p: 3,
+                borderRadius: 3,
+                boxShadow: 3,
+                '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
+                transition: 'all 0.3s',
+              }}
+            >
+              <WorkIcon sx={{ fontSize: 48, color: '#2196f3', mb: 1 }} />
               <Typography variant="h4" sx={{ fontWeight: 700 }}>AI</Typography>
               <Typography variant="body2" color="text.secondary">Powered</Typography>
             </Card>
           </Grid>
         </Grid>
 
-        <Paper sx={{ p: 3 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Paper sx={{ p: 4, borderRadius: 3, boxShadow: 3 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4, flexWrap: 'wrap', gap: 2 }}>
             <Typography variant="h5" sx={{ fontWeight: 700 }}>🤖 AI Recommended Jobs</Typography>
-            <Chip label="Based on your skills" color="primary" />
+            <Chip label="Based on your skills" color="primary" sx={{ borderRadius: 2 }} />
           </Box>
-          
+
           {recommendations.length === 0 ? (
-            <Box sx={{ textAlign: 'center', py: 4 }}>
-              <Typography color="text.secondary">
+            <Box sx={{ textAlign: 'center', py: 8 }}>
+              <Typography color="text.secondary" sx={{ mb: 3, fontSize: '1.1rem' }}>
                 Complete your profile with skills to get personalized job recommendations.
               </Typography>
-              <Button variant="contained" onClick={() => router.push('/profile')} sx={{ mt: 2 }}>
+              <Button
+                variant="contained"
+                onClick={handleCompleteProfile}
+                sx={{
+                  py: 1.5,
+                  px: 4,
+                  borderRadius: 2,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)',
+                  },
+                }}
+              >
                 Complete Profile
               </Button>
             </Box>
           ) : (
-            recommendations.map((job: any) => (
-              <JobCard key={job.id} {...job} company={job.company} matchScore={job.matchScore} />
-            ))
+            memoizedRecommendations
           )}
         </Paper>
       </Container>

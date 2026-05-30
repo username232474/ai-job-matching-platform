@@ -4,6 +4,7 @@ import './globals.css';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ReduxProvider } from '@/components/providers/ReduxProvider';
 import { MuiThemeProvider } from '@/components/providers/MuiThemeProvider';
+import { MuiRegistry } from '@/components/providers/MuiRegistry';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -21,11 +22,13 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${inter.className} ${inter.variable}`}>
         <ReduxProvider>
-          <MuiThemeProvider>
-            <AuthProvider>
-              {children}
-            </AuthProvider>
-          </MuiThemeProvider>
+          <MuiRegistry>
+            <MuiThemeProvider>
+              <AuthProvider>
+                {children}
+              </AuthProvider>
+            </MuiThemeProvider>
+          </MuiRegistry>
         </ReduxProvider>
       </body>
     </html>

@@ -1,4 +1,4 @@
-import { pgTable, text, varchar, timestamp, boolean, doublePrecision, integer } from 'drizzle-orm/pg-core';
+import { pgTable, text, varchar, timestamp, boolean, doublePrecision, integer, vector } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
@@ -31,7 +31,7 @@ export const jobSeekerProfiles = pgTable('job_seeker_profiles', {
   profileComplete: doublePrecision('profileComplete').default(0).notNull(),
   resumeUrl: text('resumeUrl'),
   resumeJson: text('resumeJson'),
-  profileEmbedding: text('profileEmbedding'),
+  profileEmbedding: vector('profileEmbedding', { dimensions: 384 }),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
@@ -87,7 +87,7 @@ export const jobs = pgTable('jobs', {
   isActive: boolean('isActive').default(true).notNull(),
   views: integer('views').default(0).notNull(),
   employerId: text('employerId').references(() => employerProfiles.id).notNull(),
-  jobEmbedding: text('jobEmbedding'),
+  jobEmbedding: vector('jobEmbedding', { dimensions: 384 }),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });

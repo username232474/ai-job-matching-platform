@@ -9,7 +9,12 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "db:push": "drizzle-kit push",
-    "db:seed": "node scripts/seed-jobs.mjs"
+    "db:seed": "node scripts/seed-jobs.mjs",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest --coverage",
+    "backup": "node scripts/backup-database.mjs",
+    "restore": "node scripts/restore-database.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1056.0",
@@ -21,12 +26,14 @@
     "@mui/material": "^9.0.1",
     "@neondatabase/serverless": "^1.1.0",
     "@reduxjs/toolkit": "^2.12.0",
+    "@upstash/ratelimit": "^2.0.8",
     "@xenova/transformers": "^2.17.2",
     "bcryptjs": "^3.0.3",
     "bullmq": "^5.41.4",
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
     "framer-motion": "^12.39.0",
+    "helmet": "^8.2.0",
     "ioredis": "^5.4.1",
     "jsonwebtoken": "^9.0.3",
     "next": "16.2.6",
@@ -46,16 +53,22 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20",
     "@types/pdf-parse": "^1.1.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.0.2",
+    "@vitest/coverage-v8": "^4.1.7",
+    "@vitest/ui": "^4.1.7",
     "drizzle-kit": "^0.31.10",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.7"
   }
 }

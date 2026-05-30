@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Container,
@@ -24,55 +25,37 @@ import {
   Toolbar,
   Menu,
   MenuItem,
-  CircularProgress,
-  Fab,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   CardMedia,
 } from '@mui/material';
 import { motion, useAnimation, useInView } from 'framer-motion';
-import CountUp from 'react-countup';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import MenuIcon from '@mui/icons-material/Menu';
 import WorkIcon from '@mui/icons-material/Work';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import PeopleIcon from '@mui/icons-material/People';
-import StarIcon from '@mui/icons-material/Star';
-import SearchIcon from '@mui/icons-material/Search';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CalculateIcon from '@mui/icons-material/Calculate';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import TimelineIcon from '@mui/icons-material/Timeline';
 import BoltIcon from '@mui/icons-material/Bolt';
-import LinkedInIcon from '@mui/icons-material/LinkedIn';
-import TwitterIcon from '@mui/icons-material/Twitter';
-import FacebookIcon from '@mui/icons-material/Facebook';
-import InstagramIcon from '@mui/icons-material/Instagram';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import PersonIcon from '@mui/icons-material/Person';
 import LogoutIcon from '@mui/icons-material/Logout';
-import LoginIcon from '@mui/icons-material/Login';
 import AppRegistrationIcon from '@mui/icons-material/AppRegistration';
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import VerifiedIcon from '@mui/icons-material/Verified';
-import ChatIcon from '@mui/icons-material/Chat';
-import CloseIcon from '@mui/icons-material/Close';
-import SendIcon from '@mui/icons-material/Send';
-import SmartToyIcon from '@mui/icons-material/SmartToy';
 import PlayCircleIcon from '@mui/icons-material/PlayCircle';
-import PauseIcon from '@mui/icons-material/Pause';
 import GoogleIcon from '@mui/icons-material/Google';
 import AppleIcon from '@mui/icons-material/Apple';
-import LocationOnIcon from '@mui/icons-material/LocationOn';
+import BusinessIcon from '@mui/icons-material/Business';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
-import SecurityIcon from '@mui/icons-material/Security';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import FlagIcon from '@mui/icons-material/Flag';
-import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
-import DescriptionIcon from '@mui/icons-material/Description';
+import StarIcon from '@mui/icons-material/Star';
+
+// Lazy load heavy components
+const CountUp = dynamic(() => import('react-countup'), { ssr: false });
+const VideoDemo = dynamic(() => import('@/components/landing/VideoDemo'), { ssr: false });
+const ChatPopup = dynamic(() => import('@/components/landing/ChatPopup'), { ssr: false });
 
 // Animated Counter Component
 const AnimatedCounter = ({ end, duration = 2.5, suffix = '' }: { end: number; duration?: number; suffix?: string }) => {
@@ -176,84 +159,13 @@ const ScrollingCompanies = () => {
           <Typography
             key={index}
             variant="h6"
-            sx={{ fontWeight: 600, color: '#94a3b8', display: 'inline-block', mx: 3 }}
+            sx={{ fontWeight: 600, color: '#475569', display: 'inline-block', mx: 3 }}
           >
             {company}
           </Typography>
         ))}
       </motion.div>
     </Box>
-  );
-};
-
-// Auto-Playing Video Demo Component
-const VideoDemo = () => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.play().catch(error => {
-        console.log('Auto-play prevented:', error);
-      });
-    }
-  }, []);
-
-  return (
-    <Card sx={{ overflow: 'hidden', borderRadius: 4, boxShadow: 8 }}>
-      <video
-        ref={videoRef}
-        width="100%"
-        height="auto"
-        autoPlay
-        loop
-        muted
-        playsInline
-        style={{ display: 'block' }}
-        poster="https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&h=450&fit=crop"
-      >
-        <source src="https://assets.mixkit.co/videos/preview/mixkit-typing-on-laptop-keyboard-close-up-41580-large.mp4" type="video/mp4" />
-        Your browser does not support the video tag.
-      </video>
-    </Card>
-  );
-};
-
-// Match Score Card Component
-const MatchScoreCard = ({ score, title, company }: { score: number; title: string; company: string }) => {
-  const getScoreColor = () => {
-    if (score >= 80) return '#22c55e';
-    if (score >= 60) return '#f59e0b';
-    return '#ef4444';
-  };
-
-  return (
-    <Card sx={{ p: 2, textAlign: 'center', '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 }, transition: 'all 0.3s' }}>
-      <Box sx={{ position: 'relative', display: 'inline-flex', mb: 1 }}>
-        <CircularProgress
-          variant="determinate"
-          value={score}
-          size={80}
-          thickness={5}
-          sx={{ color: getScoreColor() }}
-        />
-        <Box
-          sx={{
-            top: 0,
-            left: 0,
-            bottom: 0,
-            right: 0,
-            position: 'absolute',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Typography variant="h6" sx={{ fontWeight: 'bold' }}>{score}%</Typography>
-        </Box>
-      </Box>
-      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{title}</Typography>
-      <Typography variant="caption" color="text.secondary">{company}</Typography>
-    </Card>
   );
 };
 
@@ -276,172 +188,6 @@ const FeatureCard = ({ icon, title, description, color, image }: { icon: React.R
         </Box>
       </Card>
     </motion.div>
-  );
-};
-
-// Job Card Component (like EthioJobs)
-const JobCard = ({ title, company, type, date, deadline, description }: any) => {
-  return (
-    <Card sx={{ mb: 2, '&:hover': { transform: 'translateY(-2px)', boxShadow: 6 }, transition: 'all 0.3s' }}>
-      <CardContent>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-          <Box>
-            <Typography variant="caption" sx={{ color: '#2563eb', fontWeight: 600 }}>{type}</Typography>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>{title}</Typography>
-            <Typography variant="body2" color="text.secondary">{company}</Typography>
-          </Box>
-          <Typography variant="caption" color="text.secondary">{date}</Typography>
-        </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{description}</Typography>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Chip label={deadline} size="small" variant="outlined" />
-          <Box>
-            <Button size="small">Edit</Button>
-            <Button size="small" sx={{ color: '#2563eb' }}>See More</Button>
-          </Box>
-        </Box>
-      </CardContent>
-    </Card>
-  );
-};
-
-// Chat Popup Component - Fixed without PaperProps
-const ChatPopup = () => {
-  const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState([
-    { text: "Hi there! 👋 I'm your AI assistant. How can I help you today?", isBot: true, time: new Date().toLocaleTimeString() },
-  ]);
-  const [isTyping, setIsTyping] = useState(false);
-  const messagesEndRef = useRef<null | HTMLDivElement>(null);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const handleSendMessage = async () => {
-    if (!message.trim()) return;
-
-    setMessages(prev => [...prev, { text: message, isBot: false, time: new Date().toLocaleTimeString() }]);
-    setMessage('');
-    setIsTyping(true);
-
-    setTimeout(() => {
-      const responses = [
-        "Thanks for your message! Our AI matching technology can help you find the perfect job. Would you like to learn more?",
-        "Great question! You can get started by creating a free account and building your profile.",
-        "Our platform uses advanced AI to match your skills with the best job opportunities. Want to see how it works?",
-        "I'd be happy to help! You can browse jobs or post a position if you're an employer.",
-      ];
-      const randomResponse = responses[Math.floor(Math.random() * responses.length)];
-      setMessages(prev => [...prev, { text: randomResponse, isBot: true, time: new Date().toLocaleTimeString() }]);
-      setIsTyping(false);
-    }, 1500);
-  };
-
-  return (
-    <>
-      <Fab
-        color="primary"
-        aria-label="chat"
-        onClick={() => setOpen(true)}
-        sx={{
-          position: 'fixed',
-          bottom: 24,
-          right: 24,
-          zIndex: 1000,
-          bgcolor: '#2563eb',
-          '&:hover': { bgcolor: '#1d4ed8', transform: 'scale(1.1)' },
-          transition: 'all 0.3s',
-        }}
-      >
-        <ChatIcon />
-      </Fab>
-
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        maxWidth="sm"
-        fullWidth
-        sx={{
-          '& .MuiDialog-paper': {
-            height: '500px',
-            borderRadius: 3,
-            position: 'fixed',
-            bottom: 80,
-            right: 24,
-            m: 0,
-            maxWidth: '380px',
-            width: '380px',
-          },
-        }}
-      >
-        <DialogTitle sx={{ bgcolor: '#2563eb', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <SmartToyIcon />
-            <Typography variant="h6">AI Assistant</Typography>
-          </Box>
-          <IconButton onClick={() => setOpen(false)} sx={{ color: 'white' }}>
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ flex: 1, overflowY: 'auto', maxHeight: '350px' }}>
-            {messages.map((msg, idx) => (
-              <Box
-                key={idx}
-                sx={{
-                  display: 'flex',
-                  justifyContent: msg.isBot ? 'flex-start' : 'flex-end',
-                  mb: 2,
-                }}
-              >
-                <Paper
-                  sx={{
-                    p: 1.5,
-                    maxWidth: '80%',
-                    bgcolor: msg.isBot ? '#f5f5f5' : '#2563eb',
-                    color: msg.isBot ? '#333' : 'white',
-                    borderRadius: 2,
-                  }}
-                >
-                  <Typography variant="body2">{msg.text}</Typography>
-                  <Typography variant="caption" sx={{ opacity: 0.7, display: 'block', mt: 0.5 }}>
-                    {msg.time}
-                  </Typography>
-                </Paper>
-              </Box>
-            ))}
-            {isTyping && (
-              <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 2 }}>
-                <Paper sx={{ p: 1.5, bgcolor: '#f5f5f5', borderRadius: 2 }}>
-                  <Typography variant="body2">AI is typing...</Typography>
-                </Paper>
-              </Box>
-            )}
-            <div ref={messagesEndRef} />
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ p: 2, borderTop: '1px solid #e0e0e0' }}>
-          <TextField
-            fullWidth
-            placeholder="Type your message..."
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-            size="small"
-            variant="outlined"
-          />
-          <IconButton onClick={handleSendMessage} color="primary" disabled={!message.trim()}>
-            <SendIcon />
-          </IconButton>
-        </DialogActions>
-      </Dialog>
-    </>
   );
 };
 
@@ -479,128 +225,117 @@ const ScreenRecordDemo = () => {
   );
 };
 
+// Static data moved outside component to prevent recreation on every render
+const navLinks = [
+  { label: 'Jobs', href: '/jobs' },
+  { label: 'Features', href: '#features' },
+  { label: 'How It Works', href: '#how-it-works' },
+  { label: 'Pricing', href: '#pricing' },
+  { label: 'FAQ', href: '#faq' },
+];
+
+const stats = [
+  { number: 500, label: 'Active Users', suffix: '+' },
+  { number: 75, label: 'Match Accuracy', suffix: '%' },
+  { number: 50, label: 'Partner Companies', suffix: '+' },
+  { number: 1.5, label: 'Faster Hiring', suffix: 'x' },
+];
+
+const features = [
+  {
+    icon: <PsychologyIcon sx={{ fontSize: 40 }} />,
+    title: 'Smart AI Matching',
+    description: 'Our AI understands your skills, experience, and career goals to find the perfect match.',
+    color: '#2563eb',
+    image: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=400&h=160&fit=crop'
+  },
+  {
+    icon: <NotificationsActiveIcon sx={{ fontSize: 40 }} />,
+    title: 'Real-Time Alerts',
+    description: 'Get instant notifications when new jobs matching your profile are posted.',
+    color: '#7c3aed',
+    image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&h=160&fit=crop'
+  },
+  {
+    icon: <AttachMoneyIcon sx={{ fontSize: 40 }} />,
+    title: 'Salary Insights',
+    description: 'Know your worth with real-time salary data and negotiation tips.',
+    color: '#059669',
+    image: 'https://images.unsplash.com/photo-1579621970588-a35d0e7ab9b6?w=400&h=160&fit=crop'
+  },
+  {
+    icon: <CalculateIcon sx={{ fontSize: 40 }} />,
+    title: 'Skills Gap Analysis',
+    description: 'Identify missing skills and get personalized learning recommendations.',
+    color: '#ea580c',
+    image: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=400&h=160&fit=crop'
+  },
+  {
+    icon: <BoltIcon sx={{ fontSize: 40 }} />,
+    title: 'One-Click Apply',
+    description: 'Apply to multiple jobs instantly with your saved profile.',
+    color: '#dc2626',
+    image: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=400&h=160&fit=crop'
+  },
+  {
+    icon: <TimelineIcon sx={{ fontSize: 40 }} />,
+    title: 'Career Path AI',
+    description: 'Visualize your career trajectory and see potential growth opportunities.',
+    color: '#8b5cf6',
+    image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=400&h=160&fit=crop'
+  },
+];
+
+const howItWorks = [
+  { step: '01', title: 'Create Your Profile', description: 'Sign up and build your professional profile with skills and experience.', icon: <PeopleIcon sx={{ fontSize: 48 }} /> },
+  { step: '02', title: 'AI Analyzes Your Skills', description: 'Our AI scans your profile and understands your unique strengths.', icon: <PsychologyIcon sx={{ fontSize: 48 }} /> },
+  { step: '03', title: 'Get Matched Instantly', description: 'Receive personalized job recommendations that perfectly match your skills.', icon: <CheckCircleIcon sx={{ fontSize: 48 }} /> },
+];
+
+const pricingPlans = [
+  { name: 'Free', price: '$0', period: 'forever', features: ['Basic matching', '5 applications/month', 'Email support'], popular: false, buttonText: 'Get Started', buttonVariant: 'outlined' as const },
+  { name: 'Pro', price: '$19', period: '/month', features: ['Advanced AI matching', 'Unlimited applications', 'Priority support', 'Salary insights'], popular: true, buttonText: 'Start Free Trial', buttonVariant: 'contained' as const },
+  { name: 'Enterprise', price: 'Custom', period: '', features: ['All Pro features', 'Dedicated account manager', 'API access'], popular: false, buttonText: 'Contact Sales', buttonVariant: 'outlined' as const },
+];
+
+const faqs = [
+  { q: 'How does AI matching work?', a: 'Our AI analyzes your skills, experience, and career preferences using advanced machine learning algorithms.' },
+  { q: 'Is my data private and secure?', a: 'Absolutely! We use enterprise-grade encryption and never share your personal information.' },
+  { q: 'What types of jobs are available?', a: 'We have opportunities across tech, finance, healthcare, marketing, and more.' },
+];
+
 export default function LandingPage() {
   const router = useRouter();
   const { user, logout } = useAuth();
-  const [email, setEmail] = useState('');
   const [expandedFaq, setExpandedFaq] = useState<string | false>(false);
   const [mobileMenuAnchor, setMobileMenuAnchor] = useState<null | HTMLElement>(null);
   const [userMenuAnchor, setUserMenuAnchor] = useState<null | HTMLElement>(null);
 
-  const handleMobileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+  const handleMobileMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
     setMobileMenuAnchor(event.currentTarget);
-  };
+  }, []);
 
-  const handleMobileMenuClose = () => {
+  const handleMobileMenuClose = useCallback(() => {
     setMobileMenuAnchor(null);
-  };
+  }, []);
 
-  const handleUserMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+  const handleUserMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
     setUserMenuAnchor(event.currentTarget);
-  };
+  }, []);
 
-  const handleUserMenuClose = () => {
+  const handleUserMenuClose = useCallback(() => {
     setUserMenuAnchor(null);
-  };
+  }, []);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     await logout();
     router.push('/');
     handleUserMenuClose();
-  };
+  }, [logout, router, handleUserMenuClose]);
 
-  const handleFaqChange = (panel: string) => (event: React.SyntheticEvent, isExpanded: boolean) => {
+  const handleFaqChange = useCallback((panel: string) => (event: React.SyntheticEvent, isExpanded: boolean) => {
     setExpandedFaq(isExpanded ? panel : false);
-  };
-
-  const sampleJobs = [
-    { title: 'Junior Accountant', company: 'ETHIOJOBS', type: 'Accounting and Finance', date: '4 days ago', deadline: 'Deadline: May 5th 2024', description: 'Compify with all financial regulations and standards.' },
-    { title: 'Admin Assistant', company: 'ETHIOJOBS', type: 'Administration', date: '2 days ago', deadline: 'Deadline: May 10th 2024', description: 'Provide administrative support to the team.' },
-  ];
-
-  const features = [
-    { 
-      icon: <PsychologyIcon sx={{ fontSize: 40 }} />, 
-      title: 'Smart AI Matching', 
-      description: 'Our AI understands your skills, experience, and career goals to find the perfect match.',
-      color: '#2563eb',
-      image: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=400&h=160&fit=crop'
-    },
-    { 
-      icon: <NotificationsActiveIcon sx={{ fontSize: 40 }} />, 
-      title: 'Real-Time Alerts', 
-      description: 'Get instant notifications when new jobs matching your profile are posted.',
-      color: '#7c3aed',
-      image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&h=160&fit=crop'
-    },
-    { 
-      icon: <AttachMoneyIcon sx={{ fontSize: 40 }} />, 
-      title: 'Salary Insights', 
-      description: 'Know your worth with real-time salary data and negotiation tips.',
-      color: '#059669',
-      image: 'https://images.unsplash.com/photo-1579621970588-a35d0e7ab9b6?w=400&h=160&fit=crop'
-    },
-    { 
-      icon: <CalculateIcon sx={{ fontSize: 40 }} />, 
-      title: 'Skills Gap Analysis', 
-      description: 'Identify missing skills and get personalized learning recommendations.',
-      color: '#ea580c',
-      image: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=400&h=160&fit=crop'
-    },
-    { 
-      icon: <BoltIcon sx={{ fontSize: 40 }} />, 
-      title: 'One-Click Apply', 
-      description: 'Apply to multiple jobs instantly with your saved profile.',
-      color: '#dc2626',
-      image: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=400&h=160&fit=crop'
-    },
-    { 
-      icon: <TimelineIcon sx={{ fontSize: 40 }} />, 
-      title: 'Career Path AI', 
-      description: 'Visualize your career trajectory and see potential growth opportunities.',
-      color: '#8b5cf6',
-      image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=400&h=160&fit=crop'
-    },
-  ];
-
-  const sampleMatches = [
-    { score: 92, title: 'Senior React Developer', company: 'Google' },
-    { score: 78, title: 'Frontend Engineer', company: 'Microsoft' },
-    { score: 65, title: 'Full Stack Developer', company: 'Amazon' },
-    { score: 88, title: 'UI/UX Designer', company: 'Apple' },
-  ];
-
-  const stats = [
-    { number: 500, label: 'Active Users', suffix: 'K+' },
-    { number: 95, label: 'Match Accuracy', suffix: '%' },
-    { number: 10, label: 'Partner Companies', suffix: 'K+' },
-    { number: 3, label: 'Faster Hiring', suffix: 'x' },
-  ];
-
-  const pricingPlans = [
-    { name: 'Free', price: '$0', period: 'forever', features: ['Basic matching', '5 applications/month', 'Email support'], popular: false, buttonText: 'Get Started', buttonVariant: 'outlined' as const },
-    { name: 'Pro', price: '$19', period: '/month', features: ['Advanced AI matching', 'Unlimited applications', 'Priority support', 'Salary insights'], popular: true, buttonText: 'Start Free Trial', buttonVariant: 'contained' as const },
-    { name: 'Enterprise', price: 'Custom', period: '', features: ['All Pro features', 'Dedicated account manager', 'API access'], popular: false, buttonText: 'Contact Sales', buttonVariant: 'outlined' as const },
-  ];
-
-  const faqs = [
-    { q: 'How does AI matching work?', a: 'Our AI analyzes your skills, experience, and career preferences using advanced machine learning algorithms.' },
-    { q: 'Is my data private and secure?', a: 'Absolutely! We use enterprise-grade encryption and never share your personal information.' },
-    { q: 'What types of jobs are available?', a: 'We have opportunities across tech, finance, healthcare, marketing, and more.' },
-  ];
-
-  const howItWorks = [
-    { step: '01', title: 'Create Your Profile', description: 'Sign up and build your professional profile with skills and experience.', icon: <PeopleIcon sx={{ fontSize: 48 }} /> },
-    { step: '02', title: 'AI Analyzes Your Skills', description: 'Our AI scans your profile and understands your unique strengths.', icon: <PsychologyIcon sx={{ fontSize: 48 }} /> },
-    { step: '03', title: 'Get Matched Instantly', description: 'Receive personalized job recommendations that perfectly match your skills.', icon: <CheckCircleIcon sx={{ fontSize: 48 }} /> },
-  ];
-
-  const navLinks = [
-    { label: 'Features', href: '#features' },
-    { label: 'How It Works', href: '#how-it-works' },
-    { label: 'Pricing', href: '#pricing' },
-    { label: 'FAQ', href: '#faq' },
-  ];
+  }, []);
 
   return (
     <>
@@ -652,10 +387,7 @@ export default function LandingPage() {
                   </Menu>
                 </>
               ) : (
-                <>
-                  <Button variant="text" startIcon={<LoginIcon />} onClick={() => router.push('/login')} sx={{ color: '#2563eb' }}>Login</Button>
-                  <Button variant="contained" startIcon={<AppRegistrationIcon />} onClick={() => router.push('/login')} sx={{ bgcolor: '#2563eb', '&:hover': { bgcolor: '#1d4ed8' } }}>Sign Up</Button>
-                </>
+                <Button variant="contained" startIcon={<AppRegistrationIcon />} onClick={() => router.push('/login?tab=1')} sx={{ bgcolor: '#2563eb', '&:hover': { bgcolor: '#1d4ed8' } }}>Get Started</Button>
               )}
             </Box>
 
@@ -676,10 +408,7 @@ export default function LandingPage() {
                   <MenuItem key="logout" onClick={handleLogout}>Logout</MenuItem>
                 ]
               ) : (
-                [
-                  <MenuItem key="login" onClick={() => { router.push('/login'); handleMobileMenuClose(); }}>Login</MenuItem>,
-                  <MenuItem key="signup" onClick={() => { router.push('/login'); handleMobileMenuClose(); }}>Sign Up</MenuItem>
-                ]
+                <MenuItem key="getstarted" onClick={() => { router.push('/login?tab=1'); handleMobileMenuClose(); }}>Get Started</MenuItem>
               )}
             </Menu>
           </Toolbar>
@@ -689,10 +418,10 @@ export default function LandingPage() {
       {/* Hero Section */}
       <Box sx={{ position: 'relative', minHeight: '90vh', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
         <AnimatedBackground />
-        
+
         <Container maxWidth="xl" sx={{ position: 'relative', zIndex: 2 }}>
           <Grid container spacing={6}>
-            <Grid size={{ xs: 12, lg: 6 }}>
+            <Grid size={{ xs: 12 }}>
               <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8 }}>
                 <Chip label="AI-Powered Platform" sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white', mb: 3, backdropFilter: 'blur(10px)' }} />
                 <Typography sx={{ fontSize: { xs: '2.5rem', md: '3.5rem', lg: '4rem' }, fontWeight: 800, color: 'white', mb: 2, lineHeight: 1.2, textShadow: '0 2px 10px rgba(0,0,0,0.3)' }} component="h1">
@@ -701,35 +430,21 @@ export default function LandingPage() {
                   <span style={{ color: '#fbbf24' }}>CAREER POTENTIAL</span>
                 </Typography>
                 <Typography sx={{ fontSize: '1.1rem', color: 'rgba(255,255,255,0.95)', mb: 4, lineHeight: 1.5, textShadow: '0 1px 5px rgba(0,0,0,0.2)' }}>
-                  Job offers at your fingertips. Find jobs that match your skills, get instant notifications, 
+                  Job offers at your fingertips. Find jobs that match your skills, get instant notifications,
                   apply with one tap, and track your applications.
                 </Typography>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                   <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
-                    <Button variant="contained" size="large" onClick={() => router.push('/login')} sx={{ bgcolor: 'white', color: '#2563eb', px: 5, py: 1.5 }}>Login</Button>
+                    <Button variant="contained" size="large" onClick={() => router.push('/login?tab=1')} sx={{ bgcolor: 'white', color: '#2563eb', px: 5, py: 1.5 }}>Get Started</Button>
                   </motion.div>
                   <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
-                    <Button variant="outlined" size="large" onClick={() => router.push('/login')} sx={{ borderColor: 'white', color: 'white', px: 5, py: 1.5 }}>Sign Up</Button>
+                    <Button variant="outlined" size="large" onClick={() => router.push('/jobs')} sx={{ borderColor: 'white', color: 'white', px: 5, py: 1.5 }}>Browse Jobs</Button>
                   </motion.div>
                 </Stack>
                 <Box sx={{ mt: 4, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                   <Button variant="outlined" startIcon={<GoogleIcon />} sx={{ borderColor: 'white', color: 'white' }}>Google Play</Button>
                   <Button variant="outlined" startIcon={<AppleIcon />} sx={{ borderColor: 'white', color: 'white' }}>App Store</Button>
                 </Box>
-              </motion.div>
-            </Grid>
-
-            <Grid size={{ xs: 12, lg: 6 }}>
-              <motion.div initial={{ opacity: 0, scale: 0.8, y: 50 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.3 }}>
-                <Paper elevation={24} sx={{ p: 3, borderRadius: 4, background: 'rgba(255,255,255,0.95)' }}>
-                  <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <TrendingUpIcon sx={{ color: '#2563eb' }} /> Latest Jobs
-                  </Typography>
-                  {sampleJobs.map((job, idx) => (
-                    <JobCard key={idx} {...job} />
-                  ))}
-                  <Button fullWidth variant="text" sx={{ mt: 1, color: '#2563eb' }}>View All Jobs →</Button>
-                </Paper>
               </motion.div>
             </Grid>
           </Grid>
@@ -741,13 +456,40 @@ export default function LandingPage() {
 
       {/* Stats Section */}
       <SectionWrapper>
-        <Box sx={{ bgcolor: '#2563eb', py: 8, color: 'white' }}>
+        <Box sx={{ bgcolor: '#f8fafc', py: 12 }}>
           <Container>
+            <Typography variant="h3" align="center" sx={{ fontWeight: 800, mb: 2, color: '#1e293b' }}>
+              Trusted by Industry Leaders
+            </Typography>
+            <Typography variant="h6" align="center" sx={{ color: '#64748b', mb: 8 }}>
+              Our platform delivers measurable results for job seekers and employers
+            </Typography>
             <Grid container spacing={4}>
               {stats.map((stat, index) => (
-                <Grid size={{ xs: 12, sm: 6, md: 3 }} key={index} sx={{ textAlign: 'center' }}>
-                  <AnimatedCounter end={stat.number} suffix={stat.suffix} />
-                  <Typography variant="body1" sx={{ opacity: 0.9, mt: 1 }}>{stat.label}</Typography>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }} key={index}>
+                  <Paper sx={{
+                    p: 4,
+                    textAlign: 'center',
+                    bgcolor: 'white',
+                    borderRadius: 3,
+                    boxShadow: 1,
+                    transition: 'all 0.3s',
+                    '&:hover': {
+                      transform: 'translateY(-8px)',
+                      boxShadow: 6
+                    }
+                  }}>
+                    <Box sx={{ mb: 2 }}>
+                      {index === 0 && <PeopleIcon sx={{ fontSize: 48, color: '#2563eb' }} />}
+                      {index === 1 && <VerifiedIcon sx={{ fontSize: 48, color: '#22c55e' }} />}
+                      {index === 2 && <BusinessIcon sx={{ fontSize: 48, color: '#8b5cf6' }} />}
+                      {index === 3 && <BoltIcon sx={{ fontSize: 48, color: '#f59e0b' }} />}
+                    </Box>
+                    <AnimatedCounter end={stat.number} suffix={stat.suffix} />
+                    <Typography variant="h6" sx={{ color: '#1e293b', mt: 2, fontWeight: 600 }}>
+                      {stat.label}
+                    </Typography>
+                  </Paper>
                 </Grid>
               ))}
             </Grid>
@@ -918,17 +660,17 @@ export default function LandingPage() {
       </SectionWrapper>
 
       {/* Final CTA */}
-      <Box sx={{ background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', color: 'white', py: 10, textAlign: 'center' }}>
+      <Box sx={{ background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', py: 10, textAlign: 'center' }}>
         <Container>
-          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2 }}>Ready to Find Your Dream Job?</Typography>
-          <Typography variant="h6" sx={{ mb: 4, opacity: 0.9 }}>Join thousands of job seekers who found their perfect match</Typography>
+          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, color: '#ffffff' }}>Ready to Find Your Dream Job?</Typography>
+          <Typography variant="h6" sx={{ mb: 4, color: '#e2e8f0' }}>Join thousands of job seekers who found their perfect match</Typography>
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <TextField placeholder="Enter your email" value={email} onChange={(e) => setEmail(e.target.value)} sx={{ bgcolor: 'white', borderRadius: 2, width: { xs: '100%', sm: 300 } }} />
               <Button variant="contained" size="large" onClick={() => router.push('/login')} sx={{ bgcolor: '#fbbf24', color: '#1e293b', px: 4 }}>Get Started Free</Button>
+              <Button variant="outlined" size="large" onClick={() => router.push('/jobs')} sx={{ borderColor: '#fbbf24', color: '#fbbf24', px: 4 }}>Browse Jobs</Button>
             </Box>
             <Box>
-              <Typography variant="body2" sx={{ mb: 1, opacity: 0.7 }}>Available Now</Typography>
+              <Typography variant="body2" sx={{ mb: 1, color: '#94a3b8' }}>Available Now</Typography>
               <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center' }}>
                 <Button variant="outlined" startIcon={<GoogleIcon />} sx={{ borderColor: '#fbbf24', color: '#fbbf24' }}>Google Play</Button>
                 <Button variant="outlined" startIcon={<AppleIcon />} sx={{ borderColor: '#fbbf24', color: '#fbbf24' }}>App Store</Button>
@@ -942,45 +684,25 @@ export default function LandingPage() {
       <Box sx={{ bgcolor: '#0f172a', color: 'white', py: 6 }}>
         <Container>
           <Grid container spacing={4}>
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                 <WorkIcon sx={{ fontSize: 28, color: '#2563eb', mr: 1 }} />
                 <Typography variant="h6" sx={{ fontWeight: 800 }}>AI Job Match</Typography>
               </Box>
-              <Typography variant="body2" sx={{ color: '#94a3b8', mb: 2 }}>The intelligent way to find your perfect career match.</Typography>
-              <Box sx={{ display: 'flex', gap: 2 }}>
-                <IconButton href="#" sx={{ color: '#94a3b8' }}><LinkedInIcon /></IconButton>
-                <IconButton href="#" sx={{ color: '#94a3b8' }}><TwitterIcon /></IconButton>
-                <IconButton href="#" sx={{ color: '#94a3b8' }}><FacebookIcon /></IconButton>
-                <IconButton href="#" sx={{ color: '#94a3b8' }}><InstagramIcon /></IconButton>
+              <Typography variant="body2" sx={{ color: '#94a3b8', mb: 2 }}>AI-powered job matching platform connecting job seekers with opportunities.</Typography>
+            </Grid>
+            <Grid size={{ xs: 6, md: 3 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>Platform</Typography>
+              <Box component="ul" sx={{ listStyle: 'none', p: 0 }}>
+                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1, cursor: 'pointer' }} onClick={() => router.push('/jobs')}>Browse Jobs</Typography></li>
+                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1, cursor: 'pointer' }} onClick={() => router.push('/login?tab=1')}>Sign Up</Typography></li>
               </Box>
             </Grid>
-            <Grid size={{ xs: 6, md: 2 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>For Job Seekers</Typography>
+            <Grid size={{ xs: 6, md: 3 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>Legal</Typography>
               <Box component="ul" sx={{ listStyle: 'none', p: 0 }}>
-                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1 }}>Browse Jobs</Typography></li>
-                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1 }}>Career Advice</Typography></li>
-              </Box>
-            </Grid>
-            <Grid size={{ xs: 6, md: 2 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>For Employers</Typography>
-              <Box component="ul" sx={{ listStyle: 'none', p: 0 }}>
-                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1 }}>Post a Job</Typography></li>
-                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1 }}>Find Talent</Typography></li>
-              </Box>
-            </Grid>
-            <Grid size={{ xs: 6, md: 2 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>Resources</Typography>
-              <Box component="ul" sx={{ listStyle: 'none', p: 0 }}>
-                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1 }}>Blog</Typography></li>
-                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1 }}>Help Center</Typography></li>
-              </Box>
-            </Grid>
-            <Grid size={{ xs: 6, md: 2 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>Company</Typography>
-              <Box component="ul" sx={{ listStyle: 'none', p: 0 }}>
-                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1 }}>About</Typography></li>
-                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1 }}>Contact</Typography></li>
+                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1 }}>Privacy Policy</Typography></li>
+                <li><Typography variant="body2" sx={{ color: '#94a3b8', mb: 1 }}>Terms of Service</Typography></li>
               </Box>
             </Grid>
           </Grid>

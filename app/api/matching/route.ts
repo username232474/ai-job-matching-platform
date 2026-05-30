@@ -28,26 +28,26 @@ export async function GET(req: Request) {
 
   // Get job skills
   const jobSkillsRes = await sql`
-    SELECT s.name FROM job_skills js JOIN skills s ON js.skill_id = s.id WHERE js.job_id = ${jobId}
+    SELECT s.name FROM job_skills js JOIN skills s ON js."skillId" = s.id WHERE js."jobId" = ${jobId}
   `;
   
   // Get user skills
   const userSkillsRes = await sql`
-    SELECT s.name FROM user_skills us JOIN skills s ON us.skill_id = s.id WHERE us.user_id = ${user.id}
+    SELECT s.name FROM job_seeker_skills us JOIN skills s ON us."skillId" = s.id WHERE us."jobSeekerId" = ${user.id}
   `;
   
   // Get experience
-  const jobRes = await sql`SELECT experience_level FROM jobs WHERE id = ${jobId}`;
+  const jobRes = await sql`SELECT "experienceLevel" FROM jobs WHERE id = ${jobId}`;
   const userExpRes = await sql`
-    SELECT years_of_experience FROM user_skills WHERE user_id = ${user.id} ORDER BY years_of_experience DESC LIMIT 1
+    SELECT "yearsOfExperience" FROM job_seeker_skills WHERE "jobSeekerId" = ${user.id} ORDER BY "yearsOfExperience" DESC LIMIT 1
   `;
   
   const jobSkills = jobSkillsRes.map((r: any) => r.name);
   const userSkills = userSkillsRes.map((r: any) => r.name);
   
   const expLevels: Record<string, number> = { Entry: 0, Junior: 1, 'Mid-Level': 3, Senior: 5, Lead: 7 };
-  const jobExp = expLevels[jobRes[0]?.experience_level] || 0;
-  const userExp = userExpRes[0]?.years_of_experience || 0;
+  const jobExp = expLevels[jobRes[0]?.experienceLevel] || 0;
+  const userExp = userExpRes[0]?.yearsOfExperience || 0;
   
   const match = await calculateMatch(userSkills, jobSkills, userExp, jobExp);
   

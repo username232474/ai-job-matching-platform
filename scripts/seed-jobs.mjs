@@ -35,6 +35,39 @@ const SAMPLES = [
     experienceLevel: 'senior',
     skills: ['Next.js', 'PostgreSQL', 'Node.js'],
   },
+  {
+    title: 'Data Scientist',
+    company: 'Innovate Solutions',
+    description: 'Machine learning models and data analysis for business insights.',
+    location: 'Addis Ababa',
+    salaryMin: 30000,
+    salaryMax: 55000,
+    jobType: 'full-time',
+    experienceLevel: 'mid',
+    skills: ['Python', 'Machine Learning', 'SQL'],
+  },
+  {
+    title: 'Product Manager',
+    company: 'Digital Ethiopia',
+    description: 'Lead product development and coordinate with engineering teams.',
+    location: 'Remote',
+    salaryMin: 40000,
+    salaryMax: 70000,
+    jobType: 'remote',
+    experienceLevel: 'senior',
+    skills: ['Product Management', 'Agile', 'Communication'],
+  },
+  {
+    title: 'DevOps Engineer',
+    company: 'CloudTech Africa',
+    description: 'CI/CD pipelines, cloud infrastructure, and deployment automation.',
+    location: 'Addis Ababa',
+    salaryMin: 32000,
+    salaryMax: 58000,
+    jobType: 'full-time',
+    experienceLevel: 'mid',
+    skills: ['Docker', 'Kubernetes', 'AWS'],
+  },
 ];
 
 async function main() {
@@ -56,8 +89,8 @@ async function main() {
   const employerId = empProfile[0].id;
 
   const count = await sql`SELECT COUNT(*)::int as c FROM jobs`;
-  if (Number(count[0].c) > 0) {
-    console.log('Jobs already exist — skip seed.');
+  if (Number(count[0].c) >= 5) {
+    console.log('Already have 5 or more jobs — skip seed.');
     return;
   }
 

@@ -1,45 +1,30 @@
 /**
- * SaaS-Ready Embedding Job Queue with BullMQ & Redis.
- *
- * Configures Redis queueing if REDIS_URL is provided,
- * otherwise falls back gracefully to in-process async processing.
+ * Embedding Job Queue with BullMQ & Redis.
+ * Falls back gracefully to in-process async processing when Redis is not configured.
  */
 
 import { Queue, Worker } from 'bullmq';
-import IORedis from 'ioredis';
+import { getRedisConnectionConfig } from './redis';
 
 export interface EmbeddingJob {
-  /** 'job' to embed a job posting, 'profile' to embed a user profile */
   type: 'job' | 'profile';
-  /** jobId when type === 'job', userId when type === 'profile' */
   id: string;
 }
 
 const REDIS_URL = process.env.REDIS_URL;
 let embeddingQueue: Queue | null = null;
 let embeddingWorker: Worker | null = null;
-let redisConnection: IORedis | null = null;
 
-// Initialize BullMQ if Redis is active
 if (REDIS_URL) {
   try {
-    redisConnection = new IORedis(REDIS_URL, {
-      maxRetriesPerRequest: null,
-    });
-    
-    embeddingQueue = new Queue('embeddings', {
-      connection: redisConnection,
-    });
+    const connection = getRedisConnectionConfig();
 
-    console.log('BullMQ: Successfully connected to Redis queue.');
+    embeddingQueue = new Queue('embeddings', { connection });
 
-    // Initialize worker in background process
     embeddingWorker = new Worker(
       'embeddings',
       async (job) => {
         const { type, id } = job.data as EmbeddingJob;
-        console.log(`BullMQ: Processing background embedding job for ${type}:${id}...`);
-        
         if (type === 'job') {
           const { refreshJobEmbedding } = await import('@/lib/jobs/service');
           await refreshJobEmbedding(id);
@@ -47,43 +32,33 @@ if (REDIS_URL) {
           const { refreshUserProfileEmbedding } = await import('@/lib/jobs/service');
           await refreshUserProfileEmbedding(id);
         }
-        console.log(`BullMQ: Successfully generated embedding for ${type}:${id}`);
       },
-      { connection: redisConnection }
+      { connection }
     );
 
     embeddingWorker.on('failed', (job, err) => {
-      console.error(`BullMQ Job failed: ${job?.id}`, err);
+      console.error(`Embedding job failed: ${job?.id}`, err);
     });
 
+    console.log('BullMQ: Connected to Redis embedding queue.');
   } catch (err) {
-    console.warn('BullMQ initialization failed. Falling back to sync processing:', err);
+    console.warn('BullMQ init failed, falling back to sync processing:', err);
     embeddingQueue = null;
     embeddingWorker = null;
   }
 }
 
-/**
- * Enqueue an embedding generation job.
- * Dispatches to BullMQ asynchronously if Redis is configured,
- * otherwise executes synchronously in-process as a fallback.
- */
 export async function enqueueEmbeddingJob(job: EmbeddingJob): Promise<void> {
   try {
     if (embeddingQueue) {
-      console.log(`BullMQ: Enqueuing background job for ${job.type}:${job.id}`);
       await embeddingQueue.add('generate-embedding', job, {
         attempts: 3,
-        backoff: {
-          type: 'exponential',
-          delay: 1000,
-        },
+        backoff: { type: 'exponential', delay: 1000 },
       });
       return;
     }
 
-    // Graceful fallback to sync in-process execution
-    console.log(`Queue: Redis not configured. Running sync in-process for ${job.type}:${job.id}...`);
+    // Sync fallback
     if (job.type === 'job') {
       const { refreshJobEmbedding } = await import('@/lib/jobs/service');
       await refreshJobEmbedding(job.id);
@@ -91,9 +66,7 @@ export async function enqueueEmbeddingJob(job: EmbeddingJob): Promise<void> {
       const { refreshUserProfileEmbedding } = await import('@/lib/jobs/service');
       await refreshUserProfileEmbedding(job.id);
     }
-    console.log(`Queue: Sync job execution completed for ${job.type}:${job.id}`);
   } catch (err) {
-    // Queue/Sync failures must never crash the API call
     console.error(`enqueueEmbeddingJob failed for ${job.type}:${job.id}`, err);
   }
 }
