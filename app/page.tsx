@@ -310,6 +310,9 @@ export default function LandingPage() {
   const [expandedFaq, setExpandedFaq] = useState<string | false>(false);
   const [mobileMenuAnchor, setMobileMenuAnchor] = useState<null | HTMLElement>(null);
   const [userMenuAnchor, setUserMenuAnchor] = useState<null | HTMLElement>(null);
+  // Prevent hydration mismatch: auth state is only known on the client after mount
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
 
   const handleMobileMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
     setMobileMenuAnchor(event.currentTarget);
@@ -370,7 +373,7 @@ export default function LandingPage() {
             </Box>
 
             <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 2 }}>
-              {user ? (
+              {mounted && user ? (
                 <>
                   <Button variant="outlined" startIcon={<DashboardIcon />} onClick={() => router.push('/dashboard')} sx={{ borderColor: '#2563eb', color: '#2563eb' }}>
                     Dashboard
@@ -401,7 +404,7 @@ export default function LandingPage() {
                   {link.label}
                 </MenuItem>
               ))}
-              {user ? (
+              {mounted && user ? (
                 [
                   <MenuItem key="dashboard" onClick={() => { router.push('/dashboard'); handleMobileMenuClose(); }}>Dashboard</MenuItem>,
                   <MenuItem key="profile" onClick={() => { router.push('/profile'); handleMobileMenuClose(); }}>Profile</MenuItem>,
