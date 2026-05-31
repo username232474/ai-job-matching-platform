@@ -30,7 +30,15 @@ export async function POST(request: Request) {
         const reply = await callGemini(message, history, user);
         return NextResponse.json({ reply, source: 'gemini' });
       } catch (err) {
-        console.warn('Gemini failed, trying next:', err);
+        const errMsg = err instanceof Error ? err.message : String(err);
+        console.error('Gemini failed:', errMsg);
+        // Return the Gemini error directly so you can see it during development
+        if (process.env.NODE_ENV === 'development') {
+          return NextResponse.json({
+            reply: `⚠️ Gemini API error: ${errMsg}. Check your GEMINI_API_KEY — it should start with "AIza". Get a free key at aistudio.google.com/app/apikey`,
+            source: 'error',
+          });
+        }
       }
     }
 
@@ -82,48 +90,61 @@ async function callGemini(
 ): Promise<string> {
   const systemPrompt = buildSystemPrompt(user);
 
-  // Build Gemini conversation format
   const contents = [
-    // Inject system prompt as first user turn (Gemini doesn't have system role)
     { role: 'user', parts: [{ text: systemPrompt }] },
     { role: 'model', parts: [{ text: 'Understood. I am ready to help as the AI career assistant for AI Job Match.' }] },
-    // Add conversation history
     ...history.slice(-8).map((h) => ({
       role: h.role === 'assistant' ? 'model' : 'user',
       parts: [{ text: h.content }],
     })),
-    // Current message
     { role: 'user', parts: [{ text: message }] },
   ];
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
-    {
+  const body = JSON.stringify({
+    contents,
+    generationConfig: { maxOutputTokens: 300, temperature: 0.7 },
+    safetySettings: [
+      { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+      { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+    ],
+  });
+
+  // Try models in order — different API keys have access to different model versions
+  const models = [
+    'gemini-2.0-flash',
+    'gemini-2.0-flash-lite',
+    'gemini-1.5-flash',
+    'gemini-1.5-flash-latest',
+    'gemini-pro',
+  ];
+
+  let lastError = '';
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`;
+    const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents,
-        generationConfig: {
-          maxOutputTokens: 300,
-          temperature: 0.7,
-        },
-        safetySettings: [
-          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
-        ],
-      }),
-    }
-  );
+      body,
+    });
 
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`Gemini error ${response.status}: ${err}`);
+    if (response.status === 404) {
+      // Model not available, try next
+      lastError = `${model} not found`;
+      continue;
+    }
+
+    if (!response.ok) {
+      const err = await response.text();
+      throw new Error(`Gemini error ${response.status}: ${err}`);
+    }
+
+    const data = await response.json();
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('Empty Gemini response');
+    return text;
   }
 
-  const data = await response.json();
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Empty Gemini response');
-  return text;
+  throw new Error(`No available Gemini model found. Last error: ${lastError}`);
 }
 
 async function callOpenAI(
