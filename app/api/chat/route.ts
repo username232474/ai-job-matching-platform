@@ -196,7 +196,7 @@ async function smartReply(
   }
 
   // AI matching explanation
-  if (/match|score|ai|algorithm|how.*work|recommend|embedding|vector/i.test(q)) {
+  if (/\bmatch\s*score\b|\bhow.*ai.*work\b|\bai.*match\b|\bembedding\b|\bvector\b|\balgorithm\b|\brecommend.*work\b/i.test(q)) {
     return `Our AI uses a hybrid scoring formula: 65% semantic similarity (embedding vectors from your profile vs job description), 25% keyword matching, and 10% behavioral signals like saved jobs and applications. Scores range 0–100%. Complete your profile to improve your scores.`;
   }
 
@@ -245,8 +245,8 @@ async function smartReply(
     return `Getting started is easy: 1) Create a free account at /login, 2) Complete your profile with skills and experience at /profile, 3) Browse AI-matched jobs at /jobs. The more complete your profile, the better your match scores.`;
   }
 
-  // Platform stats
-  if (/stat|how many|platform|user|total/i.test(q)) {
+  // Platform stats — tightened regex, must be explicitly about numbers/counts
+  if (/\bhow many\b|\bstat(istic)?s?\b|\btotal\b.*\b(user|job|listing)\b|\b(user|job|listing).*\btotal\b/i.test(q)) {
     try {
       const [users, jobs] = await Promise.all([
         sql`SELECT COUNT(*)::int as count FROM users`,
@@ -256,6 +256,11 @@ async function smartReply(
     } catch {
       return `Our platform connects job seekers with employers using AI-powered matching. Sign up to see personalized job recommendations based on your unique skill profile.`;
     }
+  }
+
+  // Developer / about / team
+  if (/who\s+(built|made|created|developed|built|wrote|designed)|developer|team|author|about.*platform|platform.*about/i.test(q)) {
+    return `This platform was built by AYinadis and Abebech as an enterprise internship project. AYinadis owns the AI search, candidate intelligence, and platform infrastructure. Abebech owns the employer intelligence, analytics, and AI insights systems. It's designed as a production-quality AI recruitment ecosystem.`;
   }
 
   // Notifications / saved jobs
