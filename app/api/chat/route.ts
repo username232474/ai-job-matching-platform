@@ -31,13 +31,17 @@ export async function POST(request: Request) {
         return NextResponse.json({ reply, source: 'gemini' });
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
-        console.error('Gemini failed:', errMsg);
-        // Return the Gemini error directly so you can see it during development
-        if (process.env.NODE_ENV === 'development') {
-          return NextResponse.json({
-            reply: `⚠️ Gemini API error: ${errMsg}. Check your GEMINI_API_KEY — it should start with "AIza". Get a free key at aistudio.google.com/app/apikey`,
-            source: 'error',
-          });
+        if (errMsg === 'RATE_LIMITED') {
+          // Quota exhausted — silently fall through to smart engine
+          console.warn('Gemini rate limited, using smart engine');
+        } else {
+          console.error('Gemini failed:', errMsg);
+          if (process.env.NODE_ENV === 'development') {
+            return NextResponse.json({
+              reply: `⚠️ Gemini API error: ${errMsg}. Check your GEMINI_API_KEY — it should start with "AIza". Get a free key at aistudio.google.com/app/apikey`,
+              source: 'error',
+            });
+          }
         }
       }
     }
@@ -131,6 +135,11 @@ async function callGemini(
       // Model not available, try next
       lastError = `${model} not found`;
       continue;
+    }
+
+    if (response.status === 429) {
+      // Rate limited — fall back to smart engine gracefully
+      throw new Error('RATE_LIMITED');
     }
 
     if (!response.ok) {
