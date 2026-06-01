@@ -93,6 +93,7 @@ async function callGemini(
   user: { name: string; role: string } | null
 ): Promise<string> {
   const systemPrompt = buildSystemPrompt(user);
+  const apiKey = process.env.GEMINI_API_KEY!;
 
   const contents = [
     { role: 'user', parts: [{ text: systemPrompt }] },
@@ -113,7 +114,10 @@ async function callGemini(
     ],
   });
 
-  // Try models in order — different API keys have access to different model versions
+  // Detect key type: AIza = simple API key, AQ. = OAuth/service account token
+  const isOAuthKey = apiKey.startsWith('AQ.');
+
+  // Try models in order
   const models = [
     'gemini-2.0-flash',
     'gemini-2.0-flash-lite',
@@ -124,22 +128,36 @@ async function callGemini(
 
   let lastError = '';
   for (const model of models) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-    });
+    let url: string;
+    let headers: Record<string, string>;
+
+    if (isOAuthKey) {
+      // OAuth token — use Authorization Bearer header, no key in URL
+      url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      };
+    } else {
+      // Simple API key — use key query param
+      url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      headers = { 'Content-Type': 'application/json' };
+    }
+
+    const response = await fetch(url, { method: 'POST', headers, body });
 
     if (response.status === 404) {
-      // Model not available, try next
       lastError = `${model} not found`;
       continue;
     }
 
     if (response.status === 429) {
-      // Rate limited — fall back to smart engine gracefully
       throw new Error('RATE_LIMITED');
+    }
+
+    if (response.status === 401 || response.status === 403) {
+      const err = await response.text();
+      throw new Error(`Gemini auth error ${response.status}: ${err}`);
     }
 
     if (!response.ok) {
