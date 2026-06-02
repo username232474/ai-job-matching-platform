@@ -1,0 +1,152 @@
+export const runtime = 'nodejs';
+
+import { neon } from '@neondatabase/serverless';
+import { NextResponse } from 'next/server';
+import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
+import { mapJobRow } from '@/lib/jobs/serialize';
+import { getJobSkills, getProfileEmbedding, refreshUserProfileEmbedding, getUserSkills } from '@/lib/jobs/service';
+import { embeddingFromJson } from '@/lib/matching/embeddings';
+import { cosineSimilarity, toMatchScore } from '@/lib/matching/similarity';
+import { getBehavioralScore } from '@/lib/search/behavioral';
+import type { JobRecommendation } from '@/lib/types/jobs';
+
+const sql = neon(process.env.DATABASE_URL!);
+
+/**
+ * Generate detailed explanation for recommendation
+ */
+function generateRecommendationExplanation(
+  matchScore: number,
+  jobSkills: string[],
+  userSkills: { name: string; proficiency: string }[],
+  behavioralScore: number
+): {
+  primaryReason: string;
+  matchingSkills: string[];
+  missingSkills: string[];
+  confidence: 'high' | 'medium' | 'low';
+} {
+  const userSkillNames = userSkills.map(s => s.name.toLowerCase());
+  
+  const matchingSkills = jobSkills.filter(skill => 
+    userSkillNames.some(userSkillName => 
+      userSkillName.includes(skill.toLowerCase()) ||
+      skill.toLowerCase().includes(userSkillName)
+    )
+  );
+
+  const missingSkills = jobSkills.filter(skill => 
+    !userSkillNames.some(userSkillName => 
+      userSkillName.includes(skill.toLowerCase()) ||
+      skill.toLowerCase().includes(userSkillName)
+    )
+  ).slice(0, 3);
+
+  let primaryReason = '';
+  let confidence: 'high' | 'medium' | 'low' = 'low';
+
+  if (matchScore >= 85) {
+    primaryReason = 'Excellent match based on your skills and experience';
+    confidence = 'high';
+  } else if (matchScore >= 70) {
+    primaryReason = 'Strong alignment with your profile';
+    confidence = 'high';
+  } else if (matchScore >= 55) {
+    primaryReason = 'Good fit with some skill development needed';
+    confidence = 'medium';
+  } else {
+    primaryReason = 'Potential opportunity worth exploring';
+    confidence = 'low';
+  }
+
+  if (behavioralScore > 0.5) {
+    primaryReason += ' (based on your interaction history)';
+  }
+
+  return {
+    primaryReason,
+    matchingSkills,
+    missingSkills,
+    confidence,
+  };
+}
+
+export async function GET() {
+  try {
+    const user = requireRole(await getCurrentUser(), ['job_seeker', 'admin']);
+    if (!user) {
+      return NextResponse.json({ error: 'Job seeker access required' }, { status: 403 });
+    }
+
+    const rows = await sql`
+      SELECT j.*, ep."companyName" as employer_company
+      FROM jobs j
+      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+      WHERE j."isActive" = true
+      ORDER BY j."createdAt" DESC
+      LIMIT 50
+    `;
+
+    let profileEmbedding = await getProfileEmbedding(user.id);
+    if (!profileEmbedding) {
+      try {
+        profileEmbedding = await refreshUserProfileEmbedding(user.id);
+      } catch {
+        profileEmbedding = null;
+      }
+    }
+
+    const userSkills = await getUserSkills(user.id);
+    const scored: JobRecommendation[] = [];
+
+    for (const row of rows) {
+      const skills = await getJobSkills(String(row.id));
+      const job = mapJobRow(row as Record<string, unknown>, skills);
+      
+      // Calculate semantic similarity score
+      let semanticScore = 0;
+      if (profileEmbedding && row.jobEmbedding) {
+        const jobEmb = embeddingFromJson(row.jobEmbedding as string);
+        if (jobEmb) {
+          semanticScore = cosineSimilarity(profileEmbedding, jobEmb);
+        }
+      }
+
+      // Get behavioral score
+      const behavioralScore = await getBehavioralScore(user.id, String(row.id));
+
+      // Calculate hybrid score (70% semantic, 30% behavioral)
+      const hybridScore = (semanticScore * 0.7) + (behavioralScore * 0.3);
+      const matchScore = toMatchScore(hybridScore);
+
+      job.matchScore = matchScore;
+
+      // Generate detailed explanation
+      const explanation = generateRecommendationExplanation(
+        matchScore,
+        skills.map(s => s.name),
+        userSkills,
+        behavioralScore
+      );
+
+      scored.push({
+        job,
+        matchScore,
+        reason: explanation.primaryReason,
+        explanation,
+      });
+    }
+
+    // Sort by match score descending
+    scored.sort((a, b) => b.matchScore - a.matchScore);
+
+    return NextResponse.json({ 
+      recommendations: scored.slice(0, 10),
+      total: scored.length,
+      hasProfileEmbedding: !!profileEmbedding,
+    });
+  } catch (error) {
+    console.error('Recommendations error:', error);
+    return NextResponse.json({ error: 'Failed to fetch recommendations' }, { status: 500 });
+  }
+}

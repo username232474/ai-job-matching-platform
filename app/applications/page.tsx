@@ -1,12 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Container,
-  Box,
   Typography,
+  Box,
   Paper,
   Table,
   TableBody,
@@ -14,169 +12,165 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Chip,
-  CircularProgress,
-  Tabs,
-  Tab,
   Button,
+  Alert,
+  CircularProgress,
 } from '@mui/material';
-import ClientDate from '@/components/ClientDate';
-
-interface Application {
-  id: number;
-  job_id: number;
-  job_title: string;
-  status: string;
-  match_score: number;
-  applied_at: string;
-  employer_name: string;
-  location: string;
-  job_type: string;
-}
-
-const statusColors: Record<string, 'default' | 'primary' | 'success' | 'warning' | 'error' | 'info'> = {
-  applied: 'warning',
-  reviewed: 'info',
-  shortlisted: 'primary',
-  hired: 'success',
-  rejected: 'error',
-};
-
-const statusLabels: Record<string, string> = {
-  applied: 'Applied',
-  reviewed: 'Under Review',
-  shortlisted: 'Shortlisted',
-  hired: 'Hired!',
-  rejected: 'Not Selected',
-};
+import { useAuth } from '@/contexts/AuthContext';
+import { AppShell } from '@/components/layout/AppShell';
+import { ApplicationStatus } from '@/components/applications/ApplicationStatus';
+import { fetchApplications, withdrawApplication } from '@/lib/api/applications';
+import type { ApplicationWithJob } from '@/lib/types/jobs';
 
 export default function ApplicationsPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [applications, setApplications] = useState<Application[]>([]);
+  const [applications, setApplications] = useState<ApplicationWithJob[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState(0);
+  const [error, setError] = useState('');
+
+  const fetchApplicationsData = useCallback(async () => {
+    if (!user) return;
+    if (!user.role.toUpperCase().includes('SEEKER')) {
+      setLoading(false);
+      return;
+    }
+    fetchApplications()
+      .then(setApplications)
+      .catch(() => setError('Failed to load applications'))
+      .finally(() => setLoading(false));
+  }, [user]);
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login');
-    }
-    if (user) {
-      fetchApplications();
-    }
-  }, [user, authLoading]);
+    if (!authLoading && !user) router.push('/login');
+  }, [user, authLoading, router]);
 
-  const fetchApplications = async () => {
-    try {
-      const res = await fetch('/api/applications');
-      const data = await res.json();
-      setApplications(data.applications || []);
-    } catch (error) {
-      console.error('Error fetching applications:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    fetchApplicationsData();
+  }, [fetchApplicationsData]);
 
-  const filteredApplications = applications.filter(app => {
-    if (tab === 0) return true;
-    if (tab === 1) return app.status === 'applied';
-    if (tab === 2) return app.status === 'reviewed' || app.status === 'shortlisted';
-    if (tab === 3) return app.status === 'hired';
-    return true;
-  });
+  if (authLoading || !user) return null;
 
-  if (loading || authLoading) {
+  if (!user.role.toUpperCase().includes('SEEKER')) {
     return (
-      <Container>
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-          <CircularProgress />
-        </Box>
-      </Container>
+      <AppShell>
+        <Alert severity="warning">This page is for job seekers only.</Alert>
+      </AppShell>
     );
   }
 
+  const handleWithdraw = useCallback(async (applicationId: string) => {
+    if (!confirm('Withdraw this application?')) return;
+    try {
+      await withdrawApplication(applicationId);
+      setApplications((prev) => prev.filter((a) => a.id !== applicationId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to withdraw');
+    }
+  }, []);
+
+  const handleViewJob = useCallback((jobId: string) => {
+    router.push(`/jobs/${jobId}`);
+  }, [router]);
+
+  const handleBrowseJobs = useCallback(() => {
+    router.push('/jobs');
+  }, [router]);
+
+  const memoizedApplicationRows = useMemo(() => {
+    return applications.map((app) => (
+      <TableRow key={app.id} hover sx={{ '&:hover': { bgcolor: '#f8fafc' } }}>
+        <TableCell>
+          <Button
+            variant="text"
+            size="small"
+            onClick={() => handleViewJob(app.jobId)}
+            sx={{ textTransform: 'none', p: 0, fontWeight: 600, color: '#667eea' }}
+          >
+            {app.job.title}
+          </Button>
+        </TableCell>
+        <TableCell sx={{ fontWeight: 500 }}>{app.job.companyName}</TableCell>
+        <TableCell>{new Date(app.appliedAt).toLocaleDateString()}</TableCell>
+        <TableCell>
+          <ApplicationStatus status={app.status} />
+        </TableCell>
+        <TableCell>
+          {(app.status === 'applied' || app.status === 'reviewed') && (
+            <Button
+              size="small"
+              color="error"
+              variant="outlined"
+              onClick={() => handleWithdraw(app.id)}
+              sx={{ borderRadius: 2 }}
+            >
+              Withdraw
+            </Button>
+          )}
+        </TableCell>
+      </TableRow>
+    ));
+  }, [applications, handleViewJob, handleWithdraw]);
+
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Typography variant="h4" sx={{ fontWeight: 800, mb: 3 }}>
-        My Applications
-      </Typography>
+    <AppShell maxWidth="lg">
+      <Box sx={{ mb: 6 }}>
+        <Typography variant="h4" sx={{ fontWeight: 800, color: '#1e293b', mb: 1 }}>
+          My Applications
+        </Typography>
+        <Typography variant="body1" color="text.secondary">
+          Track every job you have applied to
+        </Typography>
+      </Box>
 
-      <Paper sx={{ mb: 3 }}>
-        <Tabs value={tab} onChange={(e, v) => setTab(v)}>
-          <Tab label={`All (${applications.length})`} />
-          <Tab label={`Pending (${applications.filter(a => a.status === 'applied').length})`} />
-          <Tab label={`In Progress (${applications.filter(a => a.status === 'reviewed' || a.status === 'shortlisted').length})`} />
-          <Tab label={`Hired (${applications.filter(a => a.status === 'hired').length})`} />
-        </Tabs>
-      </Paper>
+      {error && <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>{error}</Alert>}
 
-      {filteredApplications.length === 0 ? (
-        <Paper sx={{ p: 6, textAlign: 'center' }}>
-          <Typography variant="h6" gutterBottom>No applications yet</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Start applying to jobs to see them here
+      {loading ? (
+        <Box sx={{ textAlign: 'center', py: 12 }}>
+          <CircularProgress size={60} />
+        </Box>
+      ) : applications.length === 0 ? (
+        <Paper sx={{ p: 8, textAlign: 'center', borderRadius: 3, boxShadow: 3 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>No applications yet</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+            You haven&apos;t applied to any jobs yet. Start browsing to find your dream job.
           </Typography>
-          <Button variant="contained" onClick={() => router.push('/jobs')}>
+          <Button
+            variant="contained"
+            onClick={handleBrowseJobs}
+            sx={{
+              py: 1.5,
+              px: 4,
+              borderRadius: 2,
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              '&:hover': {
+                background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)',
+              },
+            }}
+          >
             Browse Jobs
           </Button>
         </Paper>
       ) : (
-        <TableContainer component={Paper}>
-          <Table>
-            <TableHead>
-              <TableRow sx={{ bgcolor: '#f5f5f5' }}>
-                <TableCell>Job Title</TableCell>
-                <TableCell>Company</TableCell>
-                <TableCell>Applied On</TableCell>
-                <TableCell>Match Score</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell align="center">Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {filteredApplications.map((app) => (
-                <TableRow key={app.id} hover>
-                  <TableCell>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                      {app.job_title}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {app.job_type} • {app.location || 'Remote'}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>{app.employer_name}</TableCell>
-                  <TableCell>
-                    <ClientDate iso={app.applied_at} format="date" />
-                  </TableCell>
-                  <TableCell>
-                    <Chip 
-                      label={`${app.match_score || 0}% Match`} 
-                      size="small" 
-                      color={app.match_score >= 70 ? 'success' : app.match_score >= 50 ? 'warning' : 'default'}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Chip 
-                      label={statusLabels[app.status] || app.status} 
-                      size="small" 
-                      color={statusColors[app.status] || 'default'}
-                    />
-                  </TableCell>
-                  <TableCell align="center">
-                    <Button 
-                      size="small" 
-                      onClick={() => router.push(`/jobs/${app.job_id}`)}
-                    >
-                      View Job
-                    </Button>
-                  </TableCell>
+        <Paper sx={{ borderRadius: 3, boxShadow: 3, overflow: 'hidden' }}>
+          <TableContainer>
+            <Table>
+              <TableHead sx={{ bgcolor: '#f8fafc' }}>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700 }}>Job Title</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Company</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Applied Date</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Action</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+              </TableHead>
+              <TableBody>
+                {memoizedApplicationRows}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </Paper>
       )}
-    </Container>
+    </AppShell>
   );
 }

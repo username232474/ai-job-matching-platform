@@ -1,29 +1,104 @@
-import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import jwt from 'jsonwebtoken';
-import { writeFile, mkdir, unlink } from 'fs/promises';
-import path from 'path';
+export const runtime = 'nodejs';
+
 import { neon } from '@neondatabase/serverless';
+import { NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/auth/get-user';
+import { writeFile, mkdir } from 'fs/promises';
+import { join } from 'path';
+import { randomUUID } from 'crypto';
+import pdf from 'pdf-parse';
 
 const sql = neon(process.env.DATABASE_URL!);
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
-interface JwtPayload {
-  id: number;
-  email: string;
-  name: string;
-  role: string;
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads', 'resumes');
+
+// Tech skill taxonomy for keyword extraction
+const TECH_SKILLS = [
+  'javascript', 'typescript', 'react', 'node', 'express', 'next.js',
+  'python', 'django', 'fastapi', 'flask', 'java', 'spring boot',
+  'c++', 'c#', 'dotnet', 'go', 'golang', 'rust', 'ruby', 'rails',
+  'php', 'laravel', 'sql', 'postgres', 'postgresql', 'mongodb', 'mysql',
+  'redis', 'aws', 'gcp', 'azure', 'docker', 'kubernetes', 'ci/cd',
+  'git', 'html', 'css', 'tailwind', 'sass', 'graphql', 'rest api',
+  'machine learning', 'ml', 'deep learning', 'data science', 'analytics'
+];
+
+interface StructuredResume {
+  textLength: number;
+  wordCount: number;
+  extractedSkills: string[];
+  extractedExperience: string[];
+  educationLevel: string;
+  insights: string[];
 }
 
-async function getCurrentUser(): Promise<JwtPayload | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
-  if (!token) return null;
-  try {
-    return jwt.verify(token, JWT_SECRET) as JwtPayload;
-  } catch {
-    return null;
+function parseResumeText(text: string): StructuredResume {
+  const lower = text.toLowerCase();
+  const words = lower.split(/[\s\W]+/);
+  
+  // Extract skills
+  const extractedSkills = TECH_SKILLS.filter(skill => {
+    // Exact word matching or substring for multi-word skills
+    if (skill.includes(' ')) {
+      return lower.includes(skill);
+    }
+    return words.includes(skill);
+  });
+
+  // Extract experience keywords
+  const extractedExperience: string[] = [];
+  if (lower.includes('experience') || lower.includes('work history')) {
+    const lines = text.split('\n');
+    for (const line of lines) {
+      if (/years?\s+of\s+experience|experience|developer|engineer|intern/i.test(line) && line.length < 100) {
+        extractedExperience.push(line.trim());
+      }
+    }
   }
+
+  // Identify education level
+  let educationLevel = 'High School';
+  if (lower.includes('phd') || lower.includes('ph.d') || lower.includes('doctorate')) {
+    educationLevel = 'PhD';
+  } else if (lower.includes('master') || lower.includes('m.s') || lower.includes('msc')) {
+    educationLevel = 'Master\'s Degree';
+  } else if (lower.includes('bachelor') || lower.includes('b.s') || lower.includes('bsc') || lower.includes('degree in')) {
+    educationLevel = 'Bachelor\'s Degree';
+  } else if (lower.includes('diploma') || lower.includes('associate')) {
+    educationLevel = 'Diploma / Associate Degree';
+  }
+
+  // Generate AI Insights & Recommendations
+  const insights: string[] = [];
+  if (extractedSkills.length < 5) {
+    insights.push('Add more specific technical skills. Your resume has limited keywords, which might affect semantic AI matchmaking.');
+  } else {
+    insights.push(`Strong skills coverage with ${extractedSkills.length} core keywords identified.`);
+  }
+
+  if (text.length < 500) {
+    insights.push('Your resume content is very short. Expand on your project descriptions, impact, and engineering contributions.');
+  } else {
+    insights.push('Excellent level of details and descriptive project experiences.');
+  }
+
+  if (!lower.includes('github') && !lower.includes('portfolio')) {
+    insights.push('Add links to GitHub or a personal portfolio site to dramatically improve recruiter trust and technical visibility.');
+  }
+
+  if (!lower.includes('project') && !lower.includes('accomplishment')) {
+    insights.push('Highlight specific case-studies or open-source projects to showcase real-world implementation capabilities.');
+  }
+
+  return {
+    textLength: text.length,
+    wordCount: words.length,
+    extractedSkills,
+    extractedExperience: extractedExperience.slice(0, 5),
+    educationLevel,
+    insights
+  };
 }
 
 export async function POST(request: Request) {
@@ -34,73 +109,62 @@ export async function POST(request: Request) {
     }
 
     const formData = await request.formData();
-    const file = formData.get('resume') as File;
+    const file = formData.get('resume') as File | null;
 
     if (!file) {
-      return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
+      return NextResponse.json({ error: 'No file provided. Use field name "resume".' }, { status: 400 });
     }
 
-    // Create uploads directory if it doesn't exist
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'resumes');
-    await mkdir(uploadDir, { recursive: true });
+    if (file.type !== 'application/pdf') {
+      return NextResponse.json({ error: 'Only PDF files are accepted' }, { status: 400 });
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      return NextResponse.json({ error: 'File size must not exceed 5 MB' }, { status: 400 });
+    }
+
+    // Ensure upload directory exists
+    await mkdir(UPLOAD_DIR, { recursive: true });
 
     // Generate unique filename
-    const timestamp = Date.now();
-    const filename = `${user.id}_${timestamp}_${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
-    const filepath = path.join(uploadDir, filename);
-    
-    // Save file
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    await writeFile(filepath, buffer);
+    const ext = '.pdf';
+    const filename = `${user.id}_${randomUUID()}${ext}`;
+    const filePath = join(UPLOAD_DIR, filename);
 
-    // Public URL
-    const fileUrl = `/uploads/resumes/${filename}`;
+    // Write file to disk
+    const buffer = Buffer.from(await file.arrayBuffer());
+    await writeFile(filePath, buffer);
 
-    // Update database with resume URL
-    await sql`
-      UPDATE job_seeker_profiles
-      SET resume_url = ${fileUrl}, updated_at = NOW()
-      WHERE user_id = ${user.id}
-    `;
+    const resumeUrl = `/uploads/resumes/${filename}`;
 
-    return NextResponse.json({ success: true, url: fileUrl });
-  } catch {
-    return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
-  }
-}
-
-export async function DELETE() {
-  try {
-    const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // PDF text extraction and analysis using pdf-parse
+    console.log('Extracting text from PDF resume...');
+    let structuredResume: StructuredResume | null = null;
+    try {
+      const pdfData = await pdf(buffer);
+      structuredResume = parseResumeText(pdfData.text);
+      console.log('PDF text successfully parsed and structured.');
+    } catch (parseErr) {
+      console.warn('Failed to parse PDF resume text:', parseErr);
     }
 
-    // Get current resume URL
-    const profile = await sql`
-      SELECT resume_url FROM job_seeker_profiles WHERE user_id = ${user.id}
-    `;
+    const resumeJsonStr = structuredResume ? JSON.stringify(structuredResume) : null;
 
-    if (profile[0]?.resume_url) {
-      // Delete file from disk
-      const filepath = path.join(process.cwd(), 'public', profile[0].resume_url);
-      try {
-        await unlink(filepath);
-      } catch {
-        // File might not exist, continue
-      }
-    }
-
-    // Update database
+    // Update resumeUrl and resumeJson in database
     await sql`
       UPDATE job_seeker_profiles
-      SET resume_url = NULL, updated_at = NOW()
-      WHERE user_id = ${user.id}
+      SET "resumeUrl" = ${resumeUrl},
+          "resumeJson" = ${resumeJsonStr},
+          "updatedAt" = NOW()
+      WHERE "userId" = ${user.id}
     `;
 
-    return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json({ error: 'Delete failed' }, { status: 500 });
+    return NextResponse.json({ 
+      resumeUrl,
+      parsedData: structuredResume
+    });
+  } catch (error) {
+    console.error('Resume upload error:', error);
+    return NextResponse.json({ error: 'Failed to upload and parse resume' }, { status: 500 });
   }
 }

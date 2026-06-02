@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Container,
@@ -10,165 +11,133 @@ import {
   Typography,
   Paper,
   Alert,
-  Tab,
-  Tabs,
   CircularProgress,
+  Link,
+  MenuItem,
+  Select,
+  InputLabel,
+  FormControl,
 } from '@mui/material';
+import WorkIcon from '@mui/icons-material/Work';
 
-export default function LoginPage() {
+export const dynamic = 'force-dynamic';
+
+function LoginForm() {
   const { login, register } = useAuth();
-  const [tab, setTab] = useState(0);
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState(() => (searchParams.get('tab') === '1' ? 1 : 0));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [role, setRole] = useState('job_seeker');
+  const [role, setRole] = useState('candidate');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError('');
-    
     try {
       await login(email, password);
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Login failed';
-      setError(errorMessage);
+      setError(err instanceof Error ? err.message : 'Login failed');
       setLoading(false);
     }
-  };
+  }, [email, password, login]);
 
-  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleRegister = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError('');
-    
     try {
       await register(name, email, password, role);
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Registration failed';
-      setError(errorMessage);
+      setError(err instanceof Error ? err.message : 'Registration failed');
       setLoading(false);
     }
-  };
+  }, [name, email, password, role, register]);
+
+  const handleTabChange = useCallback((newTab: number) => {
+    setTab(newTab);
+    setError('');
+  }, []);
 
   return (
-    <Container maxWidth="sm">
-      <Box sx={{ mt: 8, mb: 4 }}>
-        <Paper sx={{ p: 4 }}>
-          <Typography variant="h4" align="center" gutterBottom>
-            AI Job Matching Platform
-          </Typography>
-          
-          <Tabs value={tab} onChange={(_event: React.SyntheticEvent, newValue: number) => setTab(newValue)} sx={{ mb: 3 }}>
-            <Tab label="Login" />
-            <Tab label="Register" />
-          </Tabs>
-
-          {error && (
-            <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>
-              {error}
-            </Alert>
-          )}
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        bgcolor: '#f8fafc',
+        py: 4,
+      }}
+    >
+      <Container maxWidth="sm">
+        <Paper elevation={3} sx={{ p: 4, borderRadius: 2 }}>
+          <Box sx={{ textAlign: 'center', mb: 4 }}>
+            <WorkIcon sx={{ fontSize: 48, color: '#667eea', mb: 2 }} />
+            <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
+              AI Job Matching Platform
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              {tab === 0 ? 'Sign in to your account' : 'Create your account'}
+            </Typography>
+          </Box>
 
           {tab === 0 ? (
-            <form onSubmit={handleLogin}>
-              <TextField
-                fullWidth
-                label="Email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                margin="normal"
-                required
-                disabled={loading}
-              />
-              <TextField
-                fullWidth
-                label="Password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                margin="normal"
-                required
-                disabled={loading}
-              />
-              <Button
-                fullWidth
-                type="submit"
-                variant="contained"
-                disabled={loading}
-                sx={{ mt: 3 }}
-              >
-                {loading ? <CircularProgress size={24} /> : 'Login'}
-              </Button>
-            </form>
-          ) : (
-            <form onSubmit={handleRegister}>
-              <TextField
-                fullWidth
-                label="Full Name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                margin="normal"
-                required
-                disabled={loading}
-              />
-              <TextField
-                fullWidth
-                label="Email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                margin="normal"
-                required
-                disabled={loading}
-              />
-              <TextField
-                fullWidth
-                label="Password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                margin="normal"
-                required
-                disabled={loading}
-                helperText="Minimum 6 characters"
-              />
-              <Box sx={{ mt: 2 }}>
-                <Typography variant="body2" gutterBottom>
-                  I want to:
+            <>
+              {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
+              <form onSubmit={handleLogin}>
+                <TextField fullWidth label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} margin="normal" required disabled={loading} autoFocus />
+                <TextField fullWidth label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} margin="normal" required disabled={loading} />
+                <Button fullWidth type="submit" variant="contained" disabled={loading} sx={{ mt: 3, mb: 2 }}>
+                  {loading ? <CircularProgress size={24} /> : 'Sign In'}
+                </Button>
+              </form>
+              <Box sx={{ mt: 2, textAlign: 'center' }}>
+                <Typography variant="body2" color="text.secondary">
+                  Don&apos;t have an account?{' '}
+                  <Link component="button" underline="hover" onClick={() => handleTabChange(1)}>Sign Up</Link>
                 </Typography>
-                <Button
-                  variant={role === 'job_seeker' ? 'contained' : 'outlined'}
-                  onClick={() => setRole('job_seeker')}
-                  sx={{ mr: 1 }}
-                  disabled={loading}
-                >
-                  Find a Job
-                </Button>
-                <Button
-                  variant={role === 'employer' ? 'contained' : 'outlined'}
-                  onClick={() => setRole('employer')}
-                  disabled={loading}
-                >
-                  Hire Talent
-                </Button>
               </Box>
-              <Button
-                fullWidth
-                type="submit"
-                variant="contained"
-                disabled={loading}
-                sx={{ mt: 3 }}
-              >
-                {loading ? <CircularProgress size={24} /> : 'Register'}
-              </Button>
-            </form>
+            </>
+          ) : (
+            <>
+              {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
+              <form onSubmit={handleRegister}>
+                <TextField fullWidth label="Full Name" value={name} onChange={(e) => setName(e.target.value)} margin="normal" required disabled={loading} autoFocus />
+                <TextField fullWidth label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} margin="normal" required disabled={loading} />
+                <FormControl fullWidth margin="normal" required disabled={loading}>
+                  <InputLabel>I am a</InputLabel>
+                  <Select value={role} label="I am a" onChange={(e) => setRole(e.target.value)}>
+                    <MenuItem value="candidate">Job Seeker</MenuItem>
+                    <MenuItem value="employer">Employer</MenuItem>
+                  </Select>
+                </FormControl>
+                <TextField fullWidth label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} margin="normal" required disabled={loading} />
+                <Button fullWidth type="submit" variant="contained" disabled={loading} sx={{ mt: 3, mb: 2 }}>
+                  {loading ? <CircularProgress size={24} /> : 'Sign Up'}
+                </Button>
+              </form>
+              <Box sx={{ mt: 2, textAlign: 'center' }}>
+                <Typography variant="body2" color="text.secondary">
+                  Already have an account?{' '}
+                  <Link component="button" underline="hover" onClick={() => handleTabChange(0)}>Sign In</Link>
+                </Typography>
+              </Box>
+            </>
           )}
         </Paper>
-      </Box>
-    </Container>
+      </Container>
+    </Box>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CircularProgress /></Box>}>
+      <LoginForm />
+    </Suspense>
   );
 }

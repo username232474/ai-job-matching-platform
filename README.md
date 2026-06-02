@@ -1,48 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI-Powered Job Matching Platform
 
-## Getting Started
+Enterprise-grade recruitment infrastructure built as an internship capstone: semantic matching, explainable recommendations, hybrid search, and operational monitoring.
 
-First, run the development server:
+## Highlights (graduation demo)
 
-```bash
+| Capability | What to show |
+|------------|----------------|
+| **Hybrid AI search** | Log in as job seeker → Jobs → toggle **AI semantic search** → search e.g. "full stack developer" |
+| **Match insights** | Open any job → **AI match insights** (score, matched/missing skills, tips) |
+| **Recommendations** | Dashboard → personalized list with match % and reasons |
+| **Applications** | Apply from job detail → track in Applications |
+| **Employer pipeline** | Employer account → post jobs → review applicants |
+| **Ops dashboard** | Admin account → `/admin` worker & queue health |
+
+## Tech stack
+
+- **Frontend:** Next.js 16, React 19, TypeScript, Material UI, Tailwind, Framer Motion, Redux Toolkit
+- **Backend:** Next.js API routes, Drizzle ORM, PostgreSQL 15 + **pgvector**
+- **AI:** Transformers.js (`all-MiniLM-L6-v2`), hybrid ranking (65% semantic / 25% keyword / 10% behavioral)
+- **Async:** Redis, BullMQ (embedding & AI workers)
+- **Auth:** JWT, HTTP-only cookies, RBAC
+
+## Quick start
+
+```powershell
+copy .env.local.example .env.local
+# Add DATABASE_URL from https://console.neon.tech
+
+npm install
+npm run env:check    # adds JWT_SECRET if missing
+npm run db:push
+npm run setup:demo   # pgvector + demo users + jobs + AI embeddings
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Demo logins** (password `Demo123!`): `candidate@demo.com` · `employer@demo.com` · `admin@demo.com`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Full guide: [docs/SETUP_AND_DEPLOY.md](docs/SETUP_AND_DEPLOY.md)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:3000](http://localhost:3000).
 
-## Learn More
+### Demo accounts (after seed)
 
-To learn more about Next.js, take a look at the following resources:
+Configure in your seed or register via UI:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Job seeker:** complete profile + skills + resume for best AI results
+- **Employer:** post jobs with skill tags
+- **Admin:** role `admin` for `/admin` and `/search-analytics`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project structure
 
-## Employer Analytics and Hiring Intelligence
+```
+app/              # Pages & API routes
+components/       # UI (jobs, matching, applications, layout)
+lib/
+  ai/             # Recommendations, skill gap, career intelligence
+  search/         # Semantic search, ranking, behavioral signals
+  matching/       # Embeddings, pgvector, similarity
+  queues/         # BullMQ workers
+  monitoring/     # Worker & queue health
+docs/             # API docs, demo script, validation report
+```
 
-This application includes employer-facing analytics and hiring workflow pages for tracking open jobs, reviewing applicant pipelines, and comparing candidates.
+## Scripts
 
-Available employer pages:
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm test` | Vitest unit & integration tests |
+| `npm run db:seed` | Seed sample jobs |
 
-- `/employer/dashboard` — employer performance metrics, job summaries, and quick actions
-- `/employer/pipeline` — candidate pipeline view with application stage counts and recent applicants
-- `/employer/insights` — hiring recommendations with ranked match signals
-- `/employer/compare` — side-by-side candidate comparison across top applicants
-- `/employer/talent-pool` — talent pool browsing for high-potential job seekers
+## Documentation
 
-## Deploy on Vercel
+- [Internship demonstration script](docs/INTERNSHIP_DEMONSTRATION.md)
+- [API documentation](docs/API_DOCUMENTATION.md)
+- [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Team ownership
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **AYinadis** — Candidate intelligence, semantic search, embeddings, queues, search analytics
+- **Abebech** — Employer intelligence, hiring analytics, recommendations UI, explainability dashboards
+
+## License
+
+Academic / internship project — internal use.

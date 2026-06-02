@@ -1,0 +1,86 @@
+{
+  "buildCommand": "npm run build",
+  "devCommand": "npm run dev",
+  "installCommand": "npm install",
+  "framework": "nextjs",
+  "regions": ["iad1"],
+  "env": {
+    "DATABASE_URL": {
+      "description": "Neon PostgreSQL database URL",
+      "value": "@database_url"
+    },
+    "JWT_SECRET": {
+      "description": "JWT secret key for authentication",
+      "generator": "secret"
+    },
+    "REDIS_URL": {
+      "description": "Redis connection URL for queues and caching",
+      "value": "@redis_url"
+    },
+    "UPSTASH_REDIS_REST_URL": {
+      "description": "Upstash Redis REST API URL for rate limiting",
+      "value": "@upstash_redis_rest_url"
+    },
+    "UPSTASH_REDIS_REST_TOKEN": {
+      "description": "Upstash Redis REST API token",
+      "value": "@upstash_redis_rest_token"
+    },
+    "AWS_ACCESS_KEY_ID": {
+      "description": "AWS access key for S3 storage",
+      "value": "@aws_access_key_id"
+    },
+    "AWS_SECRET_ACCESS_KEY": {
+      "description": "AWS secret access key for S3 storage",
+      "value": "@aws_secret_access_key"
+    },
+    "AWS_REGION": {
+      "description": "AWS region for S3",
+      "value": "us-east-1"
+    },
+    "AWS_S3_BUCKET": {
+      "description": "AWS S3 bucket name for file storage",
+      "value": "@aws_s3_bucket"
+    },
+    "RESEND_API_KEY": {
+      "description": "Resend API key for email sending",
+      "value": "@resend_api_key"
+    },
+    "NODE_ENV": {
+      "description": "Node environment",
+      "value": "production"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-XSS-Protection",
+          "value": "1; mode=block"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(), microphone=(), camera=()"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/:path*"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import {
@@ -19,22 +19,16 @@ import {
   Alert,
   Tabs,
   Tab,
-  CircularProgress,
-  LinearProgress,
-  Card,
-  CardContent,
   Grid,
+  Switch,
+  FormControlLabel,
+  Divider,
+  MenuItem,
+  LinearProgress,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
-import SaveIcon from '@mui/icons-material/Save';
-import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
-import VerifiedIcon from '@mui/icons-material/Verified';
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import SchoolIcon from '@mui/icons-material/School';
-import WorkIcon from '@mui/icons-material/Work';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 
 interface Skill {
   id: number;
@@ -54,44 +48,46 @@ interface WorkExperience {
   description: string;
 }
 
-interface Education {
-  id: number;
-  institution: string;
-  degree: string;
-  field: string;
-  start_date: string;
-  end_date: string | null;
-  current: boolean;
+interface ProfileData {
+  bio?: string;
+  location?: string;
+  phone?: string;
+  website?: string;
+  githubUrl?: string;
+  github_url?: string;
+  linkedinUrl?: string;
+  linkedin_url?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  jobType?: string;
+  workMode?: string;
+  experienceLevel?: string;
+  isAnonymous?: boolean;
+  resumeUrl?: string;
+  resume_url?: string;
+  profileComplete?: number;
+
+  // Employer profile fields (when user is employer)
+  companyName?: string;
+  companySize?: string;
+  industry?: string;
+  logo?: string;
+  description?: string;
 }
 
 export default function ProfilePage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
   const [tab, setTab] = useState(0);
-  const [profile, setProfile] = useState<any>({});
+  const [profile, setProfile] = useState<ProfileData>({});
   const [skills, setSkills] = useState<Skill[]>([]);
   const [experiences, setExperiences] = useState<WorkExperience[]>([]);
-  const [education, setEducation] = useState<Education[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [completionPercentage, setCompletionPercentage] = useState(0);
-  const [hasNoExperience, setHasNoExperience] = useState(false);
-  
-  const [formData, setFormData] = useState({
-    bio: '',
-    location: '',
-    githubUrl: '',
-    linkedinUrl: '',
-    portfolioUrl: '',
-  });
   
   const [skillDialogOpen, setSkillDialogOpen] = useState(false);
   const [expDialogOpen, setExpDialogOpen] = useState(false);
-  const [eduDialogOpen, setEduDialogOpen] = useState(false);
   const [newSkill, setNewSkill] = useState({ name: '', proficiency: 'beginner', years: 0 });
   const [newExp, setNewExp] = useState({
     company: '',
@@ -102,37 +98,14 @@ export default function ProfilePage() {
     current: false,
     description: ''
   });
-  const [newEdu, setNewEdu] = useState({
-    institution: '',
-    degree: '',
-    field: '',
-    startDate: '',
-    endDate: '',
-    current: false
-  });
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const fetchProfile = useCallback(async () => {
     try {
       const response = await fetch('/api/profile');
       const data = await response.json();
-      setProfile(data.profile || {});
+      setProfile(data.profile);
       setSkills(data.skills || []);
       setExperiences(data.workExperience || []);
-      setEducation(data.education || []);
-      
-      setHasNoExperience(data.profile?.has_no_experience || false);
-      
-      setFormData({
-        bio: data.profile?.bio || '',
-        location: data.profile?.location || '',
-        githubUrl: data.profile?.github_url || '',
-        linkedinUrl: data.profile?.linkedin_url || '',
-        portfolioUrl: data.profile?.portfolio_url || '',
-      });
     } catch {
       setError('Failed to load profile');
     } finally {
@@ -144,132 +117,29 @@ export default function ProfilePage() {
     if (!authLoading && !user) {
       router.push('/login');
     }
-    if (user && mounted) {
+    if (user) {
       fetchProfile();
     }
-  }, [user, authLoading, router, fetchProfile, mounted]);
+  }, [user, authLoading, router, fetchProfile]);
 
-  useEffect(() => {
-    if (!mounted) return;
-    
-    let score = 0;
-    if (formData.bio && formData.bio.length > 50) score += 10;
-    else if (formData.bio) score += 5;
-    if (formData.location) score += 5;
-    if (formData.githubUrl || formData.linkedinUrl) score += 5;
-    if (formData.portfolioUrl) score += 5;
-    if (profile?.resume_url) score += 10;
-    if (skills.length >= 5) score += 35;
-    else if (skills.length >= 3) score += 25;
-    else if (skills.length >= 1) score += 15;
-    if (experiences.length > 0) {
-      if (experiences.length >= 2) score += 30;
-      else score += 20;
-    } else if (education.length > 0) {
-      if (education.length >= 2) score += 25;
-      else score += 15;
-    } else if (hasNoExperience) {
-      score += 10;
-    }
-    setCompletionPercentage(Math.min(score, 100));
-  }, [formData, profile, skills, experiences, education, hasNoExperience, mounted]);
-
-  const saveBasicInfo = async () => {
-    setSaving(true);
-    setError('');
-    setSuccess('');
-    
+  const updateProfile = useCallback(async (field: string, value: any) => {
     try {
       const response = await fetch('/api/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...profile, [field]: value }),
       });
-      
       if (response.ok) {
-        setSuccess('Profile saved successfully!');
+        setSuccess('Profile updated');
         setTimeout(() => setSuccess(''), 3000);
         fetchProfile();
-      } else {
-        setError('Failed to save profile');
       }
     } catch {
-      setError('Error saving profile');
-    } finally {
-      setSaving(false);
+      setError('Update failed');
     }
-  };
+  }, [profile, fetchProfile]);
 
-  const addEducation = async () => {
-    if (!newEdu.institution || !newEdu.degree) {
-      setError('Institution and degree are required');
-      return;
-    }
-    
-    setSaving(true);
-    try {
-      const response = await fetch('/api/education', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          institution: newEdu.institution,
-          degree: newEdu.degree,
-          field: newEdu.field,
-          startDate: newEdu.startDate,
-          endDate: newEdu.endDate,
-          current: newEdu.current
-        }),
-      });
-      
-      if (response.ok) {
-        setEduDialogOpen(false);
-        setNewEdu({
-          institution: '', degree: '', field: '',
-          startDate: '', endDate: '', current: false
-        });
-        fetchProfile();
-        setSuccess('Education added!');
-        setTimeout(() => setSuccess(''), 3000);
-      } else {
-        const data = await response.json();
-        setError(data.error || 'Failed to add education');
-      }
-    } catch {
-      setError('Error adding education');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const deleteEducation = async (id: number) => {
-    setSaving(true);
-    try {
-      const response = await fetch(`/api/education?id=${id}`, {
-        method: 'DELETE',
-      });
-      
-      if (response.ok) {
-        fetchProfile();
-        setSuccess('Education deleted');
-        setTimeout(() => setSuccess(''), 3000);
-      } else {
-        setError('Failed to delete education');
-      }
-    } catch {
-      setError('Error deleting education');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // Other functions (addSkill, removeSkill, addExperience, deleteExperience, etc.)
-  const addSkill = async () => {
-    if (!newSkill.name.trim()) {
-      setError('Please enter a skill name');
-      return;
-    }
-    
-    setSaving(true);
+  const addSkill = useCallback(async () => {
     try {
       const response = await fetch('/api/skills', {
         method: 'POST',
@@ -280,58 +150,40 @@ export default function ProfilePage() {
           yearsOfExperience: newSkill.years
         }),
       });
-      
       if (response.ok) {
         setSkillDialogOpen(false);
         setNewSkill({ name: '', proficiency: 'beginner', years: 0 });
         fetchProfile();
-        setSuccess('Skill added!');
+        setSuccess('Skill added');
         setTimeout(() => setSuccess(''), 3000);
-      } else {
-        setError('Failed to add skill');
       }
     } catch {
-      setError('Error adding skill');
-    } finally {
-      setSaving(false);
+      setError('Failed to add skill');
     }
-  };
+  }, [newSkill, fetchProfile]);
 
-  const removeSkill = async (skillId: number) => {
-    setSaving(true);
+  const removeSkill = useCallback(async (skillId: number) => {
     try {
       const response = await fetch(`/api/skills?skillId=${skillId}`, {
         method: 'DELETE',
       });
-      
       if (response.ok) {
         fetchProfile();
         setSuccess('Skill removed');
         setTimeout(() => setSuccess(''), 3000);
-      } else {
-        setError('Failed to remove skill');
       }
     } catch {
-      setError('Error removing skill');
-    } finally {
-      setSaving(false);
+      setError('Failed to remove skill');
     }
-  };
+  }, [fetchProfile]);
 
-  const addExperience = async () => {
-    if (!newExp.company || !newExp.position) {
-      setError('Company and position are required');
-      return;
-    }
-    
-    setSaving(true);
+  const addExperience = useCallback(async () => {
     try {
       const response = await fetch('/api/experience', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newExp),
       });
-      
       if (response.ok) {
         setExpDialogOpen(false);
         setNewExp({
@@ -339,455 +191,441 @@ export default function ProfilePage() {
           startDate: '', endDate: '', current: false, description: ''
         });
         fetchProfile();
-        setSuccess('Experience added!');
-        setTimeout(() => setSuccess(''), 3000);
-      } else {
-        setError('Failed to add experience');
-      }
-    } catch {
-      setError('Error adding experience');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const deleteExperience = async (id: number) => {
-    setSaving(true);
-    try {
-      const response = await fetch(`/api/experience?id=${id}`, {
-        method: 'DELETE',
-      });
-      
-      if (response.ok) {
-        fetchProfile();
-        setSuccess('Experience deleted');
-        setTimeout(() => setSuccess(''), 3000);
-      } else {
-        setError('Failed to delete experience');
-      }
-    } catch {
-      setError('Error deleting experience');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleResumeUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    if (file.type !== 'application/pdf') {
-      setError('Please upload a PDF file');
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setError('File size must be less than 5MB');
-      return;
-    }
-
-    setUploading(true);
-    setError('');
-    
-    const uploadFormData = new FormData();
-    uploadFormData.append('resume', file);
-
-    try {
-      const response = await fetch('/api/profile/resume', {
-        method: 'POST',
-        body: uploadFormData,
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setSuccess('Resume uploaded successfully!');
-        setProfile({ ...profile, resume_url: data.url });
-        setTimeout(() => setSuccess(''), 3000);
-      } else {
-        setError(data.error || 'Upload failed');
-      }
-    } catch {
-      setError('Network error. Please try again.');
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const deleteResume = async () => {
-    setSaving(true);
-    try {
-      const response = await fetch('/api/profile/resume', {
-        method: 'DELETE',
-      });
-      
-      if (response.ok) {
-        setSuccess('Resume deleted');
-        setProfile({ ...profile, resume_url: null });
+        setSuccess('Experience added');
         setTimeout(() => setSuccess(''), 3000);
       }
     } catch {
-      setError('Error deleting resume');
-    } finally {
-      setSaving(false);
+      setError('Failed to add experience');
     }
-  };
+  }, [newExp, fetchProfile]);
 
-  const markNoExperience = async () => {
-    setSaving(true);
-    try {
-      const response = await fetch('/api/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, hasNoExperience: true }),
-      });
-      
-      if (response.ok) {
-        setHasNoExperience(true);
-        setSuccess("We'll find entry-level opportunities for you.");
-        setTimeout(() => setSuccess(''), 4000);
-        fetchProfile();
-      }
-    } catch {
-      setError('Failed to update');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const handleViewResumeDashboard = useCallback(() => {
+    router.push('/profile/resume-report');
+  }, [router]);
 
-  if (!mounted || loading || authLoading) {
-    return (
-      <Container>
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-          <CircularProgress />
-        </Box>
-      </Container>
-    );
+  const handleOpenSkillDialog = useCallback(() => {
+    setSkillDialogOpen(true);
+  }, []);
+
+  const handleCloseSkillDialog = useCallback(() => {
+    setSkillDialogOpen(false);
+  }, []);
+
+  const handleOpenExpDialog = useCallback(() => {
+    setExpDialogOpen(true);
+  }, []);
+
+  const handleCloseExpDialog = useCallback(() => {
+    setExpDialogOpen(false);
+  }, []);
+
+  const memoizedSkillChips = useMemo(() => {
+    return skills.map((skill) => (
+      <Chip
+        key={skill.id}
+        label={`${skill.name} (${skill.proficiency})`}
+        onDelete={() => removeSkill(skill.id)}
+        deleteIcon={<DeleteIcon />}
+        color="primary"
+        variant="outlined"
+        sx={{ borderRadius: 2, fontSize: '0.9rem', py: 1 }}
+      />
+    ));
+  }, [skills, removeSkill]);
+
+  const memoizedExperienceCards = useMemo(() => {
+    return experiences.map((exp) => (
+      <Paper key={exp.id} sx={{ p: 4, mb: 3, borderRadius: 2, bgcolor: '#f8fafc', boxShadow: 1 }}>
+        <Typography variant="h6" sx={{ fontWeight: 700, color: '#1e293b', mb: 1 }}>{exp.position}</Typography>
+        <Typography sx={{ color: '#667eea', fontWeight: 600, mb: 1 }}>{exp.company}</Typography>
+        <Typography variant="body2" sx={{ color: '#64748b', mb: 2 }}>
+          {exp.start_date?.split('T')[0]} - {exp.current ? 'Present' : exp.end_date?.split('T')[0]}
+        </Typography>
+        <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.6 }}>{exp.description}</Typography>
+      </Paper>
+    ));
+  }, [experiences]);
+
+  if (loading || authLoading) {
+    return <Typography sx={{ mt: 4, textAlign: 'center' }}>Loading...</Typography>;
   }
 
-  const isBeginner = experiences.length === 0 && !hasNoExperience;
-
   return (
-    <Container maxWidth="lg">
-      <Box sx={{ py: 4 }}>
-        <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>
+    <Container maxWidth="lg" sx={{ py: 6 }}>
+      <Box sx={{ mb: 6 }}>
+        <Typography variant="h4" sx={{ fontWeight: 800, color: '#1e293b', mb: 1 }}>
           My Profile
         </Typography>
+        <Typography variant="body1" color="text.secondary">
+          Manage your profile information and preferences
+        </Typography>
+      </Box>
 
-        <Card sx={{ mb: 4, bgcolor: '#f5f5f5' }}>
-          <CardContent>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-              <Typography variant="h6">
-                {isBeginner ? "🎓 Getting Started" : "Profile Completion"}
-              </Typography>
-              <Typography variant="h5" sx={{ color: '#1976d2', fontWeight: 'bold' }}>
-                {completionPercentage}%
-              </Typography>
-            </Box>
-            <LinearProgress 
-              variant="determinate" 
-              value={completionPercentage} 
-              sx={{ height: 8, borderRadius: 4, mb: 1 }}
-              color={completionPercentage >= 70 ? "success" : "primary"}
-            />
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {isBeginner ? (
-                "🌟 New to the workforce? Don't worry! Focus on adding skills and education."
-              ) : completionPercentage === 100 ? (
-                "🎉 Perfect! Your profile is complete and ready for matching."
-              ) : (
-                `Complete your profile to get better job matches (${completionPercentage}% complete)`
-              )}
-            </Typography>
-          </CardContent>
-        </Card>
+      {error && <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }} onClose={() => setError('')}>{error}</Alert>}
+      {success && <Alert severity="success" sx={{ mb: 3, borderRadius: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
 
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 3 }}>
-          {completionPercentage === 100 && <Chip icon={<VerifiedIcon />} label="Complete Profile" color="success" />}
-          {skills.length >= 5 && <Chip icon={<EmojiEventsIcon />} label="Skill Master" color="primary" />}
-          {profile?.resume_url && <Chip icon={<TrendingUpIcon />} label="Ready to Apply" color="info" />}
-        </Box>
+      <Paper sx={{ width: '100%', mb: 4, borderRadius: 3, boxShadow: 3 }}>
+        <Tabs
+          value={tab}
+          onChange={(_, v) => setTab(v)}
+          sx={{
+            '& .MuiTab-root': {
+              fontWeight: 600,
+              textTransform: 'none',
+            },
+          }}
+        >
+          <Tab label="Basic Info" />
+          <Tab label="Skills" />
+          <Tab label="Work Experience" />
+        </Tabs>
+      </Paper>
 
-        {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
-        {success && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
-
-        <Paper sx={{ mb: 2 }}>
-          <Tabs value={tab} onChange={(_event, newValue) => setTab(newValue)}>
-            <Tab label="Basic Info" />
-            <Tab label={`Skills (${skills.length})`} />
-            <Tab label={`Experience (${experiences.length})`} />
-            <Tab label={`Education (${education.length})`} />
-          </Tabs>
-        </Paper>
-
-        {/* Basic Info Tab */}
+      <Box>
         {tab === 0 && (
-          <Paper sx={{ p: 3 }}>
-            <Grid container spacing={3}>
-              <Grid size={{ xs: 12 }}>
-                <TextField fullWidth label="Full Name" value={user?.name || ''} disabled />
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField fullWidth label="Email" value={user?.email || ''} disabled />
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="Bio"
-                  multiline
-                  rows={4}
-                  value={formData.bio}
-                  onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                  placeholder="Tell employers about yourself..."
-                />
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="Location"
-                  value={formData.location}
-                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  placeholder="City, Country"
-                />
-              </Grid>
-              
-              {/* Resume Upload Section */}
-              <Grid size={{ xs: 12 }}>
-                <Card sx={{ bgcolor: '#fafafa' }}>
-                  <CardContent>
-                    <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 'bold' }}>
-                      Resume / CV
+          <Paper sx={{ p: 5, borderRadius: 3, boxShadow: 3 }}>
+            {user?.role === 'job_seeker' ? (
+              <Grid container spacing={3}>
+                {profile.profileComplete != null && (
+                  <Grid size={{ xs: 12 }}>
+                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                      Profile Completeness: {profile.profileComplete}%
                     </Typography>
-                    
-                    {profile?.resume_url ? (
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: '#f5f5f5', borderRadius: 1 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                          <PictureAsPdfIcon sx={{ color: '#d32f2f', mr: 1 }} />
-                          <Box>
-                            <Typography variant="body2">Current Resume</Typography>
-                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                              Click to view or download
-                            </Typography>
-                          </Box>
-                        </Box>
-                        <Box>
-                          <Button size="small" href={profile.resume_url} target="_blank" sx={{ mr: 1 }}>
-                            View
-                          </Button>
-                          <IconButton size="small" color="error" onClick={deleteResume} disabled={saving}>
-                            <DeleteIcon />
-                          </IconButton>
-                        </Box>
-                      </Box>
-                    ) : (
-                      <Box
-                        sx={{
-                          border: '2px dashed #ccc',
-                          borderRadius: 2,
-                          p: 3,
-                          textAlign: 'center',
-                          cursor: 'pointer',
-                          '&:hover': { borderColor: '#1976d2', bgcolor: '#f5f5f5' }
-                        }}
-                      >
-                        <input
-                          type="file"
-                          accept=".pdf"
-                          onChange={handleResumeUpload}
-                          style={{ display: 'none' }}
-                          id="resume-upload"
-                          disabled={uploading}
-                        />
-                        <label htmlFor="resume-upload">
-                          <Button component="span" startIcon={<CloudUploadIcon />} disabled={uploading}>
-                            {uploading ? 'Uploading...' : 'Upload Resume (PDF)'}
-                          </Button>
-                        </label>
-                        {uploading && <LinearProgress sx={{ mt: 2 }} />}
-                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
-                          Max file size: 5MB. PDF only.
-                        </Typography>
-                      </Box>
-                    )}
-                  </CardContent>
-                </Card>
-              </Grid>
+                    <LinearProgress
+                      variant="determinate"
+                      value={profile.profileComplete}
+                      sx={{ height: 8, borderRadius: 4 }}
+                    />
+                  </Grid>
+                )}
+                
+                <Grid size={{ xs: 12 }}>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={profile.isAnonymous === true}
+                        onChange={(e) => updateProfile('isAnonymous', e.target.checked)}
+                      />
+                    }
+                    label="Anonymous Profile Mode (Hides your identity from employers until you apply)"
+                  />
+                </Grid>
 
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="GitHub URL"
-                  value={formData.githubUrl}
-                  onChange={(e) => setFormData({ ...formData, githubUrl: e.target.value })}
-                  placeholder="https://github.com/username"
-                />
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Full Name"
+                    value={user?.name || ''}
+                    disabled
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Email"
+                    value={user?.email || ''}
+                    disabled
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Bio"
+                    multiline
+                    rows={3}
+                    value={profile.bio || ''}
+                    onChange={(e) => updateProfile('bio', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Location"
+                    value={profile.location || ''}
+                    onChange={(e) => updateProfile('location', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Phone"
+                    value={profile.phone || ''}
+                    onChange={(e) => updateProfile('phone', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Personal Website / Portfolio"
+                    value={profile.website || ''}
+                    onChange={(e) => updateProfile('website', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Resume PDF URL"
+                    value={profile.resumeUrl || ''}
+                    onChange={(e) => updateProfile('resumeUrl', e.target.value)}
+                    placeholder="e.g. /uploads/resumes/... or external link"
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex', alignItems: 'center' }}>
+                  <Button
+                    variant="outlined"
+                    color="secondary"
+                    startIcon={<AutoAwesomeIcon />}
+                    onClick={handleViewResumeDashboard}
+                    fullWidth
+                    sx={{
+                      height: 56,
+                      borderWidth: 2,
+                      '&:hover': { borderWidth: 2 },
+                      borderRadius: 2,
+                      borderColor: '#667eea',
+                      color: '#667eea',
+                    }}
+                  >
+                    View AI Resume Dashboard
+                  </Button>
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="GitHub URL"
+                    value={profile.githubUrl || profile.github_url || ''}
+                    onChange={(e) => updateProfile('githubUrl', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="LinkedIn URL"
+                    value={profile.linkedinUrl || profile.linkedin_url || ''}
+                    onChange={(e) => updateProfile('linkedinUrl', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                  <Divider sx={{ my: 3 }}><Chip label="Job Preferences" size="small" sx={{ borderRadius: 2 }} /></Divider>
+                </Grid>
+
+                <Grid size={{ xs: 6, sm: 3 }}>
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="Min Salary (ETB)"
+                    value={profile.salaryMin ?? ''}
+                    onChange={(e) => updateProfile('salaryMin', e.target.value ? parseFloat(e.target.value) : null)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 6, sm: 3 }}>
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="Max Salary (ETB)"
+                    value={profile.salaryMax ?? ''}
+                    onChange={(e) => updateProfile('salaryMax', e.target.value ? parseFloat(e.target.value) : null)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 3 }}>
+                  <TextField
+                    fullWidth
+                    select
+                    label="Job Type"
+                    value={profile.jobType || ''}
+                    onChange={(e) => updateProfile('jobType', e.target.value)}
+                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                  >
+                    <MenuItem value="">None</MenuItem>
+                    <MenuItem value="full-time">Full-time</MenuItem>
+                    <MenuItem value="part-time">Part-time</MenuItem>
+                    <MenuItem value="contract">Contract</MenuItem>
+                    <MenuItem value="remote">Remote</MenuItem>
+                  </TextField>
+                </Grid>
+                <Grid size={{ xs: 12, sm: 3 }}>
+                  <TextField
+                    fullWidth
+                    select
+                    label="Work Mode"
+                    value={profile.workMode || ''}
+                    onChange={(e) => updateProfile('workMode', e.target.value)}
+                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                  >
+                    <MenuItem value="">None</MenuItem>
+                    <MenuItem value="onsite">On-site</MenuItem>
+                    <MenuItem value="hybrid">Hybrid</MenuItem>
+                    <MenuItem value="remote">Remote</MenuItem>
+                  </TextField>
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    select
+                    label="Experience Level"
+                    value={profile.experienceLevel || ''}
+                    onChange={(e) => updateProfile('experienceLevel', e.target.value)}
+                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                  >
+                    <MenuItem value="">None</MenuItem>
+                    <MenuItem value="entry">Entry Level</MenuItem>
+                    <MenuItem value="mid">Mid Level</MenuItem>
+                    <MenuItem value="senior">Senior Level</MenuItem>
+                    <MenuItem value="lead">Lead / Executive</MenuItem>
+                  </TextField>
+                </Grid>
               </Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="LinkedIn URL"
-                  value={formData.linkedinUrl}
-                  onChange={(e) => setFormData({ ...formData, linkedinUrl: e.target.value })}
-                  placeholder="https://linkedin.com/in/username"
-                />
+            ) : (
+              <Grid container spacing={3}>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Company Name"
+                    value={profile.companyName || ''}
+                    onChange={(e) => updateProfile('companyName', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Company Size"
+                    placeholder="e.g. 1-10, 11-50, 51-200, 201+"
+                    value={profile.companySize || ''}
+                    onChange={(e) => updateProfile('companySize', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    fullWidth
+                    label="Industry"
+                    value={profile.industry || ''}
+                    onChange={(e) => updateProfile('industry', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Website URL"
+                    value={profile.website || ''}
+                    onChange={(e) => updateProfile('website', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Logo URL"
+                    value={profile.logo || ''}
+                    onChange={(e) => updateProfile('logo', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Location"
+                    value={profile.location || ''}
+                    onChange={(e) => updateProfile('location', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="Company Description"
+                    multiline
+                    rows={4}
+                    value={profile.description || ''}
+                    onChange={(e) => updateProfile('description', e.target.value)}
+                    slotProps={{ input: { sx: { borderRadius: 2 } } }}
+                  />
+                </Grid>
               </Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField
-                  fullWidth
-                  label="Portfolio URL"
-                  value={formData.portfolioUrl}
-                  onChange={(e) => setFormData({ ...formData, portfolioUrl: e.target.value })}
-                  placeholder="https://yourportfolio.com"
-                />
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <Button
-                  variant="contained"
-                  startIcon={saving ? <CircularProgress size={20} /> : <SaveIcon />}
-                  onClick={saveBasicInfo}
-                  disabled={saving}
-                  fullWidth
-                  size="large"
-                >
-                  {saving ? 'Saving...' : 'Save Profile'}
-                </Button>
-              </Grid>
-            </Grid>
+            )}
           </Paper>
         )}
 
-        {/* Skills Tab */}
         {tab === 1 && (
-          <Paper sx={{ p: 3 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
-              <Typography variant="h6">My Skills ({skills.length})</Typography>
-              <Button variant="contained" startIcon={<AddIcon />} onClick={() => setSkillDialogOpen(true)}>
+          <Paper sx={{ p: 5, borderRadius: 3, boxShadow: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: '#1e293b' }}>My Skills</Typography>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handleOpenSkillDialog}
+                sx={{
+                  py: 1.5,
+                  px: 3,
+                  borderRadius: 2,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)',
+                  },
+                }}
+              >
                 Add Skill
               </Button>
             </Box>
-            
-            {skills.length === 0 ? (
-              <Typography sx={{ color: 'text.secondary', textAlign: 'center', py: 4 }}>
-                No skills added yet. Click "Add Skill" to get started.
-              </Typography>
-            ) : (
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                {skills.map((skill) => (
-                  <Chip
-                    key={skill.id}
-                    label={`${skill.name} (${skill.proficiency})`}
-                    onDelete={() => removeSkill(skill.id)}
-                    deleteIcon={<DeleteIcon />}
-                    color="primary"
-                    variant="outlined"
-                  />
-                ))}
-              </Box>
-            )}
-            
-            <Box sx={{ mt: 3, p: 2, bgcolor: '#e3f2fd', borderRadius: 1 }}>
-              <Typography variant="body2" sx={{ color: '#1976d2' }}>
-                💡 Tip: Add at least 5 skills to become a "Skill Master". Expert-level skills rank higher.
-              </Typography>
-            </Box>
-          </Paper>
-        )}
-
-        {/* Experience Tab */}
-        {tab === 2 && (
-          <Paper sx={{ p: 3 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
-              <Typography variant="h6">Work Experience ({experiences.length})</Typography>
-              {!hasNoExperience && experiences.length === 0 && (
-                <Button variant="outlined" color="info" onClick={markNoExperience} disabled={saving}>
-                  I Have No Work Experience
-                </Button>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+              {memoizedSkillChips}
+              {skills.length === 0 && (
+                <Typography color="textSecondary" sx={{ py: 4, width: '100%', textAlign: 'center' }}>
+                  No skills added yet
+                </Typography>
               )}
             </Box>
-            
-            {hasNoExperience ? (
-              <Alert severity="info">
-                You indicated you have no work experience. We'll match you with entry-level positions.
-              </Alert>
-            ) : experiences.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 4 }}>
-                <WorkIcon sx={{ fontSize: 48, color: '#ccc', mb: 2 }} />
-                <Typography sx={{ color: 'text.secondary' }}>No experience added yet</Typography>
-                <Button variant="contained" startIcon={<AddIcon />} onClick={() => setExpDialogOpen(true)} sx={{ mt: 2 }}>
-                  Add Experience
-                </Button>
-              </Box>
-            ) : (
-              <>
-                {experiences.map((exp) => (
-                  <Card key={exp.id} sx={{ mb: 2 }}>
-                    <CardContent>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <Box>
-                          <Typography variant="h6">{exp.position}</Typography>
-                          <Typography variant="subtitle2" sx={{ color: 'primary.main' }}>{exp.company}</Typography>
-                          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                            {exp.start_date?.split('T')[0]} - {exp.current ? 'Present' : exp.end_date?.split('T')[0]}
-                          </Typography>
-                          {exp.description && <Typography variant="body2" sx={{ mt: 1 }}>{exp.description}</Typography>}
-                        </Box>
-                        <IconButton onClick={() => deleteExperience(exp.id)} color="error">
-                          <DeleteIcon />
-                        </IconButton>
-                      </Box>
-                    </CardContent>
-                  </Card>
-                ))}
-                <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setExpDialogOpen(true)} fullWidth>
-                  Add More
-                </Button>
-              </>
-            )}
           </Paper>
         )}
 
-        {/* Education Tab */}
-        {tab === 3 && (
-          <Paper sx={{ p: 3 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
-              <Typography variant="h6">Education ({education.length})</Typography>
-              <Button variant="contained" startIcon={<AddIcon />} onClick={() => setEduDialogOpen(true)}>
-                Add Education
+        {tab === 2 && (
+          <Paper sx={{ p: 5, borderRadius: 3, boxShadow: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: '#1e293b' }}>Work Experience</Typography>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handleOpenExpDialog}
+                sx={{
+                  py: 1.5,
+                  px: 3,
+                  borderRadius: 2,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)',
+                  },
+                }}
+              >
+                Add Experience
               </Button>
             </Box>
-            
-            {education.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 4 }}>
-                <SchoolIcon sx={{ fontSize: 48, color: '#ccc', mb: 2 }} />
-                <Typography sx={{ color: 'text.secondary' }}>No education added yet</Typography>
-              </Box>
-            ) : (
-              education.map((edu) => (
-                <Card key={edu.id} sx={{ mb: 2 }}>
-                  <CardContent>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <Box>
-                        <Typography variant="h6">{edu.degree} in {edu.field}</Typography>
-                        <Typography variant="subtitle2" sx={{ color: 'primary.main' }}>{edu.institution}</Typography>
-                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                          {edu.start_date?.split('T')[0]} - {edu.current ? 'Present' : edu.end_date?.split('T')[0]}
-                        </Typography>
-                      </Box>
-                      <IconButton onClick={() => deleteEducation(edu.id)} color="error">
-                        <DeleteIcon />
-                      </IconButton>
-                    </Box>
-                  </CardContent>
-                </Card>
-              ))
+            {memoizedExperienceCards}
+            {experiences.length === 0 && (
+              <Typography color="textSecondary" sx={{ py: 4, width: '100%', textAlign: 'center' }}>
+                No work experience added yet
+              </Typography>
             )}
           </Paper>
         )}
       </Box>
 
       {/* Add Skill Dialog */}
-      <Dialog open={skillDialogOpen} onClose={() => setSkillDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Add New Skill</DialogTitle>
+      <Dialog open={skillDialogOpen} onClose={handleCloseSkillDialog}>
+        <DialogTitle>Add Skill</DialogTitle>
         <DialogContent>
           <TextField
             fullWidth
@@ -795,7 +633,6 @@ export default function ProfilePage() {
             value={newSkill.name}
             onChange={(e) => setNewSkill({ ...newSkill, name: e.target.value })}
             margin="normal"
-            autoFocus
           />
           <TextField
             fullWidth
@@ -815,19 +652,18 @@ export default function ProfilePage() {
             label="Years of Experience"
             type="number"
             value={newSkill.years}
-            onChange={(e) => setNewSkill({ ...newSkill, years: parseInt(e.target.value) || 0 })}
+            onChange={(e) => setNewSkill({ ...newSkill, years: parseInt(e.target.value) })}
             margin="normal"
-            slotProps={{ input: { inputProps: { min: 0, max: 50 } } }}
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setSkillDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleCloseSkillDialog}>Cancel</Button>
           <Button onClick={addSkill} variant="contained">Add</Button>
         </DialogActions>
       </Dialog>
 
       {/* Add Experience Dialog */}
-      <Dialog open={expDialogOpen} onClose={() => setExpDialogOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog open={expDialogOpen} onClose={handleCloseExpDialog} maxWidth="md" fullWidth>
         <DialogTitle>Add Work Experience</DialogTitle>
         <DialogContent>
           <TextField
@@ -858,7 +694,7 @@ export default function ProfilePage() {
             value={newExp.startDate}
             onChange={(e) => setNewExp({ ...newExp, startDate: e.target.value })}
             margin="normal"
-            slotProps={{ htmlInput: { shrink: true } }}
+            slotProps={{ inputLabel: { shrink: true } }}
           />
           <TextField
             fullWidth
@@ -867,14 +703,14 @@ export default function ProfilePage() {
             value={newExp.endDate}
             onChange={(e) => setNewExp({ ...newExp, endDate: e.target.value })}
             margin="normal"
-            slotProps={{ htmlInput: { shrink: true } }}
+            slotProps={{ inputLabel: { shrink: true } }}
             disabled={newExp.current}
           />
           <Box sx={{ display: 'flex', alignItems: 'center', mt: 2 }}>
             <input
               type="checkbox"
               checked={newExp.current}
-              onChange={(e) => setNewExp({ ...newExp, current: e.target.checked, endDate: '' })}
+              onChange={(e) => setNewExp({ ...newExp, current: e.target.checked })}
             />
             <Typography sx={{ ml: 1 }}>I currently work here</Typography>
           </Box>
@@ -889,78 +725,8 @@ export default function ProfilePage() {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setExpDialogOpen(false)}>Cancel</Button>
-          <Button onClick={addExperience} variant="contained">Save</Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Add Education Dialog */}
-      <Dialog open={eduDialogOpen} onClose={() => setEduDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Add Education</DialogTitle>
-        <DialogContent>
-          <TextField
-            fullWidth
-            label="Institution"
-            value={newEdu.institution}
-            onChange={(e) => setNewEdu({ ...newEdu, institution: e.target.value })}
-            margin="normal"
-            required
-            placeholder="e.g., Addis Ababa University, Coursera"
-          />
-          <TextField
-            fullWidth
-            label="Degree / Certificate"
-            value={newEdu.degree}
-            onChange={(e) => setNewEdu({ ...newEdu, degree: e.target.value })}
-            margin="normal"
-            required
-            placeholder="e.g., Bachelor's in CS, Web Development Certificate"
-          />
-          <TextField
-            fullWidth
-            label="Field of Study"
-            value={newEdu.field}
-            onChange={(e) => setNewEdu({ ...newEdu, field: e.target.value })}
-            margin="normal"
-            placeholder="e.g., Computer Science, Business"
-          />
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 6 }}>
-              <TextField
-                fullWidth
-                label="Start Date"
-                type="date"
-                value={newEdu.startDate}
-                onChange={(e) => setNewEdu({ ...newEdu, startDate: e.target.value })}
-                margin="normal"
-                slotProps={{ htmlInput: { shrink: true } }}
-              />
-            </Grid>
-            <Grid size={{ xs: 6 }}>
-              <TextField
-                fullWidth
-                label="End Date"
-                type="date"
-                value={newEdu.endDate}
-                onChange={(e) => setNewEdu({ ...newEdu, endDate: e.target.value })}
-                margin="normal"
-                slotProps={{ htmlInput: { shrink: true } }}
-                disabled={newEdu.current}
-              />
-            </Grid>
-          </Grid>
-          <Box sx={{ display: 'flex', alignItems: 'center', mt: 2 }}>
-            <input
-              type="checkbox"
-              checked={newEdu.current}
-              onChange={(e) => setNewEdu({ ...newEdu, current: e.target.checked, endDate: '' })}
-            />
-            <Typography sx={{ ml: 1 }}>Currently studying here</Typography>
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEduDialogOpen(false)}>Cancel</Button>
-          <Button onClick={addEducation} variant="contained">Save</Button>
+          <Button onClick={handleCloseExpDialog}>Cancel</Button>
+          <Button onClick={addExperience} variant="contained">Add</Button>
         </DialogActions>
       </Dialog>
     </Container>

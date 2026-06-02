@@ -1,0 +1,255 @@
+'use client';
+
+import { useAuth } from '@/contexts/AuthContext';
+import { useRouter, usePathname } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import {
+  AppBar,
+  Toolbar,
+  Typography,
+  Button,
+  Box,
+  Container,
+  Badge,
+  IconButton,
+  Popover,
+  List,
+  ListItem,
+  ListItemText,
+  Divider,
+} from '@mui/material';
+import NotificationsIcon from '@mui/icons-material/Notifications';
+import { fetchNotifications, markNotificationsAsRead, clearAllNotifications, NotificationItem } from '@/lib/api/notifications';
+
+export function AppShell({
+  children,
+  maxWidth = 'lg',
+}: {
+  children: React.ReactNode;
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | false;
+}) {
+  const { user, loading, logout } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifAnchorEl, setNotifAnchorEl] = useState<HTMLButtonElement | null>(null);
+
+  const loadNotifications = async () => {
+    if (!user) return;
+    const list = await fetchNotifications();
+    setNotifications(list);
+  };
+
+  useEffect(() => {
+    if (user) {
+      loadNotifications();
+      const interval = setInterval(loadNotifications, 30000); // Poll every 30s
+      return () => clearInterval(interval);
+    }
+  }, [user]);
+
+  const handleNotifClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setNotifAnchorEl(event.currentTarget);
+  };
+
+  const handleNotifClose = () => {
+    setNotifAnchorEl(null);
+  };
+
+  const handleMarkAllRead = async () => {
+    await markNotificationsAsRead();
+    await loadNotifications();
+  };
+
+  const handleClearAll = async () => {
+    await clearAllNotifications();
+    setNotifications([]);
+    handleNotifClose();
+  };
+
+  const handleNotificationItemClick = async (notif: NotificationItem) => {
+    if (!notif.isRead) {
+      await markNotificationsAsRead([notif.id]);
+      await loadNotifications();
+    }
+    handleNotifClose();
+    // Redirect based on type if applicable
+    if (notif.type === 'application_status') {
+      router.push('/applications');
+    } else if (notif.type === 'new_candidate') {
+      router.push('/employer/jobs');
+    }
+  };
+
+  if (loading) {
+    return (
+      <Container>
+        <Typography sx={{ mt: 4, textAlign: 'center' }}>Loading...</Typography>
+      </Container>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const popoverOpen = Boolean(notifAnchorEl);
+
+  const nav = (path: string, label: string) => (
+    <Button
+      color="inherit"
+      onClick={() => router.push(path)}
+      sx={{
+        mr: 1,
+        fontWeight: pathname.startsWith(path) ? 700 : 400,
+        textDecoration: pathname.startsWith(path) ? 'underline' : 'none',
+      }}
+    >
+      {label}
+    </Button>
+  );
+
+  return (
+    <>
+      <AppBar position="static" elevation={1}>
+        <Toolbar>
+          <Typography
+            variant="h6"
+            sx={{ flexGrow: 1, cursor: 'pointer' }}
+            onClick={() => router.push('/dashboard')}
+          >
+            AI Job Match
+          </Typography>
+          {nav('/dashboard', 'Dashboard')}
+          {user.role.toUpperCase().includes('SEEKER') && nav('/jobs', 'Jobs')}
+          {user.role.toUpperCase().includes('SEEKER') && nav('/saved-jobs', 'Saved')}
+          {user.role.toUpperCase().includes('SEEKER') && nav('/applications', 'Applications')}
+          {user.role === 'admin' && nav('/admin', 'Admin')}
+          {user.role === 'admin' && nav('/search-analytics', 'Search analytics')}
+          {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
+            nav('/employer/jobs', 'Manage jobs')}
+          {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
+            nav('/jobs/create', 'Post job')}
+          {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
+            nav('/jobs', 'Browse jobs')}
+          {nav('/profile', 'Profile')}
+          
+          <IconButton
+            color="inherit"
+            onClick={handleNotifClick}
+            onDoubleClick={() => router.push('/notifications')}
+            sx={{ mr: 1 }}
+            aria-label="Notifications"
+          >
+            <Badge badgeContent={unreadCount} color="error">
+              <NotificationsIcon />
+            </Badge>
+          </IconButton>
+          <Button color="inherit" size="small" onClick={() => router.push('/notifications')} sx={{ mr: 2 }}>
+            All
+          </Button>
+
+          <Typography variant="body2" sx={{ mr: 2, opacity: 0.9 }}>
+            {user.name}
+          </Typography>
+          <Button color="inherit" onClick={logout}>
+            Logout
+          </Button>
+        </Toolbar>
+      </AppBar>
+      <Container maxWidth={maxWidth === false ? false : maxWidth} sx={{ py: 4 }}>
+        {children}
+      </Container>
+
+      {/* Notifications Popover */}
+      <Popover
+        open={popoverOpen}
+        anchorEl={notifAnchorEl}
+        onClose={handleNotifClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+        slotProps={{
+          paper: {
+            sx: { width: 320, maxHeight: 400 },
+          }
+        }}
+      >
+        <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+            Notifications
+          </Typography>
+          {unreadCount > 0 && (
+            <Button size="small" onClick={handleMarkAllRead}>
+              Mark all read
+            </Button>
+          )}
+        </Box>
+        <Divider />
+        <List sx={{ p: 0, maxHeight: 300, overflow: 'auto' }}>
+          {notifications.length === 0 ? (
+            <ListItem sx={{ py: 3 }}>
+              <ListItemText
+                primary="No notifications yet"
+                slotProps={{
+                  primary: { align: 'center', color: 'text.secondary', variant: 'body2' },
+                }}
+              />
+            </ListItem>
+          ) : (
+            notifications.map((notif) => (
+              <ListItem
+                key={notif.id}
+                sx={{
+                  bgcolor: notif.isRead ? 'transparent' : 'action.hover',
+                  cursor: 'pointer',
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                  py: 1.5,
+                }}
+                onClick={() => handleNotificationItemClick(notif)}
+              >
+                <ListItemText
+                  primary={notif.title}
+                  secondary={
+                    <>
+                      <Typography variant="body2" color="text.primary" sx={{ my: 0.5, fontSize: '0.825rem' }}>
+                        {notif.message}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {new Date(notif.createdAt).toLocaleTimeString()}
+                      </Typography>
+                    </>
+                  }
+                  slotProps={{
+                    primary: {
+                      variant: 'subtitle2',
+                      sx: { fontWeight: notif.isRead ? 500 : 700 },
+                    },
+                  }}
+                />
+              </ListItem>
+            ))
+          )}
+        </List>
+        {notifications.length > 0 && (
+          <>
+            <Divider />
+            <Box sx={{ p: 1, display: 'flex', justifyContent: 'center' }}>
+              <Button size="small" color="error" fullWidth onClick={handleClearAll}>
+                Clear All
+              </Button>
+            </Box>
+          </>
+        )}
+      </Popover>
+    </>
+  );
+}

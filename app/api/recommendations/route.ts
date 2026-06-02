@@ -1,10 +1,9 @@
-import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { calculateMatch } from '@/lib/ai/matching';
+import { recommendationEngine } from '@/lib/ai/recommendation-engine';
+import { behavioralLearning } from '@/lib/ai/behavioral-learning';
 
-const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';
 
 async function getUser() {
@@ -17,36 +16,43 @@ async function getUser() {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  // Get user skills
-  const userSkillsRes = await sql`
-    SELECT s.name FROM user_skills us JOIN skills s ON us.skill_id = s.id WHERE us.user_id = ${user.id}
-  `;
-  const userSkills = userSkillsRes.map((r: any) => r.name);
-  if (userSkills.length === 0) return NextResponse.json({ jobs: [] });
+  const { searchParams } = new URL(request.url);
+  const limit = parseInt(searchParams.get('limit') || '10');
 
-  // Get all active jobs
-  const jobs = await sql`
-    SELECT j.*, u.name as company FROM jobs j 
-    JOIN users u ON j.employer_id = u.id 
-    WHERE j.is_active = true 
-    ORDER BY j.created_at DESC LIMIT 10
-  `;
+  try {
+    // Get AI-powered recommendations
+    const recommendations = await recommendationEngine.getRecommendationsForUser(user.id, limit);
 
-  // Calculate match scores
-  const withScores = await Promise.all(jobs.map(async (job: any) => {
-    const jobSkillsRes = await sql`
-      SELECT s.name FROM job_skills js JOIN skills s ON js.skill_id = s.id WHERE js.job_id = ${job.id}
-    `;
-    const jobSkills = jobSkillsRes.map((r: any) => r.name);
-    const match = await calculateMatch(userSkills, jobSkills);
-    return { ...job, matchScore: match.score };
-  }));
+    return NextResponse.json({ recommendations });
+  } catch (error) {
+    console.error('Error getting recommendations:', error);
+    return NextResponse.json({ error: 'Failed to get recommendations' }, { status: 500 });
+  }
+}
 
-  withScores.sort((a, b) => b.matchScore - a.matchScore);
-  
-  return NextResponse.json({ jobs: withScores.slice(0, 5) });
+export async function POST(request: Request) {
+  const user = await getUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  try {
+    const body = await request.json();
+    const { eventType, jobId, matchScore } = body;
+
+    // Track recommendation event for behavioral learning
+    await behavioralLearning.trackRecommendationEvent({
+      userId: user.id,
+      jobId,
+      eventType,
+      matchScore,
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Error tracking recommendation event:', error);
+    return NextResponse.json({ error: 'Failed to track event' }, { status: 500 });
+  }
 }

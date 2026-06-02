@@ -1,83 +1,118 @@
+export const runtime = 'nodejs';
+
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import jwt from 'jsonwebtoken';
+import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
+import { getJobById, getJobSkills, upsertSkillByName } from '@/lib/jobs/service';
+import { employerCanManageJob } from '@/lib/jobs/employer-access';
+import { newId } from '@/lib/db/ids';
 
 const sql = neon(process.env.DATABASE_URL!);
-const SECRET = process.env.JWT_SECRET || 'secret';
 
-async function getUser() {
-  const token = (await cookies()).get('auth_token')?.value;
-  if (!token) return null;
+type RouteParams = { params: Promise<{ id: string }> };
+
+// GET — job details with skills
+export async function GET(_req: Request, { params }: RouteParams) {
   try {
-    return jwt.verify(token, SECRET) as any;
-  } catch {
-    return null;
+    const { id } = await params;
+    const job = await getJobById(id);
+    if (!job) {
+      return NextResponse.json({ error: 'Job not found' }, { status: 404 });
+    }
+    return NextResponse.json({ job });
+  } catch (error) {
+    console.error('GET /api/jobs/[id] error:', error);
+    return NextResponse.json({ error: 'Failed to fetch job' }, { status: 500 });
   }
 }
 
-// GET - Job details
-export async function GET(req: Request, context: { params: any }) {
-  const { params } = context;
-  const jobId = parseInt(params.id);
-  
-  const jobs = await sql`
-    SELECT j.*, u.name as company FROM jobs j 
-    JOIN users u ON j.employer_id = u.id 
-    WHERE j.id = ${jobId}
-  `;
-  
-  if (jobs.length === 0) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+// PUT — update job (employer/admin only)
+export async function PUT(req: Request, { params }: RouteParams) {
+  try {
+    const user = requireRole(await getCurrentUser(), ['employer', 'admin']);
+    if (!user) {
+      return NextResponse.json({ error: 'Employer access required' }, { status: 403 });
+    }
+
+    const { id } = await params;
+    const canManage = await employerCanManageJob(user, id);
+    if (!canManage) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const {
+      title,
+      description,
+      location,
+      salaryMin,
+      salaryMax,
+      jobType,
+      experienceLevel,
+      applicationDeadline,
+      isActive,
+      skills,
+    } = body;
+
+    await sql`
+      UPDATE jobs SET
+        title = ${title},
+        description = ${description},
+        location = ${location ?? ''},
+        "salaryMin" = ${salaryMin ?? null},
+        "salaryMax" = ${salaryMax ?? null},
+        "jobType" = ${jobType ?? 'full-time'},
+        "experienceLevel" = ${experienceLevel ?? 'mid'},
+        "applicationDeadline" = ${applicationDeadline ?? null},
+        "isActive" = ${isActive !== false},
+        "updatedAt" = NOW()
+      WHERE id = ${id}
+    `;
+
+    // Update skills if provided
+    if (Array.isArray(skills)) {
+      await sql`DELETE FROM job_skills WHERE "jobId" = ${id}`;
+      for (const sk of skills as { name: string; importance?: string }[]) {
+        if (!sk.name?.trim()) continue;
+        const skillId = await upsertSkillByName(sk.name.trim());
+        const jsId = newId('js');
+        await sql`
+          INSERT INTO job_skills (id, "jobId", "skillId", importance)
+          VALUES (${jsId}, ${id}, ${skillId}, ${sk.importance || 'must-have'})
+        `;
+      }
+    }
+
+    const job = await getJobById(id);
+    return NextResponse.json({ job });
+  } catch (error) {
+    console.error('PUT /api/jobs/[id] error:', error);
+    return NextResponse.json({ error: 'Failed to update job' }, { status: 500 });
   }
-  
-  const skills = await sql`
-    SELECT s.name, js.importance FROM job_skills js 
-    JOIN skills s ON js.skill_id = s.id 
-    WHERE js.job_id = ${jobId}
-  `;
-  
-  return NextResponse.json({ job: jobs[0], skills });
 }
 
-// PUT - Update job
-export async function PUT(req: Request, context: { params: any }) {
-  const { params } = context;
-  const user = await getUser();
-  const jobId = parseInt(params.id);
-  
-  const job = await sql`SELECT employer_id FROM jobs WHERE id = ${jobId}`;
-  if (job.length === 0 || job[0].employer_id !== user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  
-  const body = await req.json();
-  const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel } = body;
-  
-  await sql`
-    UPDATE jobs SET 
-      title = ${title}, description = ${description}, location = ${location},
-      salary_min = ${salaryMin}, salary_max = ${salaryMax}, job_type = ${jobType},
-      experience_level = ${experienceLevel}, updated_at = NOW()
-    WHERE id = ${jobId}
-  `;
-  
-  return NextResponse.json({ success: true });
-}
+// DELETE — delete job (employer/admin only)
+export async function DELETE(_req: Request, { params }: RouteParams) {
+  try {
+    const user = requireRole(await getCurrentUser(), ['employer', 'admin']);
+    if (!user) {
+      return NextResponse.json({ error: 'Employer access required' }, { status: 403 });
+    }
 
-// DELETE - Delete job
-export async function DELETE(req: Request, context: { params: any }) {
-  const { params } = context;
-  const user = await getUser();
-  const jobId = parseInt(params.id);
-  
-  const job = await sql`SELECT employer_id FROM jobs WHERE id = ${jobId}`;
-  if (job.length === 0 || job[0].employer_id !== user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const { id } = await params;
+    const canManage = await employerCanManageJob(user, id);
+    if (!canManage) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    await sql`DELETE FROM job_skills WHERE "jobId" = ${id}`;
+    await sql`DELETE FROM applications WHERE "jobId" = ${id}`;
+    await sql`DELETE FROM saved_jobs WHERE "jobId" = ${id}`;
+    await sql`DELETE FROM jobs WHERE id = ${id}`;
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('DELETE /api/jobs/[id] error:', error);
+    return NextResponse.json({ error: 'Failed to delete job' }, { status: 500 });
   }
-  
-  await sql`DELETE FROM job_skills WHERE job_id = ${jobId}`;
-  await sql`DELETE FROM jobs WHERE id = ${jobId}`;
-  
-  return NextResponse.json({ success: true });
 }

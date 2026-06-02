@@ -1,123 +1,170 @@
+export const runtime = 'nodejs';
+
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import jwt from 'jsonwebtoken';
+import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
+import { newId } from '@/lib/db/ids';
+import { mapApplicationRow, mapApplicationWithJob } from '@/lib/applications/serialize';
 
 const sql = neon(process.env.DATABASE_URL!);
-const SECRET = process.env.JWT_SECRET || 'secret';
 
-async function getUser() {
-  const token = (await cookies()).get('auth_token')?.value;
-  if (!token) return null;
+// GET — seeker: list applications or check ?jobId= ; employer: list for a job via ?jobId=
+export async function GET(request: Request) {
   try {
-    return jwt.verify(token, SECRET) as any;
-  } catch {
-    return null;
-  }
-}
-
-// GET - Get user's applications
-export async function GET() {
-  try {
-    const user = await getUser();
+    const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (user.role === 'job_seeker') {
-      const applications = await sql`
-        SELECT a.*, j.title as job_title, j.location, j.job_type, u.name as employer_name
-        FROM applications a
-        JOIN jobs j ON a.job_id = j.id
-        JOIN users u ON j.employer_id = u.id
-        WHERE a.seeker_id = ${user.id}
-        ORDER BY a.applied_at DESC
+    const { searchParams } = new URL(request.url);
+    const jobId = searchParams.get('jobId');
+    const isSeeker = user.role.toUpperCase().includes('SEEKER');
+
+    if (isSeeker && jobId) {
+      const rows = await sql`
+        SELECT id FROM applications
+        WHERE "jobId" = ${jobId} AND "jobSeekerId" = ${user.id}
+        LIMIT 1
       `;
-      return NextResponse.json({ applications });
-    } 
-    else if (user.role === 'employer') {
-      const applications = await sql`
-        SELECT a.*, j.title as job_title, u.name as candidate_name, u.email as candidate_email
+      return NextResponse.json({
+        applied: rows.length > 0,
+        applicationId: rows.length > 0 ? String(rows[0].id) : null,
+      });
+    }
+
+    if (isSeeker) {
+      const rows = await sql`
+        SELECT
+          a.*,
+          j.title,
+          j.company_name,
+          j.location,
+          j."jobType",
+          j."experienceLevel",
+          j."salaryMin",
+          j."salaryMax",
+          j."isActive",
+          j."applicationDeadline",
+          j."createdAt" as "jobCreatedAt"
         FROM applications a
-        JOIN jobs j ON a.job_id = j.id
-        JOIN users u ON a.seeker_id = u.id
-        WHERE j.employer_id = ${user.id}
-        ORDER BY a.applied_at DESC
+        JOIN jobs j ON j.id = a."jobId"
+        WHERE a."jobSeekerId" = ${user.id}
+        ORDER BY a."appliedAt" DESC
       `;
+      const applications = rows.map((row) =>
+        mapApplicationWithJob({ ...row, jobId: row.jobId })
+      );
       return NextResponse.json({ applications });
     }
 
-    return NextResponse.json({ error: 'Invalid role' }, { status: 400 });
+    const employer = requireRole(user, ['employer', 'admin']);
+    if (!employer) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    let employerProfileId = '';
+    if (!employer.role.toUpperCase().includes('ADMIN')) {
+      const empProfile = await sql`
+        SELECT id FROM employer_profiles WHERE "userId" = ${employer.id}
+      `;
+      if (empProfile.length === 0) {
+        return NextResponse.json({ applications: [] });
+      }
+      employerProfileId = String(empProfile[0].id);
+    }
+
+    if (jobId) {
+      const rows = await sql`
+        SELECT a.*, u.name as "candidateName", u.email as "candidateEmail"
+        FROM applications a
+        JOIN jobs j ON j.id = a."jobId"
+        JOIN users u ON u.id = a."jobSeekerId"
+        WHERE a."jobId" = ${jobId}
+        ${employer.role.toUpperCase().includes('ADMIN') ? sql`` : sql`AND j."employerId" = ${employerProfileId}`}
+        ORDER BY a."appliedAt" DESC
+      `;
+      return NextResponse.json({ applications: rows.map(mapApplicationRow) });
+    }
+
+    const rows = await sql`
+      SELECT a.*, j.title as "jobTitle"
+      FROM applications a
+      JOIN jobs j ON j.id = a."jobId"
+      ${employer.role.toUpperCase().includes('ADMIN') ? sql`` : sql`WHERE j."employerId" = ${employerProfileId}`}
+      ORDER BY a."appliedAt" DESC
+    `;
+    return NextResponse.json({ applications: rows.map(mapApplicationRow) });
   } catch (error) {
-    console.error('Get applications error:', error);
+    console.error('GET applications error:', error);
     return NextResponse.json({ error: 'Failed to fetch applications' }, { status: 500 });
   }
 }
 
-// POST - Apply to job
+// POST — job seeker applies to a job
 export async function POST(request: Request) {
   try {
-    const user = await getUser();
-    if (!user || user.role !== 'job_seeker') {
-      return NextResponse.json({ error: 'Unauthorized - Job seekers only' }, { status: 401 });
+    const user = requireRole(await getCurrentUser(), ['job_seeker']);
+    if (!user) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const { jobId, coverLetter } = await request.json();
-
     if (!jobId) {
-      return NextResponse.json({ error: 'Job ID required' }, { status: 400 });
+      return NextResponse.json({ error: 'Job ID is required' }, { status: 400 });
     }
 
-    // Check if already applied
-    const existing = await sql`
-      SELECT id FROM applications WHERE job_id = ${jobId} AND seeker_id = ${user.id}
+    const jobRows = await sql`
+      SELECT id, title, "employerId" FROM jobs WHERE id = ${jobId} AND "isActive" = true
     `;
+    if (jobRows.length === 0) {
+      return NextResponse.json({ error: 'Job not found or inactive' }, { status: 404 });
+    }
+    const job = jobRows[0];
 
+    const existing = await sql`
+      SELECT id FROM applications WHERE "jobId" = ${jobId} AND "jobSeekerId" = ${user.id}
+    `;
     if (existing.length > 0) {
       return NextResponse.json({ error: 'Already applied to this job' }, { status: 400 });
     }
 
-    // Calculate match score
-    const jobSkills = await sql`
-      SELECT s.name FROM job_skills js JOIN skills s ON js.skill_id = s.id WHERE js.job_id = ${jobId}
-    `;
-    
-    const userSkills = await sql`
-      SELECT s.name FROM user_skills us JOIN skills s ON us.skill_id = s.id WHERE us.user_id = ${user.id}
-    `;
-
-    const jobSkillNames = jobSkills.map(s => s.name);
-    const userSkillNames = userSkills.map(s => s.name);
-    
-    const matchedSkills = jobSkillNames.filter(skill => 
-      userSkillNames.some(us => us.toLowerCase() === skill.toLowerCase())
-    );
-    
-    const matchScore = jobSkillNames.length > 0 
-      ? (matchedSkills.length / jobSkillNames.length) * 100 
-      : 0;
-
-    const result = await sql`
-      INSERT INTO applications (job_id, seeker_id, cover_letter, match_score, status)
-      VALUES (${jobId}, ${user.id}, ${coverLetter || null}, ${Math.round(matchScore)}, 'applied')
-      RETURNING *
-    `;
-
-    // Create notification for employer
+    const appId = newId('app');
     await sql`
-      INSERT INTO notifications (user_id, title, message, type)
-      SELECT 
-        j.employer_id,
-        'New Application',
-        ${user.name} || ' applied to ' || j.title,
-        'application'
-      FROM jobs j
-      WHERE j.id = ${jobId}
+      INSERT INTO applications (id, "jobId", "jobSeekerId", status, "coverLetter", "appliedAt", "updatedAt")
+      VALUES (${appId}, ${jobId}, ${user.id}, 'applied', ${coverLetter || null}, NOW(), NOW())
     `;
 
-    return NextResponse.json({ success: true, application: result[0] });
+    try {
+      const employerProfile = await sql`
+        SELECT "userId" FROM employer_profiles WHERE id = ${job.employerId}
+      `;
+      const employerUserId = employerProfile[0]?.userId;
+      if (employerUserId) {
+        const notifId = newId('notif');
+        await sql`
+          INSERT INTO notifications (id, "userId", type, title, message, "isRead", "createdAt")
+          VALUES (
+            ${notifId},
+            ${employerUserId},
+            'new_candidate',
+            'New Candidate Application',
+            ${`A candidate (${user.name}) applied for "${job.title}".`},
+            false,
+            NOW()
+          )
+        `;
+      }
+    } catch (notifErr) {
+      console.warn('Notification insert failed:', notifErr);
+    }
+
+    const inserted = await sql`SELECT * FROM applications WHERE id = ${appId}`;
+    return NextResponse.json(
+      { application: mapApplicationRow(inserted[0] as Record<string, unknown>) },
+      { status: 201 }
+    );
   } catch (error) {
-    console.error('Apply error:', error);
-    return NextResponse.json({ error: 'Failed to apply' }, { status: 500 });
+    console.error('POST application error:', error);
+    return NextResponse.json({ error: 'Failed to submit application' }, { status: 500 });
   }
 }

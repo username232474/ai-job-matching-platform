@@ -1,144 +1,185 @@
+export const runtime = 'nodejs';
+
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import jwt from 'jsonwebtoken';
+import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
+import { mapApplicationRow } from '@/lib/applications/serialize';
+import { newId } from '@/lib/db/ids';
+import type { ApplicationStatus } from '@/lib/types/jobs';
 
 const sql = neon(process.env.DATABASE_URL!);
-const SECRET = process.env.JWT_SECRET || 'secret';
 
-async function getUser() {
-  const token = (await cookies()).get('auth_token')?.value;
-  if (!token) return null;
-  try {
-    return jwt.verify(token, SECRET) as any;
-  } catch {
-    return null;
-  }
+type RouteParams = { params: Promise<{ id: string }> };
+
+const VALID_STATUSES: ApplicationStatus[] = [
+  'applied',
+  'reviewed',
+  'shortlisted',
+  'rejected',
+  'hired',
+];
+
+async function getApplicationById(id: string) {
+  const rows = await sql`SELECT * FROM applications WHERE id = ${id}`;
+  return rows.length > 0 ? (rows[0] as Record<string, unknown>) : null;
 }
 
-// GET - Get application details
-export async function GET(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
+// GET — application details
+export async function GET(_request: Request, { params }: RouteParams) {
   try {
-    const user = await getUser();
+    const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const resolved = await context.params;
-    const applicationId = parseInt(resolved.id);
-    
-    const application = await sql`
-      SELECT a.*, j.title as job_title, j.description, j.location, j.job_type,
-             u.name as employer_name, u.email as employer_email,
-             s.name as candidate_name, s.email as candidate_email
-      FROM applications a
-      JOIN jobs j ON a.job_id = j.id
-      JOIN users u ON j.employer_id = u.id
-      JOIN users s ON a.seeker_id = s.id
-      WHERE a.id = ${applicationId}
-    `;
-
-    if (application.length === 0) {
+    const { id } = await params;
+    const row = await getApplicationById(id);
+    if (!row) {
       return NextResponse.json({ error: 'Application not found' }, { status: 404 });
     }
 
-    // Check authorization
-    if (user.role === 'job_seeker' && application[0].seeker_id !== user.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    if (user.role === 'employer' && application[0].employer_id !== user.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const app = mapApplicationRow(row);
+    const isSeeker = user.role.toUpperCase().includes('SEEKER');
+    const isAdmin = user.role.toUpperCase().includes('ADMIN');
+
+    if (isSeeker && app.seekerId !== user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    return NextResponse.json({ application: application[0] });
+    if (!isSeeker && !isAdmin) {
+      const jobRows = await sql`
+        SELECT j."employerId" FROM jobs j WHERE j.id = ${app.jobId}
+      `;
+      const empRows = await sql`
+        SELECT id FROM employer_profiles WHERE "userId" = ${user.id}
+      `;
+      if (
+        empRows.length === 0 ||
+        String(empRows[0].id) !== String(jobRows[0]?.employerId)
+      ) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+    }
+
+    return NextResponse.json({ application: app });
   } catch (error) {
-    console.error('Get application error:', error);
+    console.error('GET application error:', error);
     return NextResponse.json({ error: 'Failed to fetch application' }, { status: 500 });
   }
 }
 
-// PUT - Update application status (employer only)
-export async function PUT(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const user = await getUser();
-    if (!user || user.role !== 'employer') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const resolved = await context.params;
-    const applicationId = parseInt(resolved.id);
-    const { status } = await request.json();
+async function updateStatus(request: Request, { params }: RouteParams) {
+  const user = requireRole(await getCurrentUser(), ['employer', 'admin']);
+  if (!user) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
-    const validStatuses = ['applied', 'reviewed', 'shortlisted', 'rejected', 'hired'];
-    if (!validStatuses.includes(status)) {
-      return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
-    }
+  const { id } = await params;
+  const { status } = await request.json();
 
-    const result = await sql`
-      UPDATE applications 
-      SET status = ${status}, updated_at = NOW()
-      WHERE id = ${applicationId}
-      RETURNING *
+  if (!VALID_STATUSES.includes(status)) {
+    return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
+  }
+
+  const row = await getApplicationById(id);
+  if (!row) {
+    return NextResponse.json({ error: 'Application not found' }, { status: 404 });
+  }
+
+  const app = mapApplicationRow(row);
+
+  if (!user.role.toUpperCase().includes('ADMIN')) {
+    const jobRows = await sql`
+      SELECT j."employerId", j.title FROM jobs j WHERE j.id = ${app.jobId}
     `;
-
-    if (result.length === 0) {
-      return NextResponse.json({ error: 'Application not found' }, { status: 404 });
+    const empRows = await sql`
+      SELECT id FROM employer_profiles WHERE "userId" = ${user.id}
+    `;
+    if (
+      empRows.length === 0 ||
+      String(empRows[0].id) !== String(jobRows[0]?.employerId)
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    // Create notification for job seeker
     await sql`
-      INSERT INTO notifications (user_id, title, message, type)
-      SELECT 
-        a.seeker_id,
-        'Application Status Updated',
-        'Your application status has been updated to ' || ${status},
-        'application'
-      FROM applications a
-      WHERE a.id = ${applicationId}
+      UPDATE applications SET status = ${status}, "updatedAt" = NOW() WHERE id = ${id}
     `;
 
-    return NextResponse.json({ success: true, application: result[0] });
+    try {
+      const notifId = newId('notif');
+      await sql`
+        INSERT INTO notifications (id, "userId", type, title, message, "isRead", "createdAt")
+        VALUES (
+          ${notifId},
+          ${app.seekerId},
+          'application_status',
+          'Application Status Updated',
+          ${`Your application for "${jobRows[0].title}" is now: ${status}.`},
+          false,
+          NOW()
+        )
+      `;
+    } catch (notifErr) {
+      console.warn('Status notification failed:', notifErr);
+    }
+  } else {
+    await sql`
+      UPDATE applications SET status = ${status}, "updatedAt" = NOW() WHERE id = ${id}
+    `;
+  }
+
+  const updated = await getApplicationById(id);
+  return NextResponse.json({
+    application: mapApplicationRow(updated as Record<string, unknown>),
+  });
+}
+
+// PUT — employer updates application status
+export async function PUT(request: Request, ctx: RouteParams) {
+  try {
+    return await updateStatus(request, ctx);
   } catch (error) {
-    console.error('Update application error:', error);
+    console.error('PUT application error:', error);
     return NextResponse.json({ error: 'Failed to update application' }, { status: 500 });
   }
 }
 
-// DELETE - Withdraw application (job seeker only)
-export async function DELETE(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
+// PATCH — alias for PUT
+export async function PATCH(request: Request, ctx: RouteParams) {
+  return PUT(request, ctx);
+}
+
+// DELETE — seeker withdraws application
+export async function DELETE(_request: Request, { params }: RouteParams) {
   try {
-    const user = await getUser();
-    if (!user || user.role !== 'job_seeker') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const user = requireRole(await getCurrentUser(), ['job_seeker']);
+    if (!user) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const resolved = await context.params;
-    const applicationId = parseInt(resolved.id);
-
-    // Verify ownership
-    const app = await sql`
-      SELECT seeker_id FROM applications WHERE id = ${applicationId}
-    `;
-    
-    if (app.length === 0 || app[0].seeker_id !== user.id) {
+    const { id } = await params;
+    const row = await getApplicationById(id);
+    if (!row) {
       return NextResponse.json({ error: 'Application not found' }, { status: 404 });
     }
 
-    await sql`
-      DELETE FROM applications WHERE id = ${applicationId}
-    `;
+    const app = mapApplicationRow(row);
+    if (app.seekerId !== user.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
+    if (app.status !== 'applied' && app.status !== 'reviewed') {
+      return NextResponse.json(
+        { error: 'Cannot withdraw application in current status' },
+        { status: 400 }
+      );
+    }
+
+    await sql`DELETE FROM applications WHERE id = ${id}`;
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Withdraw application error:', error);
+    console.error('DELETE application error:', error);
     return NextResponse.json({ error: 'Failed to withdraw application' }, { status: 500 });
   }
 }

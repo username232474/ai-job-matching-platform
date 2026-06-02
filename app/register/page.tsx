@@ -1,51 +1,76 @@
 'use client';
 
-import { useState } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Container,
   Box,
-  Typography,
   TextField,
   Button,
+  Typography,
   Paper,
   Alert,
-  InputAdornment,
-  IconButton,
   CircularProgress,
+  Link,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
 } from '@mui/material';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import WorkIcon from '@mui/icons-material/Work';
-import EmailIcon from '@mui/icons-material/Email';
-import LockIcon from '@mui/icons-material/Lock';
-import PersonIcon from '@mui/icons-material/Person';
+
+// Disable SSR for this page to prevent hydration errors with MUI
+export const dynamic = 'force-dynamic';
 
 export default function RegisterPage() {
-  const { register } = useAuth();
   const router = useRouter();
-  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'job_seeker' | 'employer'>('job_seeker');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [role, setRole] = useState('job_seeker');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleRegister = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError('');
-    
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      setLoading(false);
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters');
+      setLoading(false);
+      return;
+    }
+
     try {
-      await register(name, email, password, role);
-      // AuthContext handles redirect to dashboard
-    } catch (err: any) {
-      setError(err.message);
+      const response = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password, role }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Registration failed');
+      }
+
+      // Redirect to dashboard on successful registration
+      router.push('/dashboard');
+      router.refresh();
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Registration failed';
+      setError(errorMessage);
       setLoading(false);
     }
-  };
+  }, [name, email, password, confirmPassword, role, router]);
 
   return (
     <Box
@@ -53,26 +78,26 @@ export default function RegisterPage() {
         minHeight: '100vh',
         display: 'flex',
         alignItems: 'center',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        justifyContent: 'center',
+        bgcolor: '#f8fafc',
         py: 4,
       }}
     >
       <Container maxWidth="sm">
         <Paper
-          elevation={24}
+          elevation={3}
           sx={{
             p: 4,
-            borderRadius: 4,
-            background: 'rgba(255,255,255,0.95)',
+            borderRadius: 2,
           }}
         >
-          <Box sx={{ textAlign: 'center', mb: 3 }}>
-            <WorkIcon sx={{ fontSize: 50, color: '#667eea', mb: 1 }} />
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#333' }}>
-              Create Account
+          <Box sx={{ textAlign: 'center', mb: 4 }}>
+            <WorkIcon sx={{ fontSize: 48, color: '#667eea', mb: 2 }} />
+            <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
+              AI Job Matching Platform
             </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Join AI Job Match today
+            <Typography variant="body1" color="text.secondary">
+              Create your account
             </Typography>
           </Box>
 
@@ -82,7 +107,7 @@ export default function RegisterPage() {
             </Alert>
           )}
 
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleRegister}>
             <TextField
               fullWidth
               label="Full Name"
@@ -91,15 +116,7 @@ export default function RegisterPage() {
               margin="normal"
               required
               disabled={loading}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <PersonIcon sx={{ color: '#667eea' }} />
-                    </InputAdornment>
-                  ),
-                },
-              }}
+              autoFocus
             />
             <TextField
               fullWidth
@@ -110,91 +127,58 @@ export default function RegisterPage() {
               margin="normal"
               required
               disabled={loading}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <EmailIcon sx={{ color: '#667eea' }} />
-                    </InputAdornment>
-                  ),
-                },
-              }}
             />
+            <FormControl fullWidth margin="normal" required disabled={loading}>
+              <InputLabel>I want to</InputLabel>
+              <Select
+                value={role}
+                label="I want to"
+                onChange={(e) => setRole(e.target.value)}
+              >
+                <MenuItem value="job_seeker">Find a Job</MenuItem>
+                <MenuItem value="employer">Hire Talent</MenuItem>
+              </Select>
+            </FormControl>
             <TextField
               fullWidth
               label="Password"
-              type={showPassword ? 'text' : 'password'}
+              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               margin="normal"
               required
               disabled={loading}
               helperText="Minimum 6 characters"
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <LockIcon sx={{ color: '#667eea' }} />
-                    </InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton onClick={() => setShowPassword(!showPassword)}>
-                        {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                },
-              }}
             />
-            
-            <Box sx={{ mt: 3, mb: 2 }}>
-              <Typography variant="body2" gutterBottom>
-                I want to:
-              </Typography>
-              <Box sx={{ display: 'flex', gap: 2 }}>
-                <Button
-                  variant={role === 'job_seeker' ? 'contained' : 'outlined'}
-                  onClick={() => setRole('job_seeker')}
-                  fullWidth
-                  sx={role === 'job_seeker' ? { bgcolor: '#667eea' } : {}}
-                >
-                  Find a Job
-                </Button>
-                <Button
-                  variant={role === 'employer' ? 'contained' : 'outlined'}
-                  onClick={() => setRole('employer')}
-                  fullWidth
-                  sx={role === 'employer' ? { bgcolor: '#667eea' } : {}}
-                >
-                  Hire Talent
-                </Button>
-              </Box>
-            </Box>
-
+            <TextField
+              fullWidth
+              label="Confirm Password"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              margin="normal"
+              required
+              disabled={loading}
+            />
             <Button
               fullWidth
               type="submit"
               variant="contained"
               disabled={loading}
-              sx={{ mt: 2, py: 1.5, bgcolor: '#667eea' }}
+              sx={{ mt: 3, mb: 2 }}
             >
-              {loading ? <CircularProgress size={24} /> : 'Create Account'}
+              {loading ? <CircularProgress size={24} /> : 'Sign Up'}
             </Button>
-
-            <Box sx={{ mt: 2, textAlign: 'center' }}>
-              <Typography variant="body2" color="text.secondary">
-                Already have an account?{' '}
-                <Button
-                  variant="text"
-                  onClick={() => router.push('/login')}
-                  sx={{ textTransform: 'none', color: '#667eea' }}
-                >
-                  Login here
-                </Button>
-              </Typography>
-            </Box>
           </form>
+
+          <Box sx={{ mt: 2, textAlign: 'center' }}>
+            <Typography variant="body2" color="text.secondary">
+              Already have an account?{' '}
+              <Link href="/login" underline="hover">
+                Sign in
+              </Link>
+            </Typography>
+          </Box>
         </Paper>
       </Container>
     </Box>

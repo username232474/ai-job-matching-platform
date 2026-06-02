@@ -1,214 +1,121 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Container,
-  Box,
   Typography,
   Paper,
   List,
   ListItem,
   ListItemText,
-  ListItemAvatar,
-  Avatar,
-  Chip,
-  IconButton,
   Button,
+  Box,
+  Alert,
   CircularProgress,
-  Tabs,
-  Tab,
   Divider,
 } from '@mui/material';
-import ClientDate from '@/components/ClientDate';
-import NotificationsIcon from '@mui/icons-material/Notifications';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import WorkIcon from '@mui/icons-material/Work';
-import PsychologyIcon from '@mui/icons-material/Psychology';
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import DeleteIcon from '@mui/icons-material/Delete';
-import DoneAllIcon from '@mui/icons-material/DoneAll';
-
-interface Notification {
-  id: number;
-  title: string;
-  message: string;
-  type: string;
-  is_read: boolean;
-  created_at: string;
-  metadata: any;
-}
+import { useAuth } from '@/contexts/AuthContext';
+import { AppShell } from '@/components/layout/AppShell';
+import {
+  fetchNotifications,
+  markNotificationsAsRead,
+  clearAllNotifications,
+  type NotificationItem,
+} from '@/lib/api/notifications';
 
 export default function NotificationsPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState(0);
+
+  const load = async () => {
+    setLoading(true);
+    const list = await fetchNotifications();
+    setNotifications(list);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login');
-    }
-    if (user) {
-      fetchNotifications();
-    }
-  }, [user, authLoading]);
+    if (!authLoading && !user) router.push('/login');
+  }, [user, authLoading, router]);
 
-  const fetchNotifications = async () => {
-    try {
-      const res = await fetch('/api/notifications');
-      const data = await res.json();
-      setNotifications(data.notifications || []);
-    } catch (error) {
-      console.error('Error fetching notifications:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    if (user) load();
+  }, [user]);
 
-  const markAsRead = async (id: number) => {
-    try {
-      await fetch(`/api/notifications?id=${id}`, { method: 'PUT' });
-      setNotifications(prev =>
-        prev.map(n => (n.id === id ? { ...n, is_read: true } : n))
-      );
-    } catch (error) {
-      console.error('Error marking as read:', error);
+  if (authLoading || !user) return null;
+
+  const handleOpen = async (notif: NotificationItem) => {
+    if (!notif.isRead) {
+      await markNotificationsAsRead([notif.id]);
+      await load();
+    }
+    if (notif.type === 'application_status') {
+      router.push('/applications');
+    } else if (notif.type === 'new_candidate') {
+      router.push('/employer/jobs');
     }
   };
-
-  const markAllAsRead = async () => {
-    try {
-      await fetch('/api/notifications?id=all', { method: 'PUT' });
-      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-    } catch (error) {
-      console.error('Error marking all as read:', error);
-    }
-  };
-
-  const getIcon = (type: string) => {
-    switch (type) {
-      case 'match':
-        return <PsychologyIcon />;
-      case 'application':
-        return <WorkIcon />;
-      case 'insight':
-        return <TrendingUpIcon />;
-      default:
-        return <NotificationsIcon />;
-    }
-  };
-
-  const getTypeColor = (type: string) => {
-    switch (type) {
-      case 'match':
-        return '#4caf50';
-      case 'application':
-        return '#2196f3';
-      case 'insight':
-        return '#ff9800';
-      default:
-        return '#9c27b0';
-    }
-  };
-
-  const filteredNotifications = notifications.filter(n => {
-    if (tab === 0) return true;
-    if (tab === 1) return !n.is_read;
-    return n.is_read;
-  });
-
-  const unreadCount = notifications.filter(n => !n.is_read).length;
-
-  if (loading || authLoading) {
-    return (
-      <Container>
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-          <CircularProgress />
-        </Box>
-      </Container>
-    );
-  }
 
   return (
-    <Container maxWidth="md" sx={{ py: 4 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 800 }}>
-          Notifications
-        </Typography>
-        {unreadCount > 0 && (
-          <Button startIcon={<DoneAllIcon />} onClick={markAllAsRead}>
-            Mark all as read
+    <AppShell maxWidth="md">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+        <Typography variant="h4">Notifications</Typography>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button size="small" onClick={() => markNotificationsAsRead().then(load)}>
+            Mark all read
           </Button>
-        )}
+          <Button size="small" color="error" onClick={() => clearAllNotifications().then(load)}>
+            Clear all
+          </Button>
+        </Box>
       </Box>
 
-      <Paper sx={{ mb: 3 }}>
-        <Tabs value={tab} onChange={(e, v) => setTab(v)}>
-          <Tab label={`All (${notifications.length})`} />
-          <Tab label={`Unread (${unreadCount})`} />
-          <Tab label="Read" />
-        </Tabs>
-      </Paper>
-
-      {filteredNotifications.length === 0 ? (
-        <Paper sx={{ p: 6, textAlign: 'center' }}>
-          <NotificationsIcon sx={{ fontSize: 64, color: '#ccc', mb: 2 }} />
-          <Typography variant="h6" gutterBottom>No notifications</Typography>
-          <Typography variant="body2" color="text.secondary">
-            When you receive notifications, they will appear here
-          </Typography>
-        </Paper>
+      {loading ? (
+        <Box sx={{ textAlign: 'center', py: 8 }}>
+          <CircularProgress />
+        </Box>
+      ) : notifications.length === 0 ? (
+        <Alert severity="info">No notifications yet.</Alert>
       ) : (
         <Paper>
-          <List>
-            {filteredNotifications.map((notification, index) => (
-              <Box key={notification.id}>
+          <List disablePadding>
+            {notifications.map((notif, i) => (
+              <Box key={notif.id}>
+                {i > 0 && <Divider />}
                 <ListItem
                   sx={{
-                    bgcolor: notification.is_read ? 'transparent' : '#f5f5f5',
-                    '&:hover': { bgcolor: '#e3f2fd' },
+                    bgcolor: notif.isRead ? 'transparent' : 'action.hover',
                     cursor: 'pointer',
+                    py: 2,
                   }}
-                  onClick={() => markAsRead(notification.id)}
+                  onClick={() => handleOpen(notif)}
                 >
-                  <ListItemAvatar>
-                    <Avatar sx={{ bgcolor: getTypeColor(notification.type) }}>
-                      {getIcon(notification.type)}
-                    </Avatar>
-                  </ListItemAvatar>
                   <ListItemText
-                    primary={
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                          {notification.title}
-                        </Typography>
-                        {!notification.is_read && (
-                          <Chip label="New" size="small" color="primary" />
-                        )}
-                      </Box>
-                    }
+                    primary={notif.title}
                     secondary={
                       <>
-                        <Typography variant="body2" color="text.secondary">
-                          {notification.message}
+                        <Typography component="span" variant="body2" sx={{ display: 'block', my: 0.5 }}>
+                          {notif.message}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {new Date(notification.created_at).toLocaleDateString()} at{' '}
-                          <ClientDate iso={notification.created_at} format="time" />
+                        <Typography component="span" variant="caption" color="text.secondary">
+                          {new Date(notif.createdAt).toLocaleString()}
                         </Typography>
                       </>
                     }
+                    slotProps={{
+                      primary: {
+                        sx: { fontWeight: notif.isRead ? 500 : 700 },
+                      },
+                    }}
                   />
                 </ListItem>
-                {index < filteredNotifications.length - 1 && <Divider />}
               </Box>
             ))}
           </List>
         </Paper>
       )}
-    </Container>
+    </AppShell>
   );
 }
