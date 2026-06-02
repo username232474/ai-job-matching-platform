@@ -64,21 +64,12 @@ interface Education {
   current: boolean;
 }
 
-interface ProfileData {
-  bio?: string;
-  location?: string;
-  github_url?: string;
-  linkedin_url?: string;
-  portfolio_url?: string;
-  resume_url?: string;
-  has_no_experience?: boolean;
-}
-
 export default function ProfilePage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const [tab, setTab] = useState(0);
-  const [profile, setProfile] = useState<ProfileData>({});
+  const [profile, setProfile] = useState<any>({});
   const [skills, setSkills] = useState<Skill[]>([]);
   const [experiences, setExperiences] = useState<WorkExperience[]>([]);
   const [education, setEducation] = useState<Education[]>([]);
@@ -120,6 +111,10 @@ export default function ProfilePage() {
     current: false
   });
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const fetchProfile = useCallback(async () => {
     try {
       const response = await fetch('/api/profile');
@@ -145,8 +140,18 @@ export default function ProfilePage() {
     }
   }, []);
 
-  // Calculate completion using a separate function that's called when dependencies change
-  const updateCompletion = useCallback(() => {
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push('/login');
+    }
+    if (user && mounted) {
+      fetchProfile();
+    }
+  }, [user, authLoading, router, fetchProfile, mounted]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    
     let score = 0;
     if (formData.bio && formData.bio.length > 50) score += 10;
     else if (formData.bio) score += 5;
@@ -167,26 +172,7 @@ export default function ProfilePage() {
       score += 10;
     }
     setCompletionPercentage(Math.min(score, 100));
-  }, [formData, profile, skills, experiences, education, hasNoExperience]);
-
-  // Update completion when dependencies change
-  useEffect(() => {
-    updateCompletion();
-  }, [updateCompletion]);
-
-  // Redirect if not authenticated
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, authLoading, router]);
-
-  // Fetch profile when user is authenticated
-  useEffect(() => {
-    if (user) {
-      fetchProfile();
-    }
-  }, [user, fetchProfile]);
+  }, [formData, profile, skills, experiences, education, hasNoExperience, mounted]);
 
   const saveBasicInfo = async () => {
     setSaving(true);
@@ -214,89 +200,69 @@ export default function ProfilePage() {
     }
   };
 
-  const handleResumeUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    if (file.type !== 'application/pdf') {
-      setError('Please upload a PDF file');
+  const addEducation = async () => {
+    if (!newEdu.institution || !newEdu.degree) {
+      setError('Institution and degree are required');
       return;
     }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setError('File size must be less than 5MB');
-      return;
-    }
-
-    setUploading(true);
-    setError('');
     
-    const uploadFormData = new FormData();
-    uploadFormData.append('resume', file);
-
+    setSaving(true);
     try {
-      const response = await fetch('/api/profile/resume', {
+      const response = await fetch('/api/education', {
         method: 'POST',
-        body: uploadFormData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          institution: newEdu.institution,
+          degree: newEdu.degree,
+          field: newEdu.field,
+          startDate: newEdu.startDate,
+          endDate: newEdu.endDate,
+          current: newEdu.current
+        }),
       });
-
-      const data = await response.json();
-
+      
       if (response.ok) {
-        setSuccess('Resume uploaded successfully!');
-        setProfile({ ...profile, resume_url: data.url });
+        setEduDialogOpen(false);
+        setNewEdu({
+          institution: '', degree: '', field: '',
+          startDate: '', endDate: '', current: false
+        });
+        fetchProfile();
+        setSuccess('Education added!');
         setTimeout(() => setSuccess(''), 3000);
       } else {
-        setError(data.error || 'Upload failed');
+        const data = await response.json();
+        setError(data.error || 'Failed to add education');
       }
     } catch {
-      setError('Network error. Please try again.');
+      setError('Error adding education');
     } finally {
-      setUploading(false);
+      setSaving(false);
     }
   };
 
-  const deleteResume = async () => {
+  const deleteEducation = async (id: number) => {
     setSaving(true);
     try {
-      const response = await fetch('/api/profile/resume', {
+      const response = await fetch(`/api/education?id=${id}`, {
         method: 'DELETE',
       });
       
       if (response.ok) {
-        setSuccess('Resume deleted');
-        setProfile({ ...profile, resume_url: undefined });
-        setTimeout(() => setSuccess(''), 3000);
-      }
-    } catch {
-      setError('Error deleting resume');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const markNoExperience = async () => {
-    setSaving(true);
-    try {
-      const response = await fetch('/api/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, hasNoExperience: true }),
-      });
-      
-      if (response.ok) {
-        setHasNoExperience(true);
-        setSuccess("We'll find entry-level opportunities for you.");
-        setTimeout(() => setSuccess(''), 4000);
         fetchProfile();
+        setSuccess('Education deleted');
+        setTimeout(() => setSuccess(''), 3000);
+      } else {
+        setError('Failed to delete education');
       }
     } catch {
-      setError('Failed to update');
+      setError('Error deleting education');
     } finally {
       setSaving(false);
     }
   };
 
+  // Other functions (addSkill, removeSkill, addExperience, deleteExperience, etc.)
   const addSkill = async () => {
     if (!newSkill.name.trim()) {
       setError('Please enter a skill name');
@@ -406,61 +372,90 @@ export default function ProfilePage() {
     }
   };
 
-  const addEducation = async () => {
-    if (!newEdu.institution || !newEdu.degree) {
-      setError('Institution and degree are required');
+  const handleResumeUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== 'application/pdf') {
+      setError('Please upload a PDF file');
       return;
     }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('File size must be less than 5MB');
+      return;
+    }
+
+    setUploading(true);
+    setError('');
     
-    setSaving(true);
+    const uploadFormData = new FormData();
+    uploadFormData.append('resume', file);
+
     try {
-      const response = await fetch('/api/education', {
+      const response = await fetch('/api/profile/resume', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newEdu),
+        body: uploadFormData,
       });
-      
+
+      const data = await response.json();
+
       if (response.ok) {
-        setEduDialogOpen(false);
-        setNewEdu({
-          institution: '', degree: '', field: '',
-          startDate: '', endDate: '', current: false
-        });
-        fetchProfile();
-        setSuccess('Education added!');
+        setSuccess('Resume uploaded successfully!');
+        setProfile({ ...profile, resume_url: data.url });
         setTimeout(() => setSuccess(''), 3000);
       } else {
-        setError('Failed to add education');
+        setError(data.error || 'Upload failed');
       }
     } catch {
-      setError('Error adding education');
+      setError('Network error. Please try again.');
     } finally {
-      setSaving(false);
+      setUploading(false);
     }
   };
 
-  const deleteEducation = async (id: number) => {
+  const deleteResume = async () => {
     setSaving(true);
     try {
-      const response = await fetch(`/api/education?id=${id}`, {
+      const response = await fetch('/api/profile/resume', {
         method: 'DELETE',
       });
       
       if (response.ok) {
-        fetchProfile();
-        setSuccess('Education deleted');
+        setSuccess('Resume deleted');
+        setProfile({ ...profile, resume_url: null });
         setTimeout(() => setSuccess(''), 3000);
-      } else {
-        setError('Failed to delete education');
       }
     } catch {
-      setError('Error deleting education');
+      setError('Error deleting resume');
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading || authLoading) {
+  const markNoExperience = async () => {
+    setSaving(true);
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, hasNoExperience: true }),
+      });
+      
+      if (response.ok) {
+        setHasNoExperience(true);
+        setSuccess("We'll find entry-level opportunities for you.");
+        setTimeout(() => setSuccess(''), 4000);
+        fetchProfile();
+      }
+    } catch {
+      setError('Failed to update');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!mounted || loading || authLoading) {
     return (
       <Container>
         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
@@ -469,6 +464,8 @@ export default function ProfilePage() {
       </Container>
     );
   }
+
+  const isBeginner = experiences.length === 0 && !hasNoExperience;
 
   return (
     <Container maxWidth="lg">
@@ -480,14 +477,27 @@ export default function ProfilePage() {
         <Card sx={{ mb: 4, bgcolor: '#f5f5f5' }}>
           <CardContent>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-              <Typography variant="h6">Profile Completion</Typography>
+              <Typography variant="h6">
+                {isBeginner ? "🎓 Getting Started" : "Profile Completion"}
+              </Typography>
               <Typography variant="h5" sx={{ color: '#1976d2', fontWeight: 'bold' }}>
                 {completionPercentage}%
               </Typography>
             </Box>
-            <LinearProgress variant="determinate" value={completionPercentage} sx={{ height: 8, borderRadius: 4, mb: 1 }} />
+            <LinearProgress 
+              variant="determinate" 
+              value={completionPercentage} 
+              sx={{ height: 8, borderRadius: 4, mb: 1 }}
+              color={completionPercentage >= 70 ? "success" : "primary"}
+            />
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {completionPercentage === 100 ? 'Perfect! Your profile is complete.' : `Complete your profile to get better matches (${completionPercentage}% done)`}
+              {isBeginner ? (
+                "🌟 New to the workforce? Don't worry! Focus on adding skills and education."
+              ) : completionPercentage === 100 ? (
+                "🎉 Perfect! Your profile is complete and ready for matching."
+              ) : (
+                `Complete your profile to get better job matches (${completionPercentage}% complete)`
+              )}
             </Typography>
           </CardContent>
         </Card>
@@ -650,7 +660,7 @@ export default function ProfilePage() {
         {tab === 1 && (
           <Paper sx={{ p: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
-              <Typography variant="h6">My Skills</Typography>
+              <Typography variant="h6">My Skills ({skills.length})</Typography>
               <Button variant="contained" startIcon={<AddIcon />} onClick={() => setSkillDialogOpen(true)}>
                 Add Skill
               </Button>
@@ -658,7 +668,7 @@ export default function ProfilePage() {
             
             {skills.length === 0 ? (
               <Typography sx={{ color: 'text.secondary', textAlign: 'center', py: 4 }}>
-                No skills added yet. Click &quot;Add Skill&quot; to get started.
+                No skills added yet. Click "Add Skill" to get started.
               </Typography>
             ) : (
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
@@ -674,6 +684,12 @@ export default function ProfilePage() {
                 ))}
               </Box>
             )}
+            
+            <Box sx={{ mt: 3, p: 2, bgcolor: '#e3f2fd', borderRadius: 1 }}>
+              <Typography variant="body2" sx={{ color: '#1976d2' }}>
+                💡 Tip: Add at least 5 skills to become a "Skill Master". Expert-level skills rank higher.
+              </Typography>
+            </Box>
           </Paper>
         )}
 
@@ -681,17 +697,17 @@ export default function ProfilePage() {
         {tab === 2 && (
           <Paper sx={{ p: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
-              <Typography variant="h6">Work Experience</Typography>
+              <Typography variant="h6">Work Experience ({experiences.length})</Typography>
               {!hasNoExperience && experiences.length === 0 && (
-                <Button variant="outlined" onClick={markNoExperience}>
-                  No Experience
+                <Button variant="outlined" color="info" onClick={markNoExperience} disabled={saving}>
+                  I Have No Work Experience
                 </Button>
               )}
             </Box>
             
             {hasNoExperience ? (
               <Alert severity="info">
-                You indicated you have no work experience. We&apos;ll match you with entry-level positions.
+                You indicated you have no work experience. We'll match you with entry-level positions.
               </Alert>
             ) : experiences.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 4 }}>
@@ -734,7 +750,7 @@ export default function ProfilePage() {
         {tab === 3 && (
           <Paper sx={{ p: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
-              <Typography variant="h6">Education</Typography>
+              <Typography variant="h6">Education ({education.length})</Typography>
               <Button variant="contained" startIcon={<AddIcon />} onClick={() => setEduDialogOpen(true)}>
                 Add Education
               </Button>
@@ -801,6 +817,7 @@ export default function ProfilePage() {
             value={newSkill.years}
             onChange={(e) => setNewSkill({ ...newSkill, years: parseInt(e.target.value) || 0 })}
             margin="normal"
+            slotProps={{ input: { inputProps: { min: 0, max: 50 } } }}
           />
         </DialogContent>
         <DialogActions>
@@ -887,13 +904,17 @@ export default function ProfilePage() {
             value={newEdu.institution}
             onChange={(e) => setNewEdu({ ...newEdu, institution: e.target.value })}
             margin="normal"
+            required
+            placeholder="e.g., Addis Ababa University, Coursera"
           />
           <TextField
             fullWidth
-            label="Degree"
+            label="Degree / Certificate"
             value={newEdu.degree}
             onChange={(e) => setNewEdu({ ...newEdu, degree: e.target.value })}
             margin="normal"
+            required
+            placeholder="e.g., Bachelor's in CS, Web Development Certificate"
           />
           <TextField
             fullWidth
@@ -901,26 +922,33 @@ export default function ProfilePage() {
             value={newEdu.field}
             onChange={(e) => setNewEdu({ ...newEdu, field: e.target.value })}
             margin="normal"
+            placeholder="e.g., Computer Science, Business"
           />
-          <TextField
-            fullWidth
-            label="Start Date"
-            type="date"
-            value={newEdu.startDate}
-            onChange={(e) => setNewEdu({ ...newEdu, startDate: e.target.value })}
-            margin="normal"
-            slotProps={{ htmlInput: { shrink: true } }}
-          />
-          <TextField
-            fullWidth
-            label="End Date"
-            type="date"
-            value={newEdu.endDate}
-            onChange={(e) => setNewEdu({ ...newEdu, endDate: e.target.value })}
-            margin="normal"
-            slotProps={{ htmlInput: { shrink: true } }}
-            disabled={newEdu.current}
-          />
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 6 }}>
+              <TextField
+                fullWidth
+                label="Start Date"
+                type="date"
+                value={newEdu.startDate}
+                onChange={(e) => setNewEdu({ ...newEdu, startDate: e.target.value })}
+                margin="normal"
+                slotProps={{ htmlInput: { shrink: true } }}
+              />
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <TextField
+                fullWidth
+                label="End Date"
+                type="date"
+                value={newEdu.endDate}
+                onChange={(e) => setNewEdu({ ...newEdu, endDate: e.target.value })}
+                margin="normal"
+                slotProps={{ htmlInput: { shrink: true } }}
+                disabled={newEdu.current}
+              />
+            </Grid>
+          </Grid>
           <Box sx={{ display: 'flex', alignItems: 'center', mt: 2 }}>
             <input
               type="checkbox"

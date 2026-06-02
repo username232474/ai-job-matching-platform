@@ -29,6 +29,18 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
+## Employer Analytics and Hiring Intelligence
+
+This application includes employer-facing analytics and hiring workflow pages for tracking open jobs, reviewing applicant pipelines, and comparing candidates.
+
+Available employer pages:
+
+- `/employer/dashboard` — employer performance metrics, job summaries, and quick actions
+- `/employer/pipeline` — candidate pipeline view with application stage counts and recent applicants
+- `/employer/insights` — hiring recommendations with ranked match signals
+- `/employer/compare` — side-by-side candidate comparison across top applicants
+- `/employer/talent-pool` — talent pool browsing for high-potential job seekers
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.

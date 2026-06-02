@@ -27,6 +27,7 @@ import PsychologyIcon from '@mui/icons-material/Psychology';
 import PeopleIcon from '@mui/icons-material/People';
 import AddIcon from '@mui/icons-material/Add';
 import JobCard from '@/components/jobs/JobCard';
+import ClientDate from '@/components/ClientDate';
 
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
@@ -197,7 +198,7 @@ export default function DashboardPage() {
                         <TableCell>
                           <Chip label={job.is_active ? 'Active' : 'Paused'} size="small" color={job.is_active ? 'success' : 'default'} />
                         </TableCell>
-                        <TableCell>{new Date(job.created_at).toLocaleDateString()}</TableCell>
+                        <TableCell><ClientDate iso={job.created_at} format="date" /></TableCell>
                         <TableCell align="center">
                           <Button size="small" onClick={() => router.push(`/jobs/${job.id}`)}>View</Button>
                         </TableCell>

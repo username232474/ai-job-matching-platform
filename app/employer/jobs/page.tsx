@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import { Container, Box, Typography, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip, IconButton, Alert, CircularProgress } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import ClientDate from '@/components/ClientDate';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -64,7 +65,7 @@ export default function EmployerJobsPage() {
                   <TableCell>{job.location || 'Remote'}</TableCell>
                   <TableCell><Chip label={job.job_type} size="small" /></TableCell>
                   <TableCell><Chip label={job.is_active ? 'Active' : 'Paused'} color={job.is_active ? 'success' : 'default'} size="small" /></TableCell>
-                  <TableCell>{new Date(job.created_at).toLocaleDateString()}</TableCell>
+                  <TableCell><ClientDate iso={job.created_at} format="date" /></TableCell>
                   <TableCell align="center">
                     <IconButton size="small" onClick={() => router.push(`/jobs/${job.id}`)}><VisibilityIcon /></IconButton>
                     <IconButton size="small" onClick={() => router.push(`/jobs/${job.id}/edit`)}><EditIcon /></IconButton>

@@ -24,7 +24,6 @@ import {
   Toolbar,
   Menu,
   MenuItem,
-  CircularProgress,
   Fab,
   Dialog,
   DialogTitle,
@@ -40,7 +39,6 @@ import WorkIcon from '@mui/icons-material/Work';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import PeopleIcon from '@mui/icons-material/People';
 import StarIcon from '@mui/icons-material/Star';
-import SearchIcon from '@mui/icons-material/Search';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CalculateIcon from '@mui/icons-material/Calculate';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
@@ -57,22 +55,14 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import LoginIcon from '@mui/icons-material/Login';
 import AppRegistrationIcon from '@mui/icons-material/AppRegistration';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import VerifiedIcon from '@mui/icons-material/Verified';
 import ChatIcon from '@mui/icons-material/Chat';
 import CloseIcon from '@mui/icons-material/Close';
 import SendIcon from '@mui/icons-material/Send';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 import PlayCircleIcon from '@mui/icons-material/PlayCircle';
-import PauseIcon from '@mui/icons-material/Pause';
 import GoogleIcon from '@mui/icons-material/Google';
 import AppleIcon from '@mui/icons-material/Apple';
-import LocationOnIcon from '@mui/icons-material/LocationOn';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
-import SecurityIcon from '@mui/icons-material/Security';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import FlagIcon from '@mui/icons-material/Flag';
-import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
-import DescriptionIcon from '@mui/icons-material/Description';
 
 // Animated Counter Component
 const AnimatedCounter = ({ end, duration = 2.5, suffix = '' }: { end: number; duration?: number; suffix?: string }) => {
@@ -110,7 +100,7 @@ const SectionWrapper = ({ children, delay = 0 }: { children: React.ReactNode; de
   );
 };
 
-// Animated Background with Slow Zoom Effect
+// Animated Background with Slow Zoom Video
 const AnimatedBackground = () => {
   return (
     <motion.div
@@ -122,36 +112,35 @@ const AnimatedBackground = () => {
         bottom: 0,
         overflow: 'hidden',
       }}
+      animate={{ scale: [1, 1.03, 1] }}
+      transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
     >
-      <motion.div
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
         style={{
           position: 'absolute',
-          top: '-10%',
-          left: '-10%',
-          right: '-10%',
-          bottom: '-10%',
-          backgroundImage: 'url(https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1920&h=1080&fit=crop)',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
         }}
-        animate={{
-          scale: [1, 1.05, 1],
-        }}
-        transition={{
-          duration: 20,
-          repeat: Infinity,
-          ease: 'linear',
-        }}
-      />
-      <motion.div
+        poster="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1920&h=1080&fit=crop"
+      >
+        <source src="https://assets.mixkit.co/videos/preview/mixkit-software-engineer-working-on-code-in-the-office-32732-large.mp4" type="video/mp4" />
+      </video>
+
+      <div
         style={{
           position: 'absolute',
           top: 0,
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'linear-gradient(135deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.6) 100%)',
+          background: 'linear-gradient(135deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.6) 100%)',
         }}
       />
     </motion.div>
@@ -186,77 +175,6 @@ const ScrollingCompanies = () => {
   );
 };
 
-// Auto-Playing Video Demo Component
-const VideoDemo = () => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.play().catch(error => {
-        console.log('Auto-play prevented:', error);
-      });
-    }
-  }, []);
-
-  return (
-    <Card sx={{ overflow: 'hidden', borderRadius: 4, boxShadow: 8 }}>
-      <video
-        ref={videoRef}
-        width="100%"
-        height="auto"
-        autoPlay
-        loop
-        muted
-        playsInline
-        style={{ display: 'block' }}
-        poster="https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&h=450&fit=crop"
-      >
-        <source src="https://assets.mixkit.co/videos/preview/mixkit-typing-on-laptop-keyboard-close-up-41580-large.mp4" type="video/mp4" />
-        Your browser does not support the video tag.
-      </video>
-    </Card>
-  );
-};
-
-// Match Score Card Component
-const MatchScoreCard = ({ score, title, company }: { score: number; title: string; company: string }) => {
-  const getScoreColor = () => {
-    if (score >= 80) return '#22c55e';
-    if (score >= 60) return '#f59e0b';
-    return '#ef4444';
-  };
-
-  return (
-    <Card sx={{ p: 2, textAlign: 'center', '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 }, transition: 'all 0.3s' }}>
-      <Box sx={{ position: 'relative', display: 'inline-flex', mb: 1 }}>
-        <CircularProgress
-          variant="determinate"
-          value={score}
-          size={80}
-          thickness={5}
-          sx={{ color: getScoreColor() }}
-        />
-        <Box
-          sx={{
-            top: 0,
-            left: 0,
-            bottom: 0,
-            right: 0,
-            position: 'absolute',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Typography variant="h6" sx={{ fontWeight: 'bold' }}>{score}%</Typography>
-        </Box>
-      </Box>
-      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{title}</Typography>
-      <Typography variant="caption" color="text.secondary">{company}</Typography>
-    </Card>
-  );
-};
-
 // Feature Card with Image
 const FeatureCard = ({ icon, title, description, color, image }: { icon: React.ReactNode; title: string; description: string; color: string; image: string }) => {
   return (
@@ -279,8 +197,17 @@ const FeatureCard = ({ icon, title, description, color, image }: { icon: React.R
   );
 };
 
+interface JobCardProps {
+  title: string;
+  company: string;
+  type: string;
+  date: string;
+  deadline: string;
+  description: string;
+}
+
 // Job Card Component (like EthioJobs)
-const JobCard = ({ title, company, type, date, deadline, description }: any) => {
+const JobCard = ({ title, company, type, date, deadline, description }: JobCardProps) => {
   return (
     <Card sx={{ mb: 2, '&:hover': { transform: 'translateY(-2px)', boxShadow: 6 }, transition: 'all 0.3s' }}>
       <CardContent>
@@ -310,7 +237,7 @@ const ChatPopup = () => {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([
-    { text: "Hi there! 👋 I'm your AI assistant. How can I help you today?", isBot: true, time: new Date().toLocaleTimeString() },
+    { text: "Hi there! 👋 I'm your AI assistant. How can I help you today?", isBot: true, time: '' },
   ]);
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<null | HTMLDivElement>(null);
@@ -561,13 +488,6 @@ export default function LandingPage() {
       color: '#8b5cf6',
       image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=400&h=160&fit=crop'
     },
-  ];
-
-  const sampleMatches = [
-    { score: 92, title: 'Senior React Developer', company: 'Google' },
-    { score: 78, title: 'Frontend Engineer', company: 'Microsoft' },
-    { score: 65, title: 'Full Stack Developer', company: 'Amazon' },
-    { score: 88, title: 'UI/UX Designer', company: 'Apple' },
   ];
 
   const stats = [

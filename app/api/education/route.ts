@@ -4,51 +4,68 @@ import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 
 const sql = neon(process.env.DATABASE_URL!);
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
+const SECRET = process.env.JWT_SECRET || 'secret';
 
-interface JwtPayload {
-  id: number;
-  email: string;
-  name: string;
-  role: string;
-}
-
-async function getCurrentUser(): Promise<JwtPayload | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
+async function getUser() {
+  const token = (await cookies()).get('auth_token')?.value;
   if (!token) return null;
   try {
-    return jwt.verify(token, JWT_SECRET) as JwtPayload;
+    return jwt.verify(token, SECRET) as any;
   } catch {
     return null;
   }
 }
 
+// POST - Add education
 export async function POST(request: Request) {
   try {
-    const user = await getCurrentUser();
+    const user = await getUser();
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { institution, degree, field, startDate, endDate, current } = body;
+    const { institution, degree, field, startDate, endDate, current } = await request.json();
+
+    if (!institution || !degree) {
+      return NextResponse.json({ error: 'Institution and degree are required' }, { status: 400 });
+    }
 
     const result = await sql`
       INSERT INTO education (user_id, institution, degree, field, start_date, end_date, current)
-      VALUES (${user.id}, ${institution}, ${degree}, ${field}, ${startDate}, ${endDate}, ${current || false})
+      VALUES (${user.id}, ${institution}, ${degree}, ${field || null}, ${startDate || null}, ${endDate || null}, ${current || false})
       RETURNING *
     `;
 
     return NextResponse.json({ success: true, education: result[0] });
-  } catch {
+  } catch (error) {
+    console.error('Add education error:', error);
     return NextResponse.json({ error: 'Failed to add education' }, { status: 500 });
   }
 }
 
+// GET - Get user's education
+export async function GET() {
+  try {
+    const user = await getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const education = await sql`
+      SELECT * FROM education WHERE user_id = ${user.id} ORDER BY start_date DESC
+    `;
+
+    return NextResponse.json({ education });
+  } catch (error) {
+    console.error('Get education error:', error);
+    return NextResponse.json({ error: 'Failed to fetch education' }, { status: 500 });
+  }
+}
+
+// DELETE - Delete education
 export async function DELETE(request: Request) {
   try {
-    const user = await getCurrentUser();
+    const user = await getUser();
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -65,7 +82,8 @@ export async function DELETE(request: Request) {
     `;
 
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (error) {
+    console.error('Delete education error:', error);
     return NextResponse.json({ error: 'Failed to delete education' }, { status: 500 });
   }
 }

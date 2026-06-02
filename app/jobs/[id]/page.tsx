@@ -21,6 +21,7 @@ import LocationOnIcon from '@mui/icons-material/LocationOn';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import WorkIcon from '@mui/icons-material/Work';
 import BusinessIcon from '@mui/icons-material/Business';
+import ClientDate from '@/components/ClientDate';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -152,7 +153,7 @@ export default function JobDetailPage({ params }: PageProps) {
             <Box sx={{ mb: 2 }}>
               <Typography variant="body2" color="text.secondary">Posted</Typography>
               <Typography variant="body1">
-                {new Date(job.created_at).toLocaleDateString()}
+                <ClientDate iso={job.created_at} format="date" />
               </Typography>
             </Box>
 

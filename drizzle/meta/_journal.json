@@ -15,6 +15,13 @@
       "when": 1779462655304,
       "tag": "0001_slimy_captain_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1779954703620,
+      "tag": "0002_bouncy_wild_child",
+      "breakpoints": true
     }
   ]
 }

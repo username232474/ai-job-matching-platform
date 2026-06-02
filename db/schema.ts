@@ -111,3 +111,15 @@ export const education = pgTable('education', {
   endDate: timestamp('end_date'),
   current: boolean('current').default(false),
 });
+
+// Talent Pool table
+export const talentPool = pgTable('talent_pool', {
+  id: serial('id').primaryKey(),
+  employerId: integer('employer_id').references(() => users.id),
+  candidateId: integer('candidate_id').references(() => users.id),
+  notes: text('notes'),
+  status: varchar('status', { length: 50 }).default('saved'),
+  matchScore: decimal('match_score', { precision: 5, scale: 2 }),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});

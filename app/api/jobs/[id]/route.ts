@@ -17,7 +17,8 @@ async function getUser() {
 }
 
 // GET - Job details
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, context: { params: any }) {
+  const { params } = context;
   const jobId = parseInt(params.id);
   
   const jobs = await sql`
@@ -40,7 +41,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
 }
 
 // PUT - Update job
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
+export async function PUT(req: Request, context: { params: any }) {
+  const { params } = context;
   const user = await getUser();
   const jobId = parseInt(params.id);
   
@@ -64,7 +66,8 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 }
 
 // DELETE - Delete job
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, context: { params: any }) {
+  const { params } = context;
   const user = await getUser();
   const jobId = parseInt(params.id);
   

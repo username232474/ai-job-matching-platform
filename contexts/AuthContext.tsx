@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 interface User {
   id: string;
@@ -19,36 +20,29 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        console.log('Checking authentication...');
         const response = await fetch('/api/auth/me');
         if (response.ok) {
           const data = await response.json();
-          console.log('User found:', data.user);
           setUser(data.user);
-        } else {
-          console.log('No user found');
-          setUser(null);
         }
       } catch (error) {
         console.error('Auth check failed:', error);
-        setUser(null);
       } finally {
         setLoading(false);
       }
     };
-    
     checkAuth();
   }, []);
 
   const login = async (email: string, password: string) => {
-    console.log('Attempting login...');
     const response = await fetch('/api/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -61,14 +55,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(data.error || 'Login failed');
     }
 
-    console.log('Login successful:', data.user);
     setUser(data.user);
-    
-    window.location.href = '/dashboard';
+    router.push('/dashboard');
   };
 
   const register = async (name: string, email: string, password: string, role: string) => {
-    console.log('Attempting registration...');
     const response = await fetch('/api/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -78,21 +69,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error('Registration failed:', data);
       throw new Error(data.error || 'Registration failed');
     }
 
-    console.log('Registration successful:', data.user);
     setUser(data.user);
-    
-    window.location.href = '/dashboard';
+    router.push('/dashboard');
   };
 
   const logout = async () => {
-    console.log('Logging out...');
     await fetch('/api/logout', { method: 'POST' });
     setUser(null);
-    window.location.href = '/login';
+    router.push('/login');
   };
 
   return (
@@ -102,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useAuth(): AuthContextType {
+export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
