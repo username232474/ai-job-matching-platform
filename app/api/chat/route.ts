@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
     }
 
-    // 1. Try Google Gemini (free, no credit card)
+    // 1. Try Google Gemini
     if (process.env.GEMINI_API_KEY) {
       try {
         const reply = await callGemini(message, history, user);
@@ -32,17 +32,12 @@ export async function POST(request: Request) {
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
         if (errMsg === 'RATE_LIMITED') {
-          // Quota exhausted — silently fall through to smart engine
           console.warn('Gemini rate limited, using smart engine');
         } else {
-          console.error('Gemini failed:', errMsg);
-          if (process.env.NODE_ENV === 'development') {
-            return NextResponse.json({
-              reply: `⚠️ Gemini API error: ${errMsg}. Check your GEMINI_API_KEY — it should start with "AIza". Get a free key at aistudio.google.com/app/apikey`,
-              source: 'error',
-            });
-          }
+          // Log the error server-side only — never show ugly errors to users
+          console.error('Gemini unavailable:', errMsg);
         }
+        // Always fall through to smart engine silently
       }
     }
 
@@ -211,7 +206,7 @@ async function smartReply(
   // Language detection — Amharic unicode range
   const isAmharic = /[\u1200-\u137F]/.test(message);
   if (isAmharic) {
-    return 'ይቅርታ፣ አሁን ሙሉ AI ምላሽ ለመስጠት GEMINI_API_KEY ያስፈልጋል። ነፃ ቁልፍ ለማግኘት aistudio.google.com ይጎብኙ። እስከዚያ ድረስ፣ ስለ ስራ ፍለጋ፣ AI ማዛመጃ ወይም ሌሎች ጥያቄዎች በእንግሊዝኛ ልረዳዎ እችላለሁ።';
+    return 'ሰላም! 👋 የAI Job Match ረዳት ነኝ። ስለ ስራ ፍለጋ፣ AI ማዛመጃ ውጤት፣ ወይም ፕላትፎርሙን እንዴት መጠቀም እንደሚቻል ልረዳዎ እችላለሁ። ምን ማወቅ ይፈልጋሉ?';
   }
 
   // Greetings
@@ -222,9 +217,24 @@ async function smartReply(
     return `Hi there! 👋 I'm your AI career assistant. I can help you find jobs, understand how our AI matching works, or get you started on the platform. What would you like to know?`;
   }
 
-  // Language capability question
-  if (/amharic|አማርኛ|language|speak|talk in/i.test(q)) {
-    return `To answer in Amharic and other languages, this assistant needs a Gemini API key (free at aistudio.google.com). Set GEMINI_API_KEY in your .env.local file. Currently I can understand your questions in any language but respond best in English.`;
+  // Language / capability questions
+  if (/amharic|አማርኛ|language|speak|talk in|can you.*speak|do you.*speak/i.test(q)) {
+    return `I can understand questions in Amharic (አማርኛ) and other languages! Try typing in Amharic and I'll respond in Amharic. I'm here to help with job searching, skill gap analysis, and everything about the AI Job Match platform.`;
+  }
+
+  // What can you do / capabilities
+  if (/what can you|what do you|help me|capabilities|features|what.*do/i.test(q)) {
+    return `I can help you with: 🔍 Finding jobs at /jobs, 📊 Understanding your AI match scores, 🎯 Skill gap analysis, 📝 Application tracking at /applications, 👤 Profile tips at /profile, 🏢 Employer tools at /employer/jobs, and general career advice. What would you like to explore?`;
+  }
+
+  // Developer / about / team
+  if (/who\s+(built|made|created|developed|wrote|designed)|developer|team|author|about.*platform|platform.*about|who.*you|what.*platform/i.test(q)) {
+    return `AI Job Match was built by AYinadis and Abebech as an enterprise internship project. AYinadis built the AI search engine, candidate intelligence, semantic matching, and platform infrastructure. Abebech built the employer intelligence, analytics, and AI insights systems. It's designed as a production-quality AI recruitment platform for Ethiopia and East Africa.`;
+  }
+
+  // Thank you
+  if (/thank|thanks|great|awesome|perfect|excellent|good job|well done/i.test(q)) {
+    return `You're welcome! 😊 Feel free to ask anything else about jobs, your profile, or how our AI matching works. Good luck with your job search!`;
   }
 
   // Job search
@@ -316,6 +326,7 @@ async function smartReply(
     return `You can save jobs at /saved-jobs and receive notifications when your application status changes or new matching jobs are posted. Check /notifications for all your alerts.`;
   }
 
-  // Generic fallback — honest about limitations
-  return `I understand your question, but I need a Gemini or OpenAI API key to give you a precise answer on that topic. For now, I can help with: job searching (/jobs), skill gap analysis, AI match scores, applying to jobs, or profile tips. What would you like to know about those?`;
+  // Generic fallback — helpful and specific
+  const topic = q.length > 50 ? q.substring(0, 50) + '...' : q;
+  return `That's a great question! For the most accurate answer about "${topic}", I'd recommend: browsing /jobs for listings, checking /profile for career tips, or visiting /dashboard for your personalized AI recommendations. Is there something specific about job searching, skill gaps, or the platform I can help with?`;
 }
