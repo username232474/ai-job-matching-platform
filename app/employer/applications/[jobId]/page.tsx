@@ -50,10 +50,7 @@ export default function EmployerApplicantsPage() {
 
   useEffect(() => {
     if (!user) return;
-    if (
-      !user.role.toUpperCase().includes('EMPLOYER') &&
-      !user.role.toUpperCase().includes('ADMIN')
-    ) {
+    if (user.role !== 'employer' && user.role !== 'admin') {
       setLoading(false);
       return;
     }
@@ -68,10 +65,7 @@ export default function EmployerApplicantsPage() {
 
   if (authLoading || !user) return null;
 
-  if (
-    !user.role.toUpperCase().includes('EMPLOYER') &&
-    !user.role.toUpperCase().includes('ADMIN')
-  ) {
+  if (user.role !== 'employer' && user.role !== 'admin') {
     return (
       <AppShell>
         <Alert severity="warning">This page is for employers only.</Alert>
