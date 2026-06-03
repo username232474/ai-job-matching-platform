@@ -135,19 +135,25 @@ export function AppShell({
               </Typography>
             </Box>
           </Box>
-          {nav('/dashboard', 'Dashboard')}
-          {user.role.toUpperCase().includes('SEEKER') && nav('/jobs', 'Jobs')}
-          {user.role.toUpperCase().includes('SEEKER') && nav('/saved-jobs', 'Saved')}
-          {user.role.toUpperCase().includes('SEEKER') && nav('/applications', 'Applications')}
+          {/* Job seeker nav */}
+          {user.role === 'job_seeker' && nav('/dashboard', 'Dashboard')}
+          {user.role === 'job_seeker' && nav('/jobs', 'Jobs')}
+          {user.role === 'job_seeker' && nav('/saved-jobs', 'Saved')}
+          {user.role === 'job_seeker' && nav('/applications', 'Applications')}
+          {user.role === 'job_seeker' && nav('/profile', 'Profile')}
+
+          {/* Employer nav */}
+          {user.role === 'employer' && nav('/dashboard', 'Dashboard')}
+          {user.role === 'employer' && nav('/employer/jobs', 'Manage jobs')}
+          {user.role === 'employer' && nav('/jobs/create', 'Post job')}
+          {user.role === 'employer' && nav('/jobs', 'Browse jobs')}
+          {user.role === 'employer' && nav('/profile', 'Profile')}
+
+          {/* Admin nav */}
           {user.role === 'admin' && nav('/admin', 'Admin')}
           {user.role === 'admin' && nav('/search-analytics', 'Search analytics')}
-          {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
-            nav('/employer/jobs', 'Manage jobs')}
-          {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
-            nav('/jobs/create', 'Post job')}
-          {(user.role.toUpperCase().includes('EMPLOYER') || user.role.toUpperCase().includes('ADMIN')) &&
-            nav('/jobs', 'Browse jobs')}
-          {nav('/profile', 'Profile')}
+          {user.role === 'admin' && nav('/jobs', 'Jobs')}
+          {user.role === 'admin' && nav('/profile', 'Profile')}
           
           <IconButton
             color="inherit"
