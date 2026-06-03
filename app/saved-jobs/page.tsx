@@ -52,6 +52,7 @@ export default function SavedJobsPage() {
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
+    if (!authLoading && user && user.role !== 'job_seeker') router.push('/dashboard');
   }, [user, authLoading, router]);
 
   useEffect(() => {

@@ -29,7 +29,7 @@ function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [role, setRole] = useState('candidate');
+  const [role, setRole] = useState('job_seeker');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -114,7 +114,7 @@ function LoginForm() {
                 <FormControl fullWidth margin="normal" required disabled={loading}>
                   <InputLabel>I am a</InputLabel>
                   <Select value={role} label="I am a" onChange={(e) => setRole(e.target.value)}>
-                    <MenuItem value="candidate">Job Seeker</MenuItem>
+                    <MenuItem value="job_seeker">Job Seeker</MenuItem>
                     <MenuItem value="employer">Employer</MenuItem>
                   </Select>
                 </FormControl>
