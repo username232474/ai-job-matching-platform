@@ -152,7 +152,6 @@ export function AppShell({
           <IconButton
             color="inherit"
             onClick={handleNotifClick}
-            onDoubleClick={() => router.push('/notifications')}
             sx={{ mr: 1 }}
             aria-label="Notifications"
           >
@@ -160,9 +159,6 @@ export function AppShell({
               <NotificationsIcon />
             </Badge>
           </IconButton>
-          <Button color="inherit" size="small" onClick={() => router.push('/notifications')} sx={{ mr: 2 }}>
-            All
-          </Button>
 
           <Typography variant="body2" sx={{ mr: 2, opacity: 0.9 }}>
             {user.name}
@@ -235,12 +231,17 @@ export function AppShell({
             notifications.map((notif) => (
               <ListItem
                 key={notif.id}
+                component="button"
                 sx={{
+                  width: '100%',
+                  textAlign: 'left',
                   bgcolor: notif.isRead ? 'transparent' : 'action.hover',
                   cursor: 'pointer',
                   borderBottom: 1,
                   borderColor: 'divider',
                   py: 1.5,
+                  border: 'none',
+                  '&:hover': { bgcolor: 'action.selected' },
                 }}
                 onClick={() => handleNotificationItemClick(notif)}
               >
@@ -270,9 +271,16 @@ export function AppShell({
         {notifications.length > 0 && (
           <>
             <Divider />
-            <Box sx={{ p: 1, display: 'flex', justifyContent: 'center' }}>
+            <Box sx={{ p: 1, display: 'flex', gap: 1 }}>
+              <Button
+                size="small"
+                fullWidth
+                onClick={() => { handleNotifClose(); router.push('/notifications'); }}
+              >
+                View all
+              </Button>
               <Button size="small" color="error" fullWidth onClick={handleClearAll}>
-                Clear All
+                Clear all
               </Button>
             </Box>
           </>
