@@ -314,6 +314,13 @@ export default function LandingPage() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
 
+  // Redirect authenticated users to dashboard
+  useEffect(() => {
+    if (mounted && user) {
+      router.replace('/dashboard');
+    }
+  }, [mounted, user, router]);
+
   const handleMobileMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
     setMobileMenuAnchor(event.currentTarget);
   }, []);
