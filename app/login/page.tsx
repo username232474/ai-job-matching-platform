@@ -76,9 +76,12 @@ function LoginForm() {
       <Container maxWidth="sm">
         <Paper elevation={3} sx={{ p: 4, borderRadius: 2 }}>
           <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <WorkIcon sx={{ fontSize: 48, color: '#667eea', mb: 2 }} />
-            <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
-              AI Job Matching Platform
+            <WorkIcon sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
+            <Typography variant="h4" sx={{ fontWeight: 800, mb: 0.5 }}>
+              TalentIQ
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+              AI Employment Intelligence
             </Typography>
             <Typography variant="body1" color="text.secondary">
               {tab === 0 ? 'Sign in to your account' : 'Create your account'}

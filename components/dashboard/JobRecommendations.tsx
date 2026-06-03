@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import {
   Paper,
   Typography,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemText,
   Box,
   CircularProgress,
+  Chip,
+  Card,
+  CardActionArea,
+  CardContent,
 } from '@mui/material';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { useRouter } from 'next/navigation';
 import { fetchJobRecommendations } from '@/lib/api/recommendations';
 import type { JobRecommendation } from '@/lib/types/jobs';
@@ -36,46 +37,57 @@ export function JobRecommendations() {
     );
   }
 
+  const top = items.slice(0, 5);
+
   return (
-    <Paper sx={{ p: 3 }}>
-      <Typography variant="h6" gutterBottom>
-        Top 5 recommended jobs today
-      </Typography>
-      <List disablePadding>
-        {items.map(({ job, matchScore, reason }) => (
-          <ListItem key={job.id} disablePadding sx={{ mb: 1 }}>
-            <ListItemButton
-              onClick={() => router.push(`/jobs/${job.id}`)}
-              sx={{
-                border: 1,
-                borderColor: 'divider',
-                borderRadius: 1,
-                flexDirection: 'column',
-                alignItems: 'stretch',
-              }}
-            >
-              <Box
-                sx={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  width: '100%',
-                  gap: 2,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <ListItemText
-                  primary={job.title}
-                  secondary={`${job.companyName} · ${reason ?? 'AI match'}`}
-                />
-                <MatchScoreDisplay score={matchScore} size="small" showLabel={false} />
-              </Box>
-            </ListItemButton>
-          </ListItem>
+    <Paper sx={{ p: 3, border: '1px solid', borderColor: 'divider' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, gap: 1, flexWrap: 'wrap' }}>
+        <Typography variant="h6" sx={{ fontWeight: 700 }}>
+          AI job recommendations
+        </Typography>
+        <Chip
+          size="small"
+          icon={<AutoAwesomeIcon />}
+          label="Explainable matching"
+          color="primary"
+          variant="outlined"
+        />
+      </Box>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        {top.map(({ job, matchScore, reason, explanation }) => (
+          <Card key={job.id} variant="outlined" sx={{ borderRadius: 2 }}>
+            <CardActionArea onClick={() => router.push(`/jobs/${job.id}`)}>
+              <CardContent sx={{ py: 2 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    gap: 2,
+                    flexWrap: 'wrap',
+                    alignItems: 'flex-start',
+                  }}
+                >
+                  <Box sx={{ flex: 1, minWidth: 200 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                      {job.title}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {job.companyName} · {job.location || 'Remote'}
+                    </Typography>
+                    <Typography variant="caption" color="primary.main" sx={{ display: 'block', mt: 0.5 }}>
+                      {reason ?? explanation?.primaryReason ?? 'Semantic + behavioral match'}
+                    </Typography>
+                  </Box>
+                  <MatchScoreDisplay score={matchScore} size="small" showLabel={false} />
+                </Box>
+              </CardContent>
+            </CardActionArea>
+          </Card>
         ))}
-      </List>
-      {items.length === 0 && (
+      </Box>
+      {top.length === 0 && (
         <Typography color="text.secondary">
-          Add skills to your profile to get personalized recommendations.
+          Run <strong>npm run setup:demo</strong> or add skills to your profile, then refresh.
         </Typography>
       )}
     </Paper>

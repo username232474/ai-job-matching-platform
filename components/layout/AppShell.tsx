@@ -19,14 +19,20 @@ import {
   Divider,
 } from '@mui/material';
 import NotificationsIcon from '@mui/icons-material/Notifications';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { fetchNotifications, markNotificationsAsRead, clearAllNotifications, NotificationItem } from '@/lib/api/notifications';
+import { BRAND, brandGradient } from '@/lib/theme/brand';
+import { AICopilot } from '@/components/chat/AICopilot';
 
 export function AppShell({
   children,
   maxWidth = 'lg',
+  noPadding = false,
 }: {
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | false;
+  /** Use for full-bleed dashboard heroes */
+  noPadding?: boolean;
 }) {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
@@ -113,15 +119,22 @@ export function AppShell({
 
   return (
     <>
-      <AppBar position="static" elevation={1}>
+      <AppBar position="sticky" elevation={0} sx={{ background: brandGradient }}>
         <Toolbar>
-          <Typography
-            variant="h6"
-            sx={{ flexGrow: 1, cursor: 'pointer' }}
+          <Box
+            sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}
             onClick={() => router.push('/dashboard')}
           >
-            AI Job Match
-          </Typography>
+            <AutoAwesomeIcon sx={{ fontSize: 28 }} />
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 800, lineHeight: 1.1 }}>
+                {BRAND.name}
+              </Typography>
+              <Typography variant="caption" sx={{ opacity: 0.85, display: { xs: 'none', sm: 'block' } }}>
+                {BRAND.tagline}
+              </Typography>
+            </Box>
+          </Box>
           {nav('/dashboard', 'Dashboard')}
           {user.role.toUpperCase().includes('SEEKER') && nav('/jobs', 'Jobs')}
           {user.role.toUpperCase().includes('SEEKER') && nav('/saved-jobs', 'Saved')}
@@ -159,9 +172,24 @@ export function AppShell({
           </Button>
         </Toolbar>
       </AppBar>
-      <Container maxWidth={maxWidth === false ? false : maxWidth} sx={{ py: 4 }}>
-        {children}
-      </Container>
+      <Box
+        component="main"
+        sx={{
+          bgcolor: 'background.default',
+          minHeight: 'calc(100vh - 64px)',
+        }}
+      >
+        {noPadding ? (
+          children
+        ) : (
+          <Container maxWidth={maxWidth === false ? false : maxWidth} sx={{ py: 4 }}>
+            {children}
+          </Container>
+        )}
+      </Box>
+
+      {/* AI Copilot */}
+      <AICopilot />
 
       {/* Notifications Popover */}
       <Popover

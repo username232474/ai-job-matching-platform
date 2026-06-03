@@ -127,7 +127,7 @@ export default function JobsPage() {
   const router = useRouter();
   const { user } = useAuth();
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [aiSearch, setAiSearch] = useState(true);
+  const [aiSearch, setAiSearch] = useState(false);
   const [featuredJobs, setFeaturedJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -168,6 +168,7 @@ export default function JobsPage() {
           setJobs((data.jobs ?? []).map((j: Record<string, unknown>) => normalizeJob(j)));
           return;
         }
+        // Fall back to keyword search if semantic fails (e.g. not logged in)
       }
 
       const params = new URLSearchParams();
@@ -184,7 +185,7 @@ export default function JobsPage() {
       if (response.ok) {
         setJobs((data.jobs || []).map((j: Record<string, unknown>) => normalizeJob(j)));
       } else {
-        setError('Failed to fetch jobs');
+        setError(data.error || 'Failed to fetch jobs');
       }
     } catch (error) {
       console.error('Error fetching jobs:', error);

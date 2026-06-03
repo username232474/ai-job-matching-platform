@@ -9,8 +9,9 @@ import { MuiRegistry } from '@/components/providers/MuiRegistry';
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
-  title: 'AI-Powered Job Matching Platform',
-  description: 'Find your perfect job match with AI',
+  title: 'TalentIQ — AI Employment Intelligence',
+  description:
+    'Enterprise AI recruitment: semantic job matching, explainable recommendations, skill gap analysis, and hiring analytics.',
 };
 
 export default function RootLayout({

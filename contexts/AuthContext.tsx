@@ -92,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     console.log('Logging out...');
     await fetch('/api/logout', { method: 'POST' });
     setUser(null);
-    window.location.href = '/login';
+    window.location.href = '/';
   };
 
   return (
