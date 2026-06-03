@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Fab,
   Dialog,
@@ -12,54 +12,118 @@ import {
   Paper,
   Box,
   Typography,
+  CircularProgress,
+  Chip,
 } from '@mui/material';
 import ChatIcon from '@mui/icons-material/Chat';
 import CloseIcon from '@mui/icons-material/Close';
 import SendIcon from '@mui/icons-material/Send';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 
+interface Message {
+  text: string;
+  isBot: boolean;
+  time: string;
+}
+
+const QUICK_PROMPTS = [
+  'How does AI matching work?',
+  'Find me jobs',
+  'What is a skill gap?',
+  'How do I get started?',
+];
+
 export default function ChatPopup() {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState([
-    { text: "Hi there! 👋 I'm your AI assistant. How can I help you today?", isBot: true, time: new Date().toLocaleTimeString() },
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      text: "Hi there! 👋 I'm your AI career assistant. I can help you find jobs, understand your skill gaps, or explain how our AI matching works. What would you like to know?",
+      isBot: true,
+      time: new Date().toLocaleTimeString(),
+    },
   ]);
   const [isTyping, setIsTyping] = useState(false);
-  const messagesEndRef = useRef<null | HTMLDivElement>(null);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const [history, setHistory] = useState<{ role: string; content: string }[]>([]);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isTyping]);
 
-  const handleSendMessage = async () => {
-    if (!message.trim()) return;
+  useEffect(() => {
+    if (open) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [open]);
 
-    setMessages(prev => [...prev, { text: message, isBot: false, time: new Date().toLocaleTimeString() }]);
+  const sendMessage = useCallback(async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || isTyping) return;
+
+    const userMsg: Message = {
+      text: trimmed,
+      isBot: false,
+      time: new Date().toLocaleTimeString(),
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
     setMessage('');
     setIsTyping(true);
 
-    setTimeout(() => {
-      const responses = [
-        "Thanks for your message! Our AI matching technology can help you find the perfect job. Would you like to learn more?",
-        "Great question! You can get started by creating a free account and building your profile.",
-        "Our platform uses advanced AI to match your skills with the best job opportunities. Want to see how it works?",
-        "I'd be happy to help! You can browse jobs or post a position if you're an employer.",
-      ];
-      const randomResponse = responses[Math.floor(Math.random() * responses.length)];
-      setMessages(prev => [...prev, { text: randomResponse, isBot: true, time: new Date().toLocaleTimeString() }]);
+    const newHistory = [...history, { role: 'user', content: trimmed }];
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: trimmed, history }),
+        credentials: 'include',
+      });
+
+      const data = await res.json();
+      const reply = data.reply ?? "I'm having trouble connecting right now. Please try again in a moment.";
+
+      setHistory([...newHistory, { role: 'assistant', content: reply }]);
+      setMessages((prev) => [
+        ...prev,
+        { text: reply, isBot: true, time: new Date().toLocaleTimeString() },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          text: "Sorry, I couldn't connect to the server. Please check your connection and try again.",
+          isBot: true,
+          time: new Date().toLocaleTimeString(),
+        },
+      ]);
+    } finally {
       setIsTyping(false);
-    }, 1500);
-  };
+    }
+  }, [history, isTyping]);
+
+  const handleSend = useCallback(() => {
+    sendMessage(message);
+  }, [message, sendMessage]);
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    },
+    [handleSend]
+  );
 
   return (
     <>
+      {/* Floating Action Button */}
       <Fab
         color="primary"
-        aria-label="chat"
+        aria-label="Open AI chat assistant"
         onClick={() => setOpen(true)}
         sx={{
           position: 'fixed',
@@ -69,87 +133,182 @@ export default function ChatPopup() {
           bgcolor: '#2563eb',
           '&:hover': { bgcolor: '#1d4ed8', transform: 'scale(1.1)' },
           transition: 'all 0.3s',
+          boxShadow: '0 4px 20px rgba(37,99,235,0.4)',
         }}
       >
         <ChatIcon />
       </Fab>
 
+      {/* Chat Dialog */}
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
         maxWidth="sm"
         fullWidth
+        aria-labelledby="chat-dialog-title"
         sx={{
           '& .MuiDialog-paper': {
-            height: '500px',
+            height: 520,
             borderRadius: 3,
             position: 'fixed',
-            bottom: 80,
+            bottom: 88,
             right: 24,
             m: 0,
-            maxWidth: '380px',
-            width: '380px',
+            maxWidth: 380,
+            width: 380,
+            display: 'flex',
+            flexDirection: 'column',
           },
         }}
       >
-        <DialogTitle sx={{ bgcolor: '#2563eb', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        {/* Header */}
+        <DialogTitle
+          id="chat-dialog-title"
+          sx={{
+            bgcolor: '#2563eb',
+            color: 'white',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            py: 1.5,
+            flexShrink: 0,
+          }}
+        >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <SmartToyIcon />
-            <Typography variant="h6">AI Assistant</Typography>
+            <Box>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+                AI Career Assistant
+              </Typography>
+              <Typography variant="caption" sx={{ opacity: 0.85 }}>
+                Powered by platform intelligence
+              </Typography>
+            </Box>
           </Box>
-          <IconButton onClick={() => setOpen(false)} sx={{ color: 'white' }}>
+          <IconButton onClick={() => setOpen(false)} sx={{ color: 'white' }} aria-label="Close chat">
             <CloseIcon />
           </IconButton>
         </DialogTitle>
-        <DialogContent sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ flex: 1, overflowY: 'auto', maxHeight: '350px' }}>
-            {messages.map((msg, idx) => (
-              <Box
-                key={idx}
+
+        {/* Messages */}
+        <DialogContent
+          sx={{
+            p: 2,
+            flex: 1,
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1,
+          }}
+        >
+          {messages.map((msg, idx) => (
+            <Box
+              key={idx}
+              sx={{
+                display: 'flex',
+                justifyContent: msg.isBot ? 'flex-start' : 'flex-end',
+              }}
+            >
+              <Paper
+                elevation={0}
                 sx={{
-                  display: 'flex',
-                  justifyContent: msg.isBot ? 'flex-start' : 'flex-end',
-                  mb: 2,
+                  p: 1.5,
+                  maxWidth: '82%',
+                  bgcolor: msg.isBot ? '#f1f5f9' : '#2563eb',
+                  color: msg.isBot ? '#1e293b' : 'white',
+                  borderRadius: msg.isBot ? '4px 16px 16px 16px' : '16px 4px 16px 16px',
                 }}
               >
-                <Paper
-                  sx={{
-                    p: 1.5,
-                    maxWidth: '80%',
-                    bgcolor: msg.isBot ? '#f5f5f5' : '#2563eb',
-                    color: msg.isBot ? '#333' : 'white',
-                    borderRadius: 2,
-                  }}
+                <Typography variant="body2" sx={{ lineHeight: 1.5 }}>
+                  {msg.text}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{ opacity: 0.6, display: 'block', mt: 0.5, fontSize: '0.65rem' }}
                 >
-                  <Typography variant="body2">{msg.text}</Typography>
-                  <Typography variant="caption" sx={{ opacity: 0.7, display: 'block', mt: 0.5 }}>
-                    {msg.time}
+                  {msg.time}
+                </Typography>
+              </Paper>
+            </Box>
+          ))}
+
+          {isTyping && (
+            <Box sx={{ display: 'flex', justifyContent: 'flex-start' }}>
+              <Paper
+                elevation={0}
+                sx={{ p: 1.5, bgcolor: '#f1f5f9', borderRadius: '4px 16px 16px 16px' }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <CircularProgress size={12} thickness={5} />
+                  <Typography variant="caption" color="text.secondary">
+                    Thinking...
                   </Typography>
-                </Paper>
-              </Box>
-            ))}
-            {isTyping && (
-              <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 2 }}>
-                <Paper sx={{ p: 1.5, bgcolor: '#f5f5f5', borderRadius: 2 }}>
-                  <Typography variant="body2">AI is typing...</Typography>
-                </Paper>
-              </Box>
-            )}
-            <div ref={messagesEndRef} />
-          </Box>
+                </Box>
+              </Paper>
+            </Box>
+          )}
+
+          <div ref={messagesEndRef} />
         </DialogContent>
-        <DialogActions sx={{ p: 2, borderTop: '1px solid #e0e0e0' }}>
+
+        {/* Quick prompts — only show when no conversation yet */}
+        {messages.length <= 1 && (
+          <Box sx={{ px: 2, pb: 1, display: 'flex', gap: 0.5, flexWrap: 'wrap', flexShrink: 0 }}>
+            {QUICK_PROMPTS.map((prompt) => (
+              <Chip
+                key={prompt}
+                label={prompt}
+                size="small"
+                onClick={() => sendMessage(prompt)}
+                sx={{
+                  cursor: 'pointer',
+                  fontSize: '0.7rem',
+                  bgcolor: '#e0e7ff',
+                  color: '#2563eb',
+                  '&:hover': { bgcolor: '#c7d2fe' },
+                }}
+              />
+            ))}
+          </Box>
+        )}
+
+        {/* Input */}
+        <DialogActions
+          sx={{ p: 1.5, borderTop: '1px solid #e2e8f0', gap: 1, flexShrink: 0 }}
+        >
           <TextField
+            inputRef={inputRef}
             fullWidth
-            placeholder="Type your message..."
+            placeholder="Ask me anything about jobs..."
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+            onKeyDown={handleKeyDown}
             size="small"
             variant="outlined"
+            disabled={isTyping}
+            multiline
+            maxRows={3}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                borderRadius: 3,
+                fontSize: '0.875rem',
+              },
+            }}
           />
-          <IconButton onClick={handleSendMessage} color="primary" disabled={!message.trim()}>
-            <SendIcon />
+          <IconButton
+            onClick={handleSend}
+            color="primary"
+            disabled={!message.trim() || isTyping}
+            sx={{
+              bgcolor: '#2563eb',
+              color: 'white',
+              '&:hover': { bgcolor: '#1d4ed8' },
+              '&:disabled': { bgcolor: '#e2e8f0', color: '#94a3b8' },
+              flexShrink: 0,
+            }}
+            aria-label="Send message"
+          >
+            <SendIcon fontSize="small" />
           </IconButton>
         </DialogActions>
       </Dialog>

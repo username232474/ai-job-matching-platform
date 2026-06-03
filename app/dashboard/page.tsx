@@ -23,12 +23,12 @@ import {
 } from '@mui/material';
 import WorkIcon from '@mui/icons-material/Work';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import PsychologyIcon from '@mui/icons-material/Psychology';
 import PeopleIcon from '@mui/icons-material/People';
 import AddIcon from '@mui/icons-material/Add';
-import { JobRecommendations } from '@/components/dashboard/JobRecommendations';
-import { TrendingSkills } from '@/components/dashboard/TrendingSkills';
 import { AppShell } from '@/components/layout/AppShell';
+import { CandidateHome } from '@/components/dashboard/CandidateHome';
+import { StatCard } from '@/components/dashboard/StatCard';
+import { brandGradient } from '@/lib/theme/brand';
 
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
@@ -79,10 +79,6 @@ export default function DashboardPage() {
 
   const handleViewJob = useCallback((jobId: string) => {
     router.push(`/jobs/${jobId}`);
-  }, [router]);
-
-  const handleCompleteProfile = useCallback(() => {
-    router.push('/profile');
   }, [router]);
 
   const memoizedJobRows = useMemo(() => {
@@ -153,101 +149,57 @@ export default function DashboardPage() {
   // EMPLOYER DASHBOARD
   if (user.role === 'employer') {
     return (
-      <AppShell maxWidth="lg">
-        <Box
-          sx={{
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            color: 'white',
-            py: 6,
-          }}
-        >
-          <Container>
-            <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
-              Welcome back, {user.name}! 👋
-            </Typography>
-            <Typography variant="body1" sx={{ opacity: 0.95 }}>
-              Manage your job postings and find the best talent.
-            </Typography>
-          </Container>
+      <AppShell maxWidth="lg" noPadding>
+        <Box sx={{ background: brandGradient, color: 'white', py: 5, px: 3 }}>
+          <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
+            Employer hub — {user.name.split(' ')[0]}
+          </Typography>
+          <Typography variant="body1" sx={{ opacity: 0.92 }}>
+            AI-ranked applicants, pipelines, and hiring intelligence.
+          </Typography>
         </Box>
 
-        <Container sx={{ py: 6 }}>
-          <Grid container spacing={3} sx={{ mb: 6 }}>
+        <Container sx={{ py: 4 }}>
+          <Grid container spacing={2} sx={{ mb: 4 }}>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Card
-                sx={{
-                  textAlign: 'center',
-                  p: 3,
-                  borderRadius: 3,
-                  boxShadow: 3,
-                  '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
-                  transition: 'all 0.3s',
-                }}
-              >
-                <WorkIcon sx={{ fontSize: 48, color: '#2196f3', mb: 1 }} />
-                <Typography variant="h4" sx={{ fontWeight: 700 }}>{stats.totalJobs}</Typography>
-                <Typography variant="body2" color="text.secondary">Total Jobs Posted</Typography>
-              </Card>
+              <StatCard
+                icon={<WorkIcon />}
+                value={stats.totalJobs}
+                label="Active job posts"
+                accent="#4f46e5"
+              />
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Card
-                sx={{
-                  textAlign: 'center',
-                  p: 3,
-                  borderRadius: 3,
-                  boxShadow: 3,
-                  '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
-                  transition: 'all 0.3s',
-                }}
-              >
-                <PeopleIcon sx={{ fontSize: 48, color: '#4caf50', mb: 1 }} />
-                <Typography variant="h4" sx={{ fontWeight: 700 }}>{stats.totalApplications}</Typography>
-                <Typography variant="body2" color="text.secondary">Total Applications</Typography>
-              </Card>
+              <StatCard
+                icon={<PeopleIcon />}
+                value={stats.totalApplications}
+                label="Total applications"
+                accent="#0d9488"
+              />
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Card
-                sx={{
-                  textAlign: 'center',
-                  p: 3,
-                  borderRadius: 3,
-                  boxShadow: 3,
-                  '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
-                  transition: 'all 0.3s',
-                }}
-              >
-                <TrendingUpIcon sx={{ fontSize: 48, color: '#ff9800', mb: 1 }} />
-                <Typography variant="h4" sx={{ fontWeight: 700 }}>{stats.matchScore}%</Typography>
-                <Typography variant="body2" color="text.secondary">Avg. Match Score</Typography>
-              </Card>
+              <StatCard
+                icon={<TrendingUpIcon />}
+                value={stats.totalJobs > 0 ? Math.round(stats.totalApplications / stats.totalJobs) : 0}
+                label="Avg. applicants / job"
+                accent="#7c3aed"
+              />
             </Grid>
           </Grid>
 
-          <Paper sx={{ p: 4, mb: 6, borderRadius: 3, boxShadow: 3 }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>Quick Actions</Typography>
+          <Paper sx={{ p: 3, mb: 4, border: '1px solid', borderColor: 'divider' }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Quick actions</Typography>
             <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
               <Button
                 variant="contained"
                 startIcon={<AddIcon />}
                 onClick={handlePostJob}
-                sx={{
-                  py: 1.5,
-                  px: 3,
-                  borderRadius: 2,
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  '&:hover': {
-                    background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)',
-                  },
-                }}
+                sx={{ background: brandGradient }}
               >
-                Post a New Job
+                Post a new job
               </Button>
-              <Button
-                variant="outlined"
-                onClick={handleViewAllJobs}
-                sx={{ py: 1.5, px: 3, borderRadius: 2, borderColor: '#667eea', color: '#667eea' }}
-              >
-                View All Jobs
+              <Button variant="outlined" onClick={handleViewAllJobs}>
+                Manage all jobs
               </Button>
             </Box>
           </Paper>
@@ -257,20 +209,8 @@ export default function DashboardPage() {
             {myJobs.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 6 }}>
                 <Typography color="text.secondary" sx={{ mb: 2 }}>No jobs posted yet.</Typography>
-                <Button
-                  variant="contained"
-                  onClick={handlePostJob}
-                  sx={{
-                    py: 1.5,
-                    px: 3,
-                    borderRadius: 2,
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    '&:hover': {
-                      background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)',
-                    },
-                  }}
-                >
-                  Post Your First Job
+                <Button variant="contained" onClick={handlePostJob} sx={{ background: brandGradient }}>
+                  Post your first job
                 </Button>
               </Box>
             ) : (
@@ -301,104 +241,8 @@ export default function DashboardPage() {
 
   // JOB SEEKER DASHBOARD
   return (
-    <AppShell maxWidth="lg">
-      <Box
-        sx={{
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          color: 'white',
-          py: 6,
-        }}
-      >
-        <Container>
-          <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
-            Welcome back, {user.name}! 👋
-          </Typography>
-          <Typography variant="body1" sx={{ opacity: 0.95 }}>
-            Find your dream job with AI-powered matching.
-          </Typography>
-        </Container>
-      </Box>
-
-      <Box sx={{ py: 4 }}>
-        <Grid container spacing={3} sx={{ mb: 4 }}>
-          <Grid size={{ xs: 12, sm: 4 }}>
-            <Card
-              sx={{
-                textAlign: 'center',
-                p: 3,
-                borderRadius: 3,
-                boxShadow: 3,
-                '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
-                transition: 'all 0.3s',
-              }}
-            >
-              <PsychologyIcon sx={{ fontSize: 48, color: '#9c27b0', mb: 1 }} />
-              <Typography variant="h4" sx={{ fontWeight: 700 }}>AI</Typography>
-              <Typography variant="body2" color="text.secondary">Smart Matching</Typography>
-            </Card>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 4 }}>
-            <Card
-              sx={{
-                textAlign: 'center',
-                p: 3,
-                borderRadius: 3,
-                boxShadow: 3,
-                '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
-                transition: 'all 0.3s',
-              }}
-            >
-              <TrendingUpIcon sx={{ fontSize: 48, color: '#ff9800', mb: 1 }} />
-              <Typography variant="h4" sx={{ fontWeight: 700 }}>{stats.matchScore}%</Typography>
-              <Typography variant="body2" color="text.secondary">Match Accuracy</Typography>
-            </Card>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 4 }}>
-            <Card
-              sx={{
-                textAlign: 'center',
-                p: 3,
-                borderRadius: 3,
-                boxShadow: 3,
-                '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
-                transition: 'all 0.3s',
-              }}
-            >
-              <WorkIcon sx={{ fontSize: 48, color: '#2196f3', mb: 1 }} />
-              <Typography variant="h4" sx={{ fontWeight: 700 }}>AI</Typography>
-              <Typography variant="body2" color="text.secondary">Powered</Typography>
-            </Card>
-          </Grid>
-        </Grid>
-
-        <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 8 }}>
-            <JobRecommendations />
-          </Grid>
-          <Grid size={{ xs: 12, md: 4 }}>
-            <TrendingSkills />
-            <Paper sx={{ p: 3, mt: 3, borderRadius: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
-                Quick links
-              </Typography>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Button variant="outlined" onClick={() => router.push('/jobs')}>
-                  AI job search
-                </Button>
-                <Button variant="outlined" onClick={() => router.push('/applications')}>
-                  My applications
-                </Button>
-                <Button variant="outlined" onClick={() => router.push('/profile/resume-report')}>
-                  Resume intelligence
-                </Button>
-                <Button variant="outlined" onClick={handleCompleteProfile}>
-                  Edit profile
-                </Button>
-              </Box>
-            </Paper>
-          </Grid>
-        </Grid>
-      </Box>
+    <AppShell maxWidth="lg" noPadding>
+      <CandidateHome userName={user.name} />
     </AppShell>
   );
 }

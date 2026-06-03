@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import { protectAPI } from '@/lib/middleware/api-protection';
+import { newId } from '@/lib/db/ids';
 
 const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';
@@ -11,7 +12,7 @@ async function getUser() {
   const token = (await cookies()).get('auth_token')?.value;
   if (!token) return null;
   try {
-    return jwt.verify(token, SECRET) as any;
+    return jwt.verify(token, SECRET) as { id: string; role: string };
   } catch {
     return null;
   }
@@ -21,82 +22,83 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
-    const search = searchParams.get('search');
-    const location = searchParams.get('location');
-    const jobType = searchParams.get('jobType');
-    const limit = searchParams.get('limit');
+    const search = (searchParams.get('search') ?? '').trim();
+    const location = (searchParams.get('location') ?? '').trim();
+    const jobType = (searchParams.get('jobType') ?? '').trim();
+    const limitParam = searchParams.get('limit');
+    const limit = limitParam ? Math.min(100, Math.max(1, parseInt(limitParam, 10) || 20)) : null;
     const useSemantic = searchParams.get('semantic') === 'true';
 
-    // If id parameter is provided, return single job
     if (id) {
       const result = await sql`
-        SELECT j.*, u.name as company
+        SELECT j.*, ep."companyName" as company, ep."companyName" as employer_company
         FROM jobs j
-        LEFT JOIN users u ON j."employerId" = u.id
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
         WHERE j.id = ${id}
       `;
-
       if (result.length === 0) {
         return NextResponse.json({ error: 'Job not found' }, { status: 404 });
       }
       return NextResponse.json({ job: result[0] });
     }
 
-    // Use semantic search if requested and search term is provided
     if (useSemantic && search) {
       try {
         const { semanticSearch } = await import('@/lib/search/semantic-search');
-        const results = await semanticSearch.hybridSearch(search, {
-          location: location || undefined,
-          jobType: jobType || undefined,
-        }, parseInt(limit || '20'));
-        return NextResponse.json({ jobs: results.map(r => ({ ...r.job, similarity: r.similarity })) });
+        const results = await semanticSearch.hybridSearch(
+          search,
+          { location: location || undefined, jobType: jobType || undefined },
+          limit ?? 20
+        );
+        return NextResponse.json({
+          jobs: results.map((r) => ({ ...r.job, similarity: r.similarity, company: r.job.company })),
+        });
       } catch (semanticError) {
         console.warn('Semantic search failed, falling back to keyword search:', semanticError);
-        // Fall through to keyword search
       }
     }
 
-    // Build query with filters (keyword search)
-    let query = `
-      SELECT j.*, u.name as company
+    // Safe tagged-template query (no sql.query string building)
+    const rows = await sql`
+      SELECT j.*, ep."companyName" as company, ep."companyName" as employer_company
       FROM jobs j
-      LEFT JOIN users u ON j."employerId" = u.id
+      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
       WHERE j."isActive" = true
+      ORDER BY j."createdAt" DESC
     `;
-    const params: any[] = [];
+
+    let jobs = rows as Record<string, unknown>[];
 
     if (search) {
-      query += ` AND (j.title ILIKE ${`%${search}%`} OR j.description ILIKE ${`%${search}%`})`;
+      const q = search.toLowerCase();
+      jobs = jobs.filter(
+        (j) =>
+          String(j.title ?? '').toLowerCase().includes(q) ||
+          String(j.description ?? '').toLowerCase().includes(q)
+      );
     }
-
     if (location) {
-      query += ` AND j.location ILIKE ${`%${location}%`}`;
+      const loc = location.toLowerCase();
+      jobs = jobs.filter((j) => String(j.location ?? '').toLowerCase().includes(loc));
     }
-
     if (jobType) {
-      query += ` AND j."jobType" = ${jobType}`;
+      jobs = jobs.filter((j) => String(j.jobType ?? j.job_type ?? '') === jobType);
     }
-
-    query += ` ORDER BY j."createdAt" DESC`;
-
     if (limit) {
-      query += ` LIMIT ${limit}`;
+      jobs = jobs.slice(0, limit);
     }
 
-    const jobs = await sql.query(query);
     return NextResponse.json({ jobs });
   } catch (error) {
-    console.error('Error:', error);
+    console.error('GET /api/jobs error:', error);
     return NextResponse.json({ error: 'Failed to fetch jobs' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
-  // Apply rate limiting for API endpoint
-  const protection = await protectAPI(request as any, { rateLimitType: 'api', requireAuth: true });
+  const protection = await protectAPI(request as never, { rateLimitType: 'api', requireAuth: true });
   if (!protection.authorized) {
-    return protection.response;
+    return protection.response!;
   }
 
   try {
@@ -107,16 +109,30 @@ export async function POST(request: Request) {
     if (user.role !== 'employer') {
       return NextResponse.json({ error: 'Unauthorized - Employers only' }, { status: 403 });
     }
-    
+
+    const emp = await sql`
+      SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1
+    `;
+    if (!emp.length) {
+      return NextResponse.json({ error: 'Employer profile required' }, { status: 400 });
+    }
+
     const body = await request.json();
     const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel } = body;
-    
+
     const result = await sql`
-      INSERT INTO jobs ("employerId", title, description, location, "salaryMin", "salaryMax", "jobType", "experienceLevel", "isActive")
-      VALUES (${user.id}, ${title}, ${description}, ${location}, ${salaryMin}, ${salaryMax}, ${jobType}, ${experienceLevel}, true)
+      INSERT INTO jobs (
+        id, "employerId", title, description, location,
+        "salaryMin", "salaryMax", "jobType", "experienceLevel", "isActive", "createdAt", "updatedAt"
+      )
+      VALUES (
+        ${newId('job')},
+        ${emp[0].id}, ${title}, ${description}, ${location},
+        ${salaryMin}, ${salaryMax}, ${jobType}, ${experienceLevel}, true, NOW(), NOW()
+      )
       RETURNING id
     `;
-    
+
     return NextResponse.json({ success: true, jobId: result[0].id });
   } catch (error) {
     console.error('Error creating job:', error);

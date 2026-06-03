@@ -84,7 +84,7 @@ export async function GET() {
       LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
       WHERE j."isActive" = true
       ORDER BY j."createdAt" DESC
-      LIMIT 50
+      LIMIT 15
     `;
 
     let profileEmbedding = await getProfileEmbedding(user.id);
@@ -99,8 +99,15 @@ export async function GET() {
     const userSkills = await getUserSkills(user.id);
     const scored: JobRecommendation[] = [];
 
+    const skillCache = new Map<string, Awaited<ReturnType<typeof getJobSkills>>>();
+
     for (const row of rows) {
-      const skills = await getJobSkills(String(row.id));
+      const jobId = String(row.id);
+      let skills = skillCache.get(jobId);
+      if (!skills) {
+        skills = await getJobSkills(jobId);
+        skillCache.set(jobId, skills);
+      }
       const job = mapJobRow(row as Record<string, unknown>, skills);
       
       // Calculate semantic similarity score
