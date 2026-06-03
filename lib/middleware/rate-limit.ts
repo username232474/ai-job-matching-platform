@@ -1,51 +1,42 @@
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 
-// Initialize Redis client for rate limiting
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL || '',
-  token: process.env.UPSTASH_REDIS_REST_TOKEN || '',
-});
+const hasRedis = !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+
+// Only initialize Redis if credentials are configured
+const redis = hasRedis
+  ? new Redis({
+      url: process.env.UPSTASH_REDIS_REST_URL!,
+      token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+    })
+  : null;
+
+const makeLimiter = (limit: number, window: string, prefix: string) =>
+  redis
+    ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(limit, window as any),
+        analytics: true,
+        prefix,
+      })
+    : null;
 
 // Create rate limiter instances for different endpoints
 export const rateLimiters = {
-  // Strict rate limit for authentication endpoints (10 requests per minute)
-  auth: new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(10, '1 m'),
-    analytics: true,
-    prefix: 'ratelimit:auth:',
-  }),
-
-  // Moderate rate limit for API endpoints (100 requests per minute)
-  api: new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(100, '1 m'),
-    analytics: true,
-    prefix: 'ratelimit:api:',
-  }),
-
-  // Strict rate limit for search endpoints (30 requests per minute)
-  search: new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(30, '1 m'),
-    analytics: true,
-    prefix: 'ratelimit:search:',
-  }),
-
-  // Lenient rate limit for file uploads (5 requests per minute)
-  upload: new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(5, '1 m'),
-    analytics: true,
-    prefix: 'ratelimit:upload:',
-  }),
+  auth: makeLimiter(10, '1 m', 'ratelimit:auth:'),
+  api: makeLimiter(100, '1 m', 'ratelimit:api:'),
+  search: makeLimiter(30, '1 m', 'ratelimit:search:'),
+  upload: makeLimiter(5, '1 m', 'ratelimit:upload:'),
 };
 
 export async function checkRateLimit(
   identifier: string,
-  limiter: Ratelimit
+  limiter: Ratelimit | null
 ): Promise<{ success: boolean; remaining: number; reset: number }> {
+  // No Redis configured — fail open (allow all requests)
+  if (!limiter) {
+    return { success: true, remaining: 100, reset: Date.now() + 60000 };
+  }
   try {
     const result = await limiter.limit(identifier);
     return {
