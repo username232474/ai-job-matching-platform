@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { workerMonitor } from '@/lib/monitoring/worker-health';
-import { queueMonitor } from '@/lib/monitoring/queue-health';
+import { workerMonitor } from '@backend/lib/monitoring/worker-health';
+import { queueMonitor } from '@backend/lib/monitoring/queue-health';
 
 export async function GET() {
   try {

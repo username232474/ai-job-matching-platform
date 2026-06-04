@@ -24,7 +24,7 @@ import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import { JobRecommendations } from './JobRecommendations';
 import { TrendingSkills } from './TrendingSkills';
 import { StatCard } from './StatCard';
-import { BRAND, brandGradient, brandGradientSoft } from '@/lib/theme/brand';
+import { BRAND, brandGradient, brandGradientSoft } from '@frontend/lib/theme/brand';
 
 interface SeekerStats {
   totalApplications: number;
@@ -33,6 +33,7 @@ interface SeekerStats {
   skillsCount: number;
   savedJobs: number;
   emailVerified: boolean;
+  onboardingCompleted: boolean;
 }
 
 export function CandidateHome({ userName }: { userName: string }) {
@@ -44,6 +45,7 @@ export function CandidateHome({ userName }: { userName: string }) {
     skillsCount: 0,
     savedJobs: 0,
     emailVerified: true, // optimistic — avoids flash on load
+    onboardingCompleted: true, // optimistic — hide checklist until we know otherwise
   });
 
   useEffect(() => {
@@ -164,7 +166,7 @@ export function CandidateHome({ userName }: { userName: string }) {
         )}
 
         {/* First-login onboarding checklist */}
-        {stats.profileComplete < 20 && (
+        {!stats.onboardingCompleted && (
           <Paper sx={{ p: 3, mb: 3, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
               🚀 Get started — complete these steps to get your first AI match

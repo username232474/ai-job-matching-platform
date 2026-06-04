@@ -2,7 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { calculateMatch } from '@/lib/ai/matching';
+import { calculateMatch } from '@backend/lib/ai/matching';
 
 const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';

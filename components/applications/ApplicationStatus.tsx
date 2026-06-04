@@ -1,7 +1,7 @@
 'use client';
 
 import { Chip } from '@mui/material';
-import type { ApplicationStatus } from '@/lib/types/jobs';
+import type { ApplicationStatus } from '@shared/types/jobs';
 
 export function statusColor(
   status: ApplicationStatus

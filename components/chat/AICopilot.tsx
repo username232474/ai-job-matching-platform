@@ -17,7 +17,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import CloseIcon from '@mui/icons-material/Close';
 import SendIcon from '@mui/icons-material/Send';
 import MinimizeIcon from '@mui/icons-material/Remove';
-import { brandGradient } from '@/lib/theme/brand';
+import { brandGradient } from '@frontend/lib/theme/brand';
 
 interface Message {
   id: string;

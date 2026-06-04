@@ -2,8 +2,8 @@ import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { embeddingFromJson } from '@/lib/matching/embeddings';
-import { cosineSimilarity, toMatchScore } from '@/lib/matching/similarity';
+import { embeddingFromJson } from '@backend/lib/matching/embeddings';
+import { cosineSimilarity, toMatchScore } from '@backend/lib/matching/similarity';
 
 const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';
@@ -76,7 +76,7 @@ export async function GET() {
     FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1
   `;
   const userRow = await sql`
-    SELECT "emailVerified" FROM users WHERE id = ${user.id} LIMIT 1
+    SELECT "emailVerified", "onboardingCompleted" FROM users WHERE id = ${user.id} LIMIT 1
   `;
   const p = profile[0];
   let profileComplete = 0;
@@ -115,6 +115,7 @@ export async function GET() {
       matchScore,
       totalJobs: 0,
       emailVerified: userRow[0]?.emailVerified ?? false,
+      onboardingCompleted: Boolean(userRow[0]?.onboardingCompleted ?? false),
     },
   });
 }

@@ -20,8 +20,8 @@ import {
 } from '@mui/material';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import { fetchNotifications, markNotificationsAsRead, clearAllNotifications, NotificationItem } from '@/lib/api/notifications';
-import { BRAND, brandGradient } from '@/lib/theme/brand';
+import { fetchNotifications, markNotificationsAsRead, clearAllNotifications, NotificationItem } from '@frontend/lib/api/notifications';
+import { BRAND, brandGradient } from '@frontend/lib/theme/brand';
 import { AICopilot } from '@/components/chat/AICopilot';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 

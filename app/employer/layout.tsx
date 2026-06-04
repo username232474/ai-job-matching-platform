@@ -1,10 +1,33 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import Link from 'next/link';
-import { Box, Container, AppBar, Toolbar, Button, Typography } from '@mui/material';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
+import { Box, Container, AppBar, Toolbar, Button, Typography, CircularProgress } from '@mui/material';
 
 export default function EmployerLayout({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login');
+    } else if (!loading && user && user.role !== 'employer' && user.role !== 'admin') {
+      router.push('/dashboard');
+    }
+  }, [user, loading, router]);
+
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (!user || (user.role !== 'employer' && user.role !== 'admin')) return null;
+
   return (
     <>
       <AppBar position="static" color="primary" sx={{ mb: 4 }}>

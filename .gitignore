@@ -49,3 +49,11 @@ employer*.txt
 *.tsbuildinfo
 next-env.d.ts
 public/uploads/
+
+# Test/debug files — never commit
+*.cookies.txt
+seeker-cookies.txt
+*-cookies.txt
+
+# TypeScript incremental build cache
+tsconfig.tsbuildinfo

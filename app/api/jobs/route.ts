@@ -2,8 +2,8 @@ import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { protectAPI } from '@/lib/middleware/api-protection';
-import { newId } from '@/lib/db/ids';
+import { protectAPI } from '@backend/lib/middleware/api-protection';
+import { newId } from '@backend/lib/db/ids';
 
 const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
 
     if (useSemantic && search) {
       try {
-        const { semanticSearch } = await import('@/lib/search/semantic-search');
+        const { semanticSearch } = await import('@/src/backend/lib/search/semantic-search');
         const results = await semanticSearch.hybridSearch(
           search,
           { location: location || undefined, jobType: jobType || undefined },

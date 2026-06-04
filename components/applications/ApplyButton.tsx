@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from '@mui/material';
-import { checkIfApplied, submitApplication } from '@/lib/api/applications';
+import { checkIfApplied, submitApplication } from '@frontend/lib/api/applications';
 import { CoverLetterModal } from './CoverLetterModal';
 
 interface Props {

@@ -11,7 +11,7 @@ import {
   Box,
   Divider,
 } from '@mui/material';
-import type { JobFilters, JobType, ExperienceLevel } from '@/lib/types/jobs';
+import type { JobFilters, JobType, ExperienceLevel } from '@shared/types/jobs';
 import { JobSearchBar } from './JobSearchBar';
 
 const JOB_TYPES: { value: JobType | ''; label: string }[] = [

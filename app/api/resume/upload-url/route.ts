@@ -1,7 +1,7 @@
 export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
-import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
+import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
 
 /**
  * POST /api/resume/upload-url

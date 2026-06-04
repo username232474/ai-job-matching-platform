@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { embeddings } from '@/lib/ai/embeddings';
-import { getEmbeddingQueue, type EmbeddingJob } from '@/lib/queues';
+import { embeddings } from '@backend/lib/ai/embeddings';
+import { getEmbeddingQueue, type EmbeddingJob } from '@backend/lib/queues';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 

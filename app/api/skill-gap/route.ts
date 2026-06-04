@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { skillGapAnalysis } from '@/lib/ai/skill-gap-analysis';
+import { skillGapAnalysis } from '@backend/lib/ai/skill-gap-analysis';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 

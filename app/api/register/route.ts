@@ -6,8 +6,8 @@ import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
-import { newId } from '@/lib/db/ids';
-import { protectAPI } from '@/lib/middleware/api-protection';
+import { newId } from '@backend/lib/db/ids';
+import { protectAPI } from '@backend/lib/middleware/api-protection';
 
 const sql = neon(process.env.DATABASE_URL!);
 const JWT_SECRET =

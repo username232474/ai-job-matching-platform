@@ -12,7 +12,7 @@ import {
   jobToFormValues,
   jobSkillsToInput,
   updateJob,
-} from '@/lib/api/jobs';
+} from '@frontend/lib/api/jobs';
 
 export default function EditJobPage() {
   const { user, loading: authLoading } = useAuth();

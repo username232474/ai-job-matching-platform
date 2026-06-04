@@ -19,7 +19,7 @@ import WorkIcon from '@mui/icons-material/Work';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppShell } from '@/components/layout/AppShell';
-import type { Job } from '@/lib/types/jobs';
+import type { Job } from '@shared/types/jobs';
 
 interface SavedJobEntry {
   savedId: string;

@@ -2,16 +2,16 @@ export const runtime = 'nodejs';
 
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth/get-user';
-import { generateEmbedding } from '@/lib/matching/embeddings';
-import { findSimilarJobs } from '@/lib/matching/pgvector';
-import { getJobSkills } from '@/lib/jobs/service';
-import { mapJobRow } from '@/lib/jobs/serialize';
-import { toMatchScore } from '@/lib/matching/similarity';
-import { hybridScore, keywordScore } from '@/lib/search/ranking';
-import { getBehavioralScore } from '@/lib/search/behavioral';
-import { expandQuery } from '@/lib/search/synonyms';
-import { logSearchEvent } from '@/lib/search/analytics';
+import { getCurrentUser } from '@backend/lib/auth/get-user';
+import { generateEmbedding } from '@backend/lib/matching/embeddings';
+import { findSimilarJobs } from '@backend/lib/matching/pgvector';
+import { getJobSkills } from '@backend/lib/jobs/service';
+import { mapJobRow } from '@backend/lib/jobs/serialize';
+import { toMatchScore } from '@backend/lib/matching/similarity';
+import { hybridScore, keywordScore } from '@backend/lib/search/ranking';
+import { getBehavioralScore } from '@backend/lib/search/behavioral';
+import { expandQuery } from '@backend/lib/search/synonyms';
+import { logSearchEvent } from '@backend/lib/search/analytics';
 
 const sql = neon(process.env.DATABASE_URL!);
 

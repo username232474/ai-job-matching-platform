@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth/get-user';
+import { getCurrentUser } from '@backend/lib/auth/get-user';
 
 const sql = neon(process.env.DATABASE_URL!);
 

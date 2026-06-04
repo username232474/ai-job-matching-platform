@@ -14,7 +14,7 @@ import {
   Divider,
 } from '@mui/material';
 import { ApplicationStatus } from '@/components/applications/ApplicationStatus';
-import { fetchMyApplications } from '@/lib/api/applications';
+import { fetchMyApplications } from '@frontend/lib/api/applications';
 
 function StatBox({ label, value }: { label: string; value: number }) {
   return (

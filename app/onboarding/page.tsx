@@ -59,6 +59,7 @@ export default function OnboardingPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [step, setStep] = useState(0);
+  const [stepLoaded, setStepLoaded] = useState(false); // true once we've fetched persisted step
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [aiProcessing, setAiProcessing] = useState(false);
@@ -84,11 +85,31 @@ export default function OnboardingPage() {
   const [jobTitle, setJobTitle] = useState('');
   const [jobDescription, setJobDescription] = useState('');
 
+  // Redirect if unauthenticated
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
   }, [user, authLoading, router]);
 
-  if (authLoading || !user) return null;
+  // Resume from last persisted step
+  useEffect(() => {
+    if (!user || authLoading) return;
+    fetch('/api/onboarding', { credentials: 'include' })
+      .then((r) => r.json())
+      .then((d) => {
+        // If already completed, skip straight to dashboard
+        if (d.onboardingCompleted) {
+          router.push('/dashboard');
+          return;
+        }
+        if (typeof d.onboardingStep === 'number' && d.onboardingStep > 0) {
+          setStep(d.onboardingStep);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setStepLoaded(true));
+  }, [user, authLoading, router]);
+
+  if (authLoading || !user || !stepLoaded) return null;
 
   const isSeeker = user.role.toLowerCase().includes('seeker') ||
     user.role.toLowerCase().includes('candidate') ||
@@ -110,6 +131,34 @@ export default function OnboardingPage() {
     setSkills((prev) => prev.filter((s) => s !== name));
   }, []);
 
+  // ── Persist step to DB ─────────────────────────────────────────────────────
+  const persistStep = useCallback(async (nextStep: number, completed = false) => {
+    try {
+      await fetch('/api/onboarding', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ step: nextStep, completed }),
+      });
+    } catch {
+      // Non-fatal — UI continues regardless
+    }
+  }, []);
+
+  // ── Trigger AI embeddings for partial exits ────────────────────────────────
+  const triggerEmbedding = useCallback(async () => {
+    try {
+      await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ bio, location }),
+      });
+    } catch {
+      // Non-fatal
+    }
+  }, [bio, location]);
+
   // ── Save step data ─────────────────────────────────────────────────────────
   const saveStepData = useCallback(async () => {
     setSaving(true);
@@ -124,6 +173,7 @@ export default function OnboardingPage() {
             credentials: 'include',
             body: JSON.stringify({ bio, location, phone }),
           });
+          await persistStep(1);
         } else if (step === 1) {
           // Save skills
           for (const skillName of skills) {
@@ -134,6 +184,7 @@ export default function OnboardingPage() {
               body: JSON.stringify({ skillName, proficiency: 'intermediate', yearsOfExperience: 1 }),
             });
           }
+          await persistStep(2);
         } else if (step === 2) {
           // Save preferences
           await fetch('/api/profile', {
@@ -146,6 +197,7 @@ export default function OnboardingPage() {
               salaryMax: salaryMax ? parseFloat(salaryMax) : undefined,
             }),
           });
+          await persistStep(3);
         } else if (step === 3) {
           // AI processing — generate embeddings
           setAiProcessing(true);
@@ -161,6 +213,8 @@ export default function OnboardingPage() {
           if (jobsData.jobs?.[0]?.id) {
             await fetch(`/api/matching/score?jobId=${jobsData.jobs[0].id}`, { credentials: 'include' });
           }
+          // Persist completion flag before redirecting
+          await persistStep(4, true);
           setAiProcessing(false);
           setAiDone(true);
           await new Promise((r) => setTimeout(r, 1500));
@@ -176,6 +230,7 @@ export default function OnboardingPage() {
             credentials: 'include',
             body: JSON.stringify({ companyName, location: companyLocation }),
           });
+          await persistStep(1);
         } else if (step === 1) {
           await fetch('/api/profile', {
             method: 'PUT',
@@ -183,23 +238,29 @@ export default function OnboardingPage() {
             credentials: 'include',
             body: JSON.stringify({ companyName, companySize, industry, location: companyLocation }),
           });
-        } else if (step === 2 && jobTitle && jobDescription) {
-          await fetch('/api/jobs', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              title: jobTitle,
-              description: jobDescription,
-              companyName,
-              location: companyLocation,
-              jobType: 'full-time',
-              experienceLevel: 'mid',
-            }),
-          });
+          await persistStep(2);
+        } else if (step === 2) {
+          if (jobTitle && jobDescription) {
+            await fetch('/api/jobs', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify({
+                title: jobTitle,
+                description: jobDescription,
+                companyName,
+                location: companyLocation,
+                jobType: 'full-time',
+                experienceLevel: 'mid',
+              }),
+            });
+          }
+          await persistStep(3);
         } else if (step === 3) {
           setAiProcessing(true);
           await new Promise((r) => setTimeout(r, 2000));
+          // Persist completion before redirecting
+          await persistStep(4, true);
           setAiProcessing(false);
           setAiDone(true);
           await new Promise((r) => setTimeout(r, 1200));
@@ -215,7 +276,8 @@ export default function OnboardingPage() {
       setSaving(false);
     }
   }, [step, isSeeker, bio, location, phone, skills, jobType, workMode, experienceLevel,
-    salaryMin, salaryMax, companyName, companySize, industry, companyLocation, jobTitle, jobDescription, router]);
+    salaryMin, salaryMax, companyName, companySize, industry, companyLocation, jobTitle, jobDescription,
+    router, persistStep]);
 
   // ─── Render step content ───────────────────────────────────────────────────
 
@@ -461,7 +523,12 @@ export default function OnboardingPage() {
         <WorkIcon sx={{ color: '#4f46e5', fontSize: 28 }} />
         <Typography variant="h6" sx={{ fontWeight: 800, color: '#1e293b' }}>AI Job Match</Typography>
         <Box sx={{ flexGrow: 1 }} />
-        <Button size="small" color="inherit" onClick={() => router.push('/dashboard')}>
+        <Button size="small" color="inherit" onClick={async () => {
+          // Persist current step so the user can resume later, then trigger embedding for partial data
+          await persistStep(step);
+          if (isSeeker && step > 0) await triggerEmbedding();
+          router.push('/dashboard');
+        }}>
           Skip setup
         </Button>
       </Box>
@@ -498,7 +565,16 @@ export default function OnboardingPage() {
 
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
             <Button
-              variant="outlined" onClick={() => step > 0 ? setStep((s) => s - 1) : router.push('/dashboard')}
+              variant="outlined" onClick={async () => {
+                if (step > 0) {
+                  setStep((s) => s - 1);
+                } else {
+                  // step 0 — persist current step before leaving
+                  await persistStep(0);
+                  if (isSeeker) await triggerEmbedding();
+                  router.push('/dashboard');
+                }
+              }}
               disabled={saving || aiProcessing}
             >
               {step === 0 ? 'Skip' : 'Back'}

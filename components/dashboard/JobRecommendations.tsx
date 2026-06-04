@@ -13,8 +13,8 @@ import {
 } from '@mui/material';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { useRouter } from 'next/navigation';
-import { fetchJobRecommendations } from '@/lib/api/recommendations';
-import type { JobRecommendation } from '@/lib/types/jobs';
+import { fetchJobRecommendations } from '@frontend/lib/api/recommendations';
+import type { JobRecommendation } from '@shared/types/jobs';
 import { MatchScoreDisplay } from '@/components/jobs/MatchScoreDisplay';
 
 function JobCardSkeleton() {

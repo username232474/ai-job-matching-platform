@@ -1,8 +1,8 @@
 export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
-import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
-import { getRecentSearchEvents } from '@/lib/search/analytics';
+import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
+import { getRecentSearchEvents } from '@backend/lib/search/analytics';
 
 /**
  * GET /api/search/analytics

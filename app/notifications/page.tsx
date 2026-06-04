@@ -21,7 +21,7 @@ import {
   markNotificationsAsRead,
   clearAllNotifications,
   type NotificationItem,
-} from '@/lib/api/notifications';
+} from '@frontend/lib/api/notifications';
 
 export default function NotificationsPage() {
   const { user, loading: authLoading } = useAuth();

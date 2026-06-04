@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -487,38 +487,35 @@ export default function LandingPage() {
   const [mobileMenuAnchor, setMobileMenuAnchor] = useState<null | HTMLElement>(null);
   const [userMenuAnchor, setUserMenuAnchor] = useState<null | HTMLElement>(null);
 
-<<<<<<< HEAD
-  const handleMobileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
-=======
-  // Redirect authenticated users to dashboard
+
+  // Redirect authenticated users to their dashboard
   useEffect(() => {
-    if (mounted && user) {
+    if (user) {
       router.replace('/dashboard');
     }
-  }, [mounted, user, router]);
+  }, [user, router]);
 
   const handleMobileMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
->>>>>>> 48257eecc2e84956f2940aa5bc534b26f596edb6
     setMobileMenuAnchor(event.currentTarget);
-  };
+  }, []);
 
-  const handleMobileMenuClose = () => {
+  const handleMobileMenuClose = useCallback(() => {
     setMobileMenuAnchor(null);
-  };
+  }, []);
 
-  const handleUserMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+  const handleUserMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
     setUserMenuAnchor(event.currentTarget);
-  };
+  }, []);
 
-  const handleUserMenuClose = () => {
+  const handleUserMenuClose = useCallback(() => {
     setUserMenuAnchor(null);
-  };
+  }, []);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     await logout();
     router.push('/');
     handleUserMenuClose();
-  };
+  }, [logout, router, handleUserMenuClose]);
 
   const handleFaqChange = (panel: string) => (event: React.SyntheticEvent, isExpanded: boolean) => {
     setExpandedFaq(isExpanded ? panel : false);

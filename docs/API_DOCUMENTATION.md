@@ -23,7 +23,7 @@ Login user and receive JWT token.
 **Request Body:**
 ```json
 {
-  "email": "user@example.com",
+  "email": "user@gmaile.com",
   "password": "password123"
 }
 ```
@@ -34,7 +34,7 @@ Login user and receive JWT token.
   "token": "jwt-token",
   "user": {
     "id": "user-id",
-    "email": "user@example.com",
+    "email": "user@gmail.com",
     "name": "User Name",
     "role": "candidate"
   }
@@ -47,10 +47,10 @@ Register new user.
 **Request Body:**
 ```json
 {
-  "email": "user@example.com",
+  "email": "user@gmail.com",
   "password": "password123",
   "name": "User Name",
-  "role": "candidate"
+  "role": "jobseeker"
 }
 ```
 
@@ -60,10 +60,9 @@ Register new user.
   "token": "jwt-token",
   "user": {
     "id": "user-id",
-    "email": "user@example.com",
+    "email": "user@gmail.com",
     "name": "User Name",
-    "role": "candidate"
-  }
+    "role": "jobseeker
 }
 ```
 
@@ -84,7 +83,8 @@ Refresh JWT token.
   "refreshToken": "refresh-token"
 }
 ```
-
+"
+  }
 ### Jobs
 
 #### GET /api/jobs
@@ -325,7 +325,7 @@ Authorization: Bearer <token>
       "jobTitle": "Job Title",
       "company": "Company Name",
       "status": "pending",
-      "appliedAt": "2024-01-01T00:00:00Z"
+      "appliedAt": "2026-01-01T00:00:00Z"
     }
   ]
 }

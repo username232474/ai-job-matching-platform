@@ -22,7 +22,7 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
-import type { SkillGapReport } from '@/lib/types/jobs';
+import type { SkillGapReport } from '@shared/types/jobs';
 
 const STATUS_COLORS = {
   matched: '#2e7d32',

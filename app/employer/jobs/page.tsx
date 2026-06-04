@@ -117,12 +117,7 @@ export default function EmployerJobsPage() {
                     <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{job.title}</Typography>
                   </TableCell>
                   <TableCell>{job.location || 'Remote'}</TableCell>
-                  <TableCell><Chip label={job.job_type} size="small" /></TableCell>
-                  <TableCell><Chip label={job.is_active ? 'Active' : 'Paused'} color={job.is_active ? 'success' : 'default'} size="small" /></TableCell>
-                  <TableCell><ClientDate iso={job.created_at} format="date" /></TableCell>
-                  <TableCell>
-                    <Chip label={job.jobType || job.job_type} size="small" variant="outlined" />
-                  </TableCell>
+                  <TableCell><Chip label={job.jobType || job.job_type} size="small" /></TableCell>
                   <TableCell>
                     <Chip
                       label={(job.isActive ?? job.is_active) ? 'Active' : 'Paused'}
@@ -131,7 +126,7 @@ export default function EmployerJobsPage() {
                     />
                   </TableCell>
                   <TableCell>
-                    {new Date(job.createdAt || job.created_at).toLocaleDateString()}
+                    <ClientDate iso={job.createdAt || job.created_at} format="date" />
                   </TableCell>
                   <TableCell align="center">
                     <IconButton size="small" onClick={() => router.push(`/jobs/${job.id}`)} title="View">

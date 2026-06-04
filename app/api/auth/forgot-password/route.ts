@@ -3,7 +3,7 @@ export const runtime = 'nodejs';
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
-import { newId } from '@/lib/db/ids';
+import { newId } from '@backend/lib/db/ids';
 
 const sql = neon(process.env.DATABASE_URL!);
 

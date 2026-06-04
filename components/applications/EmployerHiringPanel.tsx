@@ -14,7 +14,7 @@ import {
   Chip,
   Divider,
 } from '@mui/material';
-import { fetchMyJobs } from '@/lib/api/jobs';
+import { fetchMyJobs } from '@frontend/lib/api/jobs';
 
 function StatBox({ label, value }: { label: string; value: number }) {
   return (

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Autocomplete, TextField, CircularProgress } from '@mui/material';
-import type { JobFilters } from '@/lib/types/jobs';
+import type { JobFilters } from '@shared/types/jobs';
 
 interface Props {
   filters: JobFilters;
