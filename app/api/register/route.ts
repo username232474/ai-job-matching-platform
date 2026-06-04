@@ -8,6 +8,7 @@ import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
 import { newId } from '@/lib/db/ids';
 import { protectAPI } from '@/lib/middleware/api-protection';
+import { sendWelcomeEmail, sendEmailVerification } from '@/lib/email/send';
 
 const sql = neon(process.env.DATABASE_URL!);
 const JWT_SECRET =
@@ -118,6 +119,21 @@ export async function POST(request: Request) {
     });
 
     console.log('Tokens set, returning user data');
+
+    // Send welcome + email verification (fire-and-forget)
+    const verificationToken = randomUUID();
+    const verificationId = newId('evt');
+    const verificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    try {
+      await sql`
+        INSERT INTO email_verification_tokens (id, "userId", token, "expiresAt", "createdAt")
+        VALUES (${verificationId}, ${String(user.id)}, ${verificationToken}, ${verificationExpiresAt.toISOString()}, NOW())
+      `;
+      await sendWelcomeEmail(email, name);
+      await sendEmailVerification(email, name, verificationToken);
+    } catch (emailErr) {
+      console.warn('Email send failed (non-fatal):', emailErr);
+    }
 
     return NextResponse.json({
       success: true,

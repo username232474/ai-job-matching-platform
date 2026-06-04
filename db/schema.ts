@@ -1,4 +1,4 @@
-import { pgTable, text, varchar, timestamp, boolean, doublePrecision, integer, vector, serial, decimal } from 'drizzle-orm/pg-core';
+import { pgTable, text, varchar, timestamp, boolean, doublePrecision, integer, vector, serial, decimal, jsonb } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
@@ -8,8 +8,19 @@ export const users = pgTable('users', {
   role: text('role').notNull(),
   isActive: boolean('isActive').default(true).notNull(),
   emailVerified: boolean('emailVerified').default(false).notNull(),
+  mustChangePassword: boolean('mustChangePassword').default(false).notNull(),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+});
+
+// Email Verification Tokens table
+export const emailVerificationTokens = pgTable('email_verification_tokens', {
+  id: text('id').primaryKey(),
+  userId: text('userId').references(() => users.id).notNull(),
+  token: text('token').unique().notNull(),
+  expiresAt: timestamp('expiresAt').notNull(),
+  usedAt: timestamp('usedAt'),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
 });
 
 // Job Seeker Profiles table
@@ -210,13 +221,28 @@ export const recommendationEvents = pgTable('recommendation_events', {
 });
 
 // Talent Pool table
+// Talent Pool table
 export const talentPool = pgTable('talent_pool', {
   id: serial('id').primaryKey(),
-  employerId: integer('employer_id').references(() => users.id),
-  candidateId: integer('candidate_id').references(() => users.id),
+  employerId: text('employer_id').references(() => users.id),
+  candidateId: text('candidate_id').references(() => users.id),
   notes: text('notes'),
   status: varchar('status', { length: 50 }).default('saved'),
   matchScore: decimal('match_score', { precision: 5, scale: 2 }),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
+
+export const auditLogs = pgTable('audit_logs', {
+  id: serial('id').primaryKey(),
+  userId: text('user_id').references(() => users.id),
+  action: varchar('action', { length: 100 }).notNull(),
+  entityType: varchar('entity_type', { length: 50 }),
+  entityId: text('entity_id'),
+  oldValues: jsonb('old_values'),
+  newValues: jsonb('new_values'),
+  ipAddress: varchar('ip_address', { length: 45 }),
+  userAgent: text('user_agent'),
+  timestamp: timestamp('timestamp').defaultNow().notNull(),
+});
+

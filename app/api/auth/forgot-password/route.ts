@@ -4,16 +4,10 @@ import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { newId } from '@/lib/db/ids';
+import { sendPasswordResetEmail } from '@/lib/email/send';
 
 const sql = neon(process.env.DATABASE_URL!);
 
-/**
- * POST /api/auth/forgot-password
- * Body: { email: string }
- *
- * Generates a password reset token valid for 1 hour.
- * In production this would send an email; in dev mode the token is returned directly.
- */
 export async function POST(request: Request) {
   try {
     const { email } = await request.json();
@@ -22,14 +16,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
     }
 
-    const users = await sql`SELECT id FROM users WHERE email = ${email}`;
+    const users = await sql`SELECT id, name FROM users WHERE email = ${email}`;
 
     // Always return success to prevent email enumeration
     if (users.length === 0) {
       return NextResponse.json({ success: true });
     }
 
-    const userId = String(users[0].id);
+    const user = users[0];
+    const userId = String(user.id);
     const token = randomUUID();
     const id = newId('prt');
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
@@ -45,11 +40,8 @@ export async function POST(request: Request) {
       VALUES (${id}, ${userId}, ${token}, ${expiresAt.toISOString()}, NOW())
     `;
 
-    // In production: send email with reset link
-    // For dev: return the token directly
-    if (process.env.NODE_ENV !== 'production') {
-      return NextResponse.json({ success: true, token, resetUrl: `/reset-password?token=${token}` });
-    }
+    // Send the email (with real Resend integration)
+    await sendPasswordResetEmail(email, String(user.name), token);
 
     return NextResponse.json({ success: true });
   } catch (error) {
