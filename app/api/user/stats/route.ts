@@ -75,6 +75,9 @@ export async function GET() {
     SELECT bio, location, "resumeUrl", "resumeJson", "profileEmbedding"
     FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1
   `;
+  const userRow = await sql`
+    SELECT "emailVerified" FROM users WHERE id = ${user.id} LIMIT 1
+  `;
   const p = profile[0];
   let profileComplete = 0;
   if (p?.bio) profileComplete += 20;
@@ -111,6 +114,7 @@ export async function GET() {
       profileComplete,
       matchScore,
       totalJobs: 0,
+      emailVerified: userRow[0]?.emailVerified ?? false,
     },
   });
 }

@@ -23,6 +23,158 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
     return handleAmharic(message, user);
   }
 
+  // ── ACTION: Find me jobs ──────────────────────────────────────────────────
+  if (/^(find|show|get|list|give)\s+me\s+jobs?|jobs?\s+matching\s+(my|me)|what jobs? (are|match)|show jobs?/i.test(q)) {
+    try {
+      const jobs = await sql`
+        SELECT id, title, "companyName", location, "jobType", "salaryMin", "salaryMax"
+        FROM jobs WHERE "isActive" = true
+        ORDER BY "createdAt" DESC LIMIT 5
+      `;
+      if (jobs.length === 0) {
+        return `No active jobs found right now. Check back soon or visit [/jobs](/jobs) to browse all listings.`;
+      }
+      const jobList = jobs
+        .map(
+          (j, i) =>
+            `**${i + 1}. ${j.title}** at ${j.companyName}\n   📍 ${j.location || 'Ethiopia'} · ${j.jobType || 'Full-time'}${j.salaryMin ? ` · ${Number(j.salaryMin).toLocaleString()} ETB` : ''}\n   👉 [View job](/jobs/${j.id})`
+        )
+        .join('\n\n');
+      return `Here are **5 active jobs** on the platform:\n\n${jobList}\n\n🔍 [Browse all jobs with filters →](/jobs)`;
+    } catch {
+      return `Browse all active jobs at [/jobs](/jobs). Jobs are sorted by your AI match score when you're logged in.`;
+    }
+  }
+
+  // ── ACTION: Analyze my profile / skill gaps ───────────────────────────────
+  if (/analyze (my )?profile|what('s| is| are) my (gaps?|missing|weaknesses?)|skill\s*gaps?.*mine|my gaps?/i.test(q)) {
+    if (!user) {
+      return `Please [log in](/login) first so I can analyze your profile and skill gaps.`;
+    }
+    try {
+      // Get user's skills
+      const userSkills = await sql`
+        SELECT s.name FROM job_seeker_skills jss
+        JOIN skills s ON s.id = jss."skillId"
+        JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"
+        WHERE jsp."userId" = ${user.id}
+      `;
+      const skillNames = userSkills.map((s) => s.name as string);
+
+      // Get top 3 missing skills from active jobs
+      let missingSkills: Array<{ name: string; demand: number }> = [];
+      if (skillNames.length > 0) {
+        missingSkills = await sql`
+          SELECT s.name, COUNT(*)::int as demand
+          FROM job_skills js
+          JOIN skills s ON s.id = js."skillId"
+          JOIN jobs j ON j.id = js."jobId"
+          WHERE j."isActive" = true
+          AND s.name NOT IN (SELECT s2.name FROM job_seeker_skills jss2
+            JOIN skills s2 ON s2.id = jss2."skillId"
+            JOIN job_seeker_profiles jsp2 ON jsp2.id = jss2."jobSeekerId"
+            WHERE jsp2."userId" = ${user.id})
+          GROUP BY s.name ORDER BY demand DESC LIMIT 3
+        ` as Array<{ name: string; demand: number }>;
+      } else {
+        missingSkills = await sql`
+          SELECT s.name, COUNT(*)::int as demand
+          FROM job_skills js
+          JOIN skills s ON s.id = js."skillId"
+          JOIN jobs j ON j.id = js."jobId"
+          WHERE j."isActive" = true
+          GROUP BY s.name ORDER BY demand DESC LIMIT 3
+        ` as Array<{ name: string; demand: number }>;
+      }
+
+      const currentSkillsText = skillNames.length > 0
+        ? `✅ **Your current skills (${skillNames.length}):** ${skillNames.slice(0, 6).join(', ')}${skillNames.length > 6 ? ` +${skillNames.length - 6} more` : ''}`
+        : `⚠️ No skills found in your profile yet.`;
+
+      const missingText = missingSkills.length > 0
+        ? missingSkills.map((s) => `• **${s.name}** — needed by ${s.demand} active job(s)`).join('\n')
+        : 'No major gaps detected — great coverage!';
+
+      return `**Profile Skill Gap Analysis for ${user.name}:**\n\n${currentSkillsText}\n\n❌ **Top 3 missing in-demand skills:**\n${missingText}\n\n📋 [View full resume report →](/profile/resume-report)\n🗺️ [See career roadmap →](/career-roadmap)`;
+    } catch {
+      return `I couldn't load your profile data right now. Visit [/profile](/profile) to review your skills, or [/profile/resume-report](/profile/resume-report) for your full AI report.`;
+    }
+  }
+
+  // ── ACTION: Help me apply / apply to best job ─────────────────────────────
+  if (/apply (to|for)? (the )?best|help me apply|apply now|which job should i apply/i.test(q)) {
+    if (!user) {
+      return `Please [log in](/login) first so I can find the best job match for you.`;
+    }
+    try {
+      const jobs = await sql`
+        SELECT id, title, "companyName", location, "jobType"
+        FROM jobs WHERE "isActive" = true
+        ORDER BY "createdAt" DESC LIMIT 1
+      `;
+      if (jobs.length === 0) {
+        return `No active jobs available right now. Check [/jobs](/jobs) for new listings.`;
+      }
+      const best = jobs[0];
+      return `Based on current listings, here's a great opportunity:\n\n🎯 **${best.title}** at **${best.companyName}**\n📍 ${best.location || 'Ethiopia'} · ${best.jobType || 'Full-time'}\n\nWould you like to apply? 👉 [Open job listing →](/jobs/${best.id})\n\nOn that page, click **Apply** to submit your application. You can add a cover letter to boost your chances! ✉️`;
+    } catch {
+      return `Visit [/jobs](/jobs) to find the best opportunities for you. Click "Apply" on any listing to submit your application.`;
+    }
+  }
+
+  // ── ACTION: Recommend jobs for me ────────────────────────────────────────
+  if (/recommend (jobs?|roles?|positions?)|job recommendations?|suggest (jobs?|roles?)|best (jobs?|matches?) for me/i.test(q)) {
+    if (!user) {
+      return `[Sign up or log in](/login) to get personalized AI job recommendations based on your skills and experience.`;
+    }
+    try {
+      // Get user skills for keyword matching
+      const userSkills = await sql`
+        SELECT s.name FROM job_seeker_skills jss
+        JOIN skills s ON s.id = jss."skillId"
+        JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"
+        WHERE jsp."userId" = ${user.id}
+        LIMIT 3
+      `;
+      const skillKeywords = userSkills.map((s) => s.name as string);
+
+      let jobs: any[];
+      if (skillKeywords.length > 0) {
+        // Match jobs that require user's top skills
+        jobs = await sql`
+          SELECT DISTINCT j.id, j.title, j."companyName", j.location, j."jobType"
+          FROM jobs j
+          JOIN job_skills js ON js."jobId" = j.id
+          JOIN skills s ON s.id = js."skillId"
+          WHERE j."isActive" = true
+          AND LOWER(s.name) = ANY(${skillKeywords.map((k) => k.toLowerCase())})
+          ORDER BY j."createdAt" DESC LIMIT 3
+        `;
+      } else {
+        jobs = await sql`
+          SELECT id, title, "companyName", location, "jobType"
+          FROM jobs WHERE "isActive" = true
+          ORDER BY "createdAt" DESC LIMIT 3
+        `;
+      }
+
+      if (jobs.length === 0) {
+        return `No matching jobs found yet. Visit [/jobs](/jobs) to browse all listings, or add more skills to your profile at [/profile](/profile).`;
+      }
+
+      const jobList = jobs
+        .map(
+          (j, i) =>
+            `**${i + 1}. ${j.title}** — ${j.companyName}\n   📍 ${j.location || 'Ethiopia'} · ${j.jobType || 'Full-time'}\n   👉 [Apply →](/jobs/${j.id})`
+        )
+        .join('\n\n');
+
+      return `Here are **${jobs.length} recommended jobs** based on your skills:\n\n${jobList}\n\n🔍 [See all AI-matched recommendations →](/dashboard)`;
+    } catch {
+      return `Your personalized recommendations are at [/dashboard](/dashboard). Complete your profile at [/profile](/profile) for better matches.`;
+    }
+  }
+
   // ── Greetings ─────────────────────────────────────────────────────────────
   if (/^(hi|hello|hey|selam|salam|good\s*(morning|afternoon|evening)|howdy|greetings|yo\b|sup\b)/i.test(q)) {
     return user

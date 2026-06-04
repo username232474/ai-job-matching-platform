@@ -1,11 +1,30 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Paper, Typography, List, ListItem, ListItemText, CircularProgress } from '@mui/material';
+import {
+  Paper,
+  Typography,
+  List,
+  ListItem,
+  ListItemText,
+  Skeleton,
+  Box,
+} from '@mui/material';
 
 interface TrendingSkill {
   name: string;
   demand: number;
+}
+
+function SkillRowSkeleton() {
+  return (
+    <ListItem disableGutters sx={{ py: 0.75 }}>
+      <ListItemText
+        primary={<Skeleton variant="text" width="55%" height={20} />}
+        secondary={<Skeleton variant="text" width="30%" height={16} />}
+      />
+    </ListItem>
+  );
 }
 
 export function TrendingSkills() {
@@ -26,8 +45,16 @@ export function TrendingSkills() {
 
   if (loading) {
     return (
-      <Paper sx={{ p: 2, textAlign: 'center' }}>
-        <CircularProgress size={28} />
+      <Paper sx={{ p: 3 }}>
+        <Skeleton variant="text" width="50%" height={32} sx={{ mb: 1 }} />
+        <Skeleton variant="text" width="70%" height={20} sx={{ mb: 2 }} />
+        <List dense>
+          <SkillRowSkeleton />
+          <SkillRowSkeleton />
+          <SkillRowSkeleton />
+          <SkillRowSkeleton />
+          <SkillRowSkeleton />
+        </List>
       </Paper>
     );
   }
