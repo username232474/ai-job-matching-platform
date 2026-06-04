@@ -31,6 +31,9 @@ import {
   DialogContent,
   DialogActions,
   CardMedia,
+  Popover,
+  Divider,
+  Badge,
 } from '@mui/material';
 import { motion, useAnimation, useInView } from 'framer-motion';
 import CountUp from 'react-countup';
@@ -77,7 +80,13 @@ import DescriptionIcon from '@mui/icons-material/Description';
 // Animated Counter Component
 const AnimatedCounter = ({ end, duration = 2.5, suffix = '' }: { end: number; duration?: number; suffix?: string }) => {
   return (
-    <Typography variant="h2" sx={{ fontWeight: 800, color: '#2563eb' }}>
+    <Typography variant="h2" sx={{
+      fontWeight: 900,
+      background: 'linear-gradient(90deg, #60a5fa, #a78bfa)',
+      WebkitBackgroundClip: 'text',
+      WebkitTextFillColor: 'transparent',
+      letterSpacing: '-0.02em',
+    }}>
       <CountUp end={end} duration={duration} suffix={suffix} enableScrollSpy scrollSpyOnce />
     </Typography>
   );
@@ -110,51 +119,28 @@ const SectionWrapper = ({ children, delay = 0 }: { children: React.ReactNode; de
   );
 };
 
-// Animated Background with Slow Zoom Effect
+// Animated Background with local photo + overlay
 const AnimatedBackground = () => {
   return (
-    <motion.div
-      style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        overflow: 'hidden',
-      }}
-    >
+    <Box sx={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }}>
       <motion.div
+        animate={{ scale: [1, 1.05, 1] }}
+        transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
         style={{
           position: 'absolute',
-          top: '-10%',
-          left: '-10%',
-          right: '-10%',
-          bottom: '-10%',
-          backgroundImage: 'url(https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1920&h=1080&fit=crop)',
+          top: '-10%', left: '-10%', right: '-10%', bottom: '-10%',
+          backgroundImage: 'url(/hero-bg.jpg)',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
         }}
-        animate={{
-          scale: [1, 1.05, 1],
-        }}
-        transition={{
-          duration: 20,
-          repeat: Infinity,
-          ease: 'linear',
-        }}
       />
-      <motion.div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'linear-gradient(135deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.6) 100%)',
-        }}
-      />
-    </motion.div>
+      {/* dark overlay for text readability */}
+      <Box sx={{
+        position: 'absolute', inset: 0,
+        background: 'linear-gradient(135deg, rgba(2,6,23,0.45) 0%, rgba(15,23,42,0.35) 100%)',
+      }} />
+    </Box>
   );
 };
 
@@ -209,7 +195,7 @@ const VideoDemo = () => {
         muted
         playsInline
         style={{ display: 'block' }}
-        poster="https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&h=450&fit=crop"
+        poster="https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=800&h=450&fit=crop"
       >
         <source src="https://assets.mixkit.co/videos/preview/mixkit-typing-on-laptop-keyboard-close-up-41580-large.mp4" type="video/mp4" />
         Your browser does not support the video tag.
@@ -455,7 +441,7 @@ const ScreenRecordDemo = () => {
         muted
         playsInline
         style={{ width: '100%', height: 'auto', display: 'block' }}
-        poster="https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&h=450&fit=crop"
+        poster="https://images.pexels.com/photos/3861958/pexels-photo-3861958.jpeg?auto=compress&cs=tinysrgb&w=800&h=450&fit=crop"
       >
         <source src="https://assets.mixkit.co/videos/preview/mixkit-software-engineer-working-on-code-in-the-office-32732-large.mp4" type="video/mp4" />
         Your browser does not support the video tag.
@@ -518,14 +504,55 @@ export default function LandingPage() {
     handleUserMenuClose();
   }, [logout, router, handleUserMenuClose]);
 
+  const [jobsPopoverAnchor, setJobsPopoverAnchor] = useState<null | HTMLElement>(null);
+
+  const handleJobsPopoverOpen = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    setJobsPopoverAnchor(e.currentTarget);
+  }, []);
+
+  const handleJobsPopoverClose = useCallback(() => {
+    setJobsPopoverAnchor(null);
+  }, []);
+
   const handleFaqChange = useCallback((panel: string) => (_event: React.SyntheticEvent, isExpanded: boolean) => {
     setExpandedFaq(isExpanded ? panel : false);
   }, []);
 
-  const sampleJobs = [
-    { title: 'Junior Accountant', company: 'ETHIOJOBS', type: 'Accounting and Finance', date: '4 days ago', deadline: 'Deadline: May 5th 2024', description: 'Compify with all financial regulations and standards.' },
-    { title: 'Admin Assistant', company: 'ETHIOJOBS', type: 'Administration', date: '2 days ago', deadline: 'Deadline: May 10th 2024', description: 'Provide administrative support to the team.' },
-  ];
+  const [latestJobs, setLatestJobs] = useState<Array<{ title: string; company: string; type: string; date: string; deadline: string; description: string; id: string }>>([]);
+  const [jobsLoading, setJobsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchLatestJobs = async () => {
+      try {
+        const res = await fetch('/api/jobs?limit=3');
+        if (res.ok) {
+          const data = await res.json();
+          const jobs = (data.jobs || []).slice(0, 3).map((j: Record<string, unknown>) => ({
+            id: String(j.id ?? ''),
+            title: String(j.title ?? ''),
+            company: String(j.company ?? j.companyName ?? j.employer_company ?? 'Company'),
+            type: String(j.jobType ?? j.job_type ?? 'Full-time'),
+            date: j.createdAt || j.created_at
+              ? (() => {
+                  const diff = Math.floor((Date.now() - new Date(String(j.createdAt ?? j.created_at)).getTime()) / 86400000);
+                  return diff === 0 ? 'Today' : diff === 1 ? '1 day ago' : `${diff} days ago`;
+                })()
+              : 'Recently',
+            deadline: j.applicationDeadline
+              ? `Deadline: ${new Date(String(j.applicationDeadline)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+              : 'Open until filled',
+            description: String(j.description ?? '').slice(0, 100) + (String(j.description ?? '').length > 100 ? '…' : ''),
+          }));
+          setLatestJobs(jobs);
+        }
+      } catch {
+        // silently fail — landing page still works without live jobs
+      } finally {
+        setJobsLoading(false);
+      }
+    };
+    fetchLatestJobs();
+  }, []);
 
   const features = [
     { 
@@ -533,42 +560,42 @@ export default function LandingPage() {
       title: 'Smart AI Matching', 
       description: 'Our AI understands your skills, experience, and career goals to find the perfect match.',
       color: '#2563eb',
-      image: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=400&h=160&fit=crop'
+      image: 'https://images.pexels.com/photos/8386440/pexels-photo-8386440.jpeg?auto=compress&cs=tinysrgb&w=400&h=160&fit=crop'
     },
     { 
       icon: <NotificationsActiveIcon sx={{ fontSize: 40 }} />, 
       title: 'Real-Time Alerts', 
       description: 'Get instant notifications when new jobs matching your profile are posted.',
       color: '#7c3aed',
-      image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&h=160&fit=crop'
+      image: 'https://images.pexels.com/photos/3184465/pexels-photo-3184465.jpeg?auto=compress&cs=tinysrgb&w=400&h=160&fit=crop'
     },
     { 
       icon: <AttachMoneyIcon sx={{ fontSize: 40 }} />, 
       title: 'Salary Insights', 
       description: 'Know your worth with real-time salary data and negotiation tips.',
       color: '#059669',
-      image: 'https://images.unsplash.com/photo-1579621970588-a35d0e7ab9b6?w=400&h=160&fit=crop'
+      image: 'https://images.pexels.com/photos/4386431/pexels-photo-4386431.jpeg?auto=compress&cs=tinysrgb&w=400&h=160&fit=crop'
     },
     { 
       icon: <CalculateIcon sx={{ fontSize: 40 }} />, 
       title: 'Skills Gap Analysis', 
       description: 'Identify missing skills and get personalized learning recommendations.',
       color: '#ea580c',
-      image: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=400&h=160&fit=crop'
+      image: 'https://images.pexels.com/photos/4050315/pexels-photo-4050315.jpeg?auto=compress&cs=tinysrgb&w=400&h=160&fit=crop'
     },
     { 
       icon: <BoltIcon sx={{ fontSize: 40 }} />, 
       title: 'One-Click Apply', 
       description: 'Apply to multiple jobs instantly with your saved profile.',
       color: '#dc2626',
-      image: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=400&h=160&fit=crop'
+      image: 'https://images.pexels.com/photos/3760067/pexels-photo-3760067.jpeg?auto=compress&cs=tinysrgb&w=400&h=160&fit=crop'
     },
     { 
       icon: <TimelineIcon sx={{ fontSize: 40 }} />, 
       title: 'Career Path AI', 
       description: 'Visualize your career trajectory and see potential growth opportunities.',
       color: '#8b5cf6',
-      image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=400&h=160&fit=crop'
+      image: 'https://images.pexels.com/photos/3184360/pexels-photo-3184360.jpeg?auto=compress&cs=tinysrgb&w=400&h=160&fit=crop'
     },
   ];
 
@@ -644,6 +671,67 @@ export default function LandingPage() {
             </Box>
 
             <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 2 }}>
+              {/* Live Jobs Bell */}
+              <Popover
+                open={Boolean(jobsPopoverAnchor)}
+                anchorEl={jobsPopoverAnchor}
+                onClose={handleJobsPopoverClose}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                slotProps={{ paper: { sx: { mt: 1, width: 340, borderRadius: 3, boxShadow: '0 8px 32px rgba(0,0,0,0.15)', overflow: 'hidden' } } }}
+              >
+                <Box sx={{ px: 2.5, py: 2, bgcolor: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: '#22c55e', animation: 'pulse2 1.5s infinite', '@keyframes pulse2': { '0%,100%': { opacity: 1 }, '50%': { opacity: 0.2 } } }} />
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'white' }}>Latest Openings</Typography>
+                  </Box>
+                  <Chip label="LIVE" size="small" sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white', fontSize: '0.6rem', fontWeight: 700, height: 18 }} />
+                </Box>
+                <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  {jobsLoading ? (
+                    [1,2,3].map(i => (
+                      <Box key={i} sx={{ display: 'flex', gap: 1.5, p: 1.5, borderRadius: 2, bgcolor: '#f8fafc' }}>
+                        <Box sx={{ width: 36, height: 36, borderRadius: 1.5, bgcolor: '#e2e8f0', flexShrink: 0 }} />
+                        <Box sx={{ flex: 1 }}>
+                          <Box sx={{ height: 10, bgcolor: '#e2e8f0', borderRadius: 1, mb: 1, width: '60%' }} />
+                          <Box sx={{ height: 8, bgcolor: '#f1f5f9', borderRadius: 1, width: '40%' }} />
+                        </Box>
+                      </Box>
+                    ))
+                  ) : latestJobs.length > 0 ? (
+                    latestJobs.map((job, idx) => (
+                      <Box
+                        key={idx}
+                        onClick={() => { router.push('/jobs'); handleJobsPopoverClose(); }}
+                        sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, borderRadius: 2, cursor: 'pointer', transition: 'all 0.15s', '&:hover': { bgcolor: '#f0f7ff' } }}
+                      >
+                        <Avatar sx={{ width: 36, height: 36, borderRadius: 1.5, bgcolor: ['#dbeafe','#ede9fe','#dcfce7'][idx % 3], color: ['#2563eb','#7c3aed','#16a34a'][idx % 3], fontWeight: 700, fontSize: '0.85rem', flexShrink: 0 }}>
+                          {job.company.charAt(0)}
+                        </Avatar>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{job.title}</Typography>
+                          <Typography variant="caption" sx={{ color: '#64748b' }}>{job.company} · {job.date}</Typography>
+                        </Box>
+                        <Chip label={job.type} size="small" sx={{ fontSize: '0.6rem', height: 18, bgcolor: '#eff6ff', color: '#2563eb', fontWeight: 600, flexShrink: 0 }} />
+                      </Box>
+                    ))
+                  ) : (
+                    <Box sx={{ p: 3, textAlign: 'center' }}>
+                      <Typography variant="body2" color="text.secondary">No jobs yet — check back soon!</Typography>
+                    </Box>
+                  )}
+                </Box>
+                <Divider />
+                <Box onClick={() => { router.push('/jobs'); handleJobsPopoverClose(); }} sx={{ px: 2.5, py: 1.5, display: 'flex', justifyContent: 'center', cursor: 'pointer', '&:hover': { bgcolor: '#f8fafc' } }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#2563eb' }}>Browse all open positions →</Typography>
+                </Box>
+              </Popover>
+              <IconButton onClick={handleJobsPopoverOpen} sx={{ color: '#2563eb', border: '1px solid #e2e8f0', borderRadius: 2, px: 1.5, gap: 0.5, '&:hover': { bgcolor: '#eff6ff' } }}>
+                <Badge badgeContent={latestJobs.length || null} color="error" max={9}>
+                  <WorkIcon sx={{ fontSize: 20 }} />
+                </Badge>
+                <Typography variant="caption" sx={{ fontWeight: 600, color: '#2563eb', display: { xs: 'none', lg: 'block' } }}>Jobs</Typography>
+              </IconButton>
               {user ? (
                 <>
                   <Button variant="outlined" startIcon={<DashboardIcon />} onClick={() => router.push('/dashboard')} sx={{ borderColor: '#2563eb', color: '#2563eb' }}>
@@ -701,45 +789,68 @@ export default function LandingPage() {
         
         <Container maxWidth="xl" sx={{ position: 'relative', zIndex: 2 }}>
           <Grid container spacing={6}>
-            <Grid size={{ xs: 12, lg: 6 }}>
+            <Grid size={{ xs: 12, lg: 8 }}>
               <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8 }}>
-                <Chip label="AI-Powered Platform" sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white', mb: 3, backdropFilter: 'blur(10px)' }} />
-                <Typography sx={{ fontSize: { xs: '2.5rem', md: '3.5rem', lg: '4rem' }, fontWeight: 800, color: 'white', mb: 2, lineHeight: 1.2, textShadow: '0 2px 10px rgba(0,0,0,0.3)' }} component="h1">
-                  UNLOCK YOUR
-                  <br />
-                  <span style={{ color: '#fbbf24' }}>CAREER POTENTIAL</span>
+                <Chip
+                  label="✦ AI-Powered Recruitment"
+                  sx={{ bgcolor: 'rgba(37,99,235,0.25)', color: '#93c5fd', mb: 3, border: '1px solid rgba(147,197,253,0.3)', fontWeight: 600, letterSpacing: 0.5 }}
+                />
+                <Typography
+                  component="h1"
+                  sx={{ fontSize: { xs: '2.6rem', md: '3.6rem', lg: '4.2rem' }, fontWeight: 900, color: 'white', mb: 2.5, lineHeight: 1.15, letterSpacing: '-0.02em', textShadow: '0 2px 20px rgba(0,0,0,0.8), 0 1px 4px rgba(0,0,0,0.9)' }}
+                >
+                  Find Work That{' '}
+                  <Box component="span" sx={{
+                    background: 'linear-gradient(90deg, #60a5fa, #a78bfa)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                  }}>
+                    Actually Fits
+                  </Box>
                 </Typography>
-                <Typography sx={{ fontSize: '1.1rem', color: 'rgba(255,255,255,0.95)', mb: 4, lineHeight: 1.5, textShadow: '0 1px 5px rgba(0,0,0,0.2)' }}>
-                  Job offers at your fingertips. Find jobs that match your skills, get instant notifications, 
-                  apply with one tap, and track your applications.
+                <Typography sx={{ fontSize: '1.15rem', color: 'rgba(255,255,255,0.95)', mb: 5, lineHeight: 1.7, maxWidth: 580, textShadow: '0 1px 8px rgba(0,0,0,0.8)' }}>
+                  Our AI matches your skills and goals to the right opportunities — not just keywords.
+                  Get personalized job recommendations, track applications, and grow your career faster.
                 </Typography>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                  <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
-                    <Button variant="contained" size="large" onClick={() => router.push('/login')} sx={{ bgcolor: 'white', color: '#2563eb', px: 5, py: 1.5 }}>Login</Button>
+                  <motion.div whileHover={{ scale: 1.04 }} transition={{ duration: 0.2 }}>
+                    <Button
+                      variant="contained"
+                      size="large"
+                      onClick={() => router.push('/register')}
+                      sx={{ bgcolor: '#2563eb', color: 'white', px: 5, py: 1.6, borderRadius: 2, fontWeight: 700, fontSize: '1rem', boxShadow: '0 4px 20px rgba(37,99,235,0.5)', '&:hover': { bgcolor: '#1d4ed8' } }}
+                    >
+                      Get Started Free
+                    </Button>
                   </motion.div>
-                  <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
-                    <Button variant="outlined" size="large" onClick={() => router.push('/login')} sx={{ borderColor: 'white', color: 'white', px: 5, py: 1.5 }}>Sign Up</Button>
+                  <motion.div whileHover={{ scale: 1.04 }} transition={{ duration: 0.2 }}>
+                    <Button
+                      variant="outlined"
+                      size="large"
+                      onClick={() => router.push('/jobs')}
+                      sx={{ borderColor: 'rgba(255,255,255,0.35)', color: 'white', px: 5, py: 1.6, borderRadius: 2, fontWeight: 600, '&:hover': { borderColor: 'white', bgcolor: 'rgba(255,255,255,0.08)' } }}
+                    >
+                      Browse Jobs
+                    </Button>
                   </motion.div>
                 </Stack>
-                <Box sx={{ mt: 4, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                  <Button variant="outlined" startIcon={<GoogleIcon />} sx={{ borderColor: 'white', color: 'white' }}>Google Play</Button>
-                  <Button variant="outlined" startIcon={<AppleIcon />} sx={{ borderColor: 'white', color: 'white' }}>App Store</Button>
+                <Box sx={{ mt: 5, display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+                  {[
+                    { label: 'No credit card required', icon: '✓' },
+                    { label: 'Free for job seekers', icon: '✓' },
+                    { label: 'AI-matched results', icon: '✓' },
+                  ].map((item) => (
+                    <Box key={item.label} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      <Typography sx={{ color: '#4ade80', fontWeight: 700, fontSize: '0.9rem' }}>{item.icon}</Typography>
+                      <Typography sx={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.85rem' }}>{item.label}</Typography>
+                    </Box>
+                  ))}
                 </Box>
               </motion.div>
             </Grid>
 
             <Grid size={{ xs: 12, lg: 6 }}>
-              <motion.div initial={{ opacity: 0, scale: 0.8, y: 50 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.3 }}>
-                <Paper elevation={24} sx={{ p: 3, borderRadius: 4, background: 'rgba(255,255,255,0.95)' }}>
-                  <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <TrendingUpIcon sx={{ color: '#2563eb' }} /> Latest Jobs
-                  </Typography>
-                  {sampleJobs.map((job, idx) => (
-                    <JobCard key={idx} {...job} />
-                  ))}
-                  <Button fullWidth variant="text" sx={{ mt: 1, color: '#2563eb' }}>View All Jobs →</Button>
-                </Paper>
-              </motion.div>
+              {/* intentionally empty - hero takes full width on lg */}
             </Grid>
           </Grid>
         </Container>
@@ -749,20 +860,28 @@ export default function LandingPage() {
       <ScrollingCompanies />
 
       {/* Stats Section */}
-      <SectionWrapper>
-        <Box sx={{ bgcolor: '#2563eb', py: 8, color: 'white' }}>
-          <Container>
-            <Grid container spacing={4}>
-              {stats.map((stat, index) => (
-                <Grid size={{ xs: 12, sm: 6, md: 3 }} key={index} sx={{ textAlign: 'center' }}>
-                  <AnimatedCounter end={stat.number} suffix={stat.suffix} />
-                  <Typography variant="body1" sx={{ opacity: 0.9, mt: 1 }}>{stat.label}</Typography>
-                </Grid>
-              ))}
-            </Grid>
-          </Container>
-        </Box>
-      </SectionWrapper>
+      <Box sx={{
+        position: 'relative',
+        py: 8,
+        overflow: 'hidden',
+        background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%)',
+        borderTop: '1px solid rgba(255,255,255,0.06)',
+        borderBottom: '1px solid rgba(255,255,255,0.06)',
+      }}>
+        {/* subtle glow accents */}
+        <Box sx={{ position: 'absolute', top: -80, left: '15%', width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(37,99,235,0.18) 0%, transparent 70%)', pointerEvents: 'none' }} />
+        <Box sx={{ position: 'absolute', bottom: -80, right: '15%', width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%)', pointerEvents: 'none' }} />
+        <Container sx={{ position: 'relative', zIndex: 1 }}>
+          <Grid container spacing={4}>
+            {stats.map((stat, index) => (
+              <Grid size={{ xs: 12, sm: 6, md: 3 }} key={index} sx={{ textAlign: 'center' }}>
+                <AnimatedCounter end={stat.number} suffix={stat.suffix} />
+                <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.6)', mt: 0.5, fontWeight: 500, letterSpacing: 0.3 }}>{stat.label}</Typography>
+              </Grid>
+            ))}
+          </Grid>
+        </Container>
+      </Box>
 
       {/* How It Works with Auto-Playing Video */}
       <SectionWrapper>
