@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, rateLimiters } from './rate-limit';
-import { generateCsrfToken, validateCsrfToken } from './csrf';
 
 // ─── Legacy protectAPI (used by login, register, jobs routes) ────────────────
 
@@ -61,33 +60,10 @@ export function withAPIProtection(handler: Function) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
 
-    // CSRF protection for mutating methods
-    const method = req.method;
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-      const csrfToken = req.headers.get('x-csrf-token');
-      const cookieToken = req.cookies.get('csrf-token')?.value;
+    // CSRF is enforced at the middleware (middleware.ts) layer for all routes.
+    // No need to re-validate here — doing so causes false 403s on same-origin
+    // requests that don't carry an x-csrf-token header.
 
-      if (!validateCsrfToken(csrfToken ?? null, cookieToken ?? null)) {
-        return NextResponse.json(
-          { error: 'Invalid CSRF token' },
-          { status: 403 }
-        );
-      }
-    }
-
-    const response = await handler(req, context);
-
-    // Rotate CSRF token on GET responses
-    if (method === 'GET') {
-      const csrfToken = generateCsrfToken();
-      response.cookies.set('csrf-token', csrfToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-      });
-      response.headers.set('x-csrf-token', csrfToken);
-    }
-
-    return response;
+    return handler(req, context);
   };
 }

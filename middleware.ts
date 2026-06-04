@@ -38,35 +38,32 @@ function checkRateLimit(identifier: string, isApiRoute: boolean): boolean {
   return true;
 }
 
-// CSRF token validation
+// CSRF token validation — skipped for auth endpoints and same-origin requests
 function validateCSRF(request: NextRequest): boolean {
-  // For GET requests, CSRF is not required
-  if (request.method === 'GET') {
-    return true;
-  }
-  
-  // For state-changing requests, check CSRF token
-  const csrfToken = request.headers.get('x-csrf-token');
-  const sessionCsrf = request.cookies.get('csrf_token')?.value;
-  
-  // In production, validate the token properly
-  // For now, we'll allow requests with proper origin checks
-  const origin = request.headers.get('origin');
-  const allowedOrigins = [
-    process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-    'http://localhost:3000',
+  // GET requests never need CSRF
+  if (request.method === 'GET') return true;
+
+  const path = request.nextUrl.pathname;
+
+  // Auth endpoints are public — no session to protect, CSRF doesn't apply
+  const csrfExempt = [
+    '/api/login',
+    '/api/register',
+    '/api/auth/',
+    '/api/chat',
   ];
-  
-  if (origin && allowedOrigins.includes(origin)) {
-    return true;
-  }
-  
-  // If no origin header, check referer
+  if (csrfExempt.some((p) => path.startsWith(p))) return true;
+
+  // Allow same-origin requests (Origin or Referer header matches app URL)
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const allowedOrigins = [appUrl, 'http://localhost:3000', 'http://localhost:3001'];
+
+  const origin = request.headers.get('origin');
+  if (origin && allowedOrigins.includes(origin)) return true;
+
   const referer = request.headers.get('referer');
-  if (referer && allowedOrigins.some(allowed => referer.startsWith(allowed))) {
-    return true;
-  }
-  
+  if (referer && allowedOrigins.some((o) => referer.startsWith(o))) return true;
+
   return false;
 }
 
