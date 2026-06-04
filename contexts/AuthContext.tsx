@@ -61,7 +61,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setUser(data.user);
-    router.push('/dashboard');
+    if (data.mustChangePassword) {
+      router.push('/change-password');
+    } else {
+      router.push('/dashboard');
+    }
   };
 
   const register = async (name: string, email: string, password: string, role: string) => {
@@ -79,23 +83,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (!response.ok) {
-      throw new Error(data.error || 'Registration failed');
-      console.error('Registration failed:', data);
       throw new Error(data.error || `Registration failed (${response.status})`);
     }
 
     setUser(data.user);
-    router.push('/dashboard');
-    
-    // Route new users through onboarding to collect AI training data
-    window.location.href = '/onboarding';
+    // Route new users through onboarding
+    router.push('/onboarding');
   };
 
   const logout = async () => {
     await fetch('/api/logout', { method: 'POST' });
     setUser(null);
-    router.push('/login');
-    window.location.href = '/';
+    router.push('/');
   };
 
   return (
