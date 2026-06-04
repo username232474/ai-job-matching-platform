@@ -88,7 +88,14 @@ export async function GET(request: Request) {
       jobs = jobs.slice(0, limit);
     }
 
-    return NextResponse.json({ jobs });
+    // Pagination
+    const page = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10));
+    const pageSize = Math.min(50, Math.max(1, parseInt(searchParams.get('pageSize') ?? '9', 10)));
+    const total = jobs.length;
+    const totalPages = Math.ceil(total / pageSize);
+    const paginated = jobs.slice((page - 1) * pageSize, page * pageSize);
+
+    return NextResponse.json({ jobs: paginated, total, page, pageSize, totalPages });
   } catch (error) {
     console.error('GET /api/jobs error:', error);
     return NextResponse.json({ error: 'Failed to fetch jobs' }, { status: 500 });
