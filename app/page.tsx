@@ -814,50 +814,18 @@ export default function LandingPage() {
                 </Typography>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                   <motion.div whileHover={{ scale: 1.04 }} transition={{ duration: 0.2 }}>
-                    <Button
-                      variant="contained" size="large" onClick={() => router.push('/register')}
-                      sx={{ bgcolor: '#2563eb', color: 'white', px: 5, py: 1.6, borderRadius: 2, fontWeight: 700, fontSize: '1rem', boxShadow: '0 4px 20px rgba(37,99,235,0.5)', '&:hover': { bgcolor: '#1d4ed8' } }}
-                    >
+                    <Button variant="contained" size="large" onClick={() => router.push('/register')}
+                      sx={{ bgcolor: '#2563eb', color: 'white', px: 5, py: 1.6, borderRadius: 2, fontWeight: 700, fontSize: '1rem', boxShadow: '0 4px 20px rgba(37,99,235,0.5)', '&:hover': { bgcolor: '#1d4ed8' } }}>
                       Get Started Free
                     </Button>
                   </motion.div>
                   <motion.div whileHover={{ scale: 1.04 }} transition={{ duration: 0.2 }}>
-                    <Button
-                      variant="outlined" size="large" onClick={() => router.push('/jobs')}
-                      sx={{ borderColor: 'rgba(255,255,255,0.35)', color: 'white', px: 5, py: 1.6, borderRadius: 2, fontWeight: 600, '&:hover': { borderColor: 'white', bgcolor: 'rgba(255,255,255,0.08)' } }}
-                    >
+                    <Button variant="outlined" size="large" onClick={() => router.push('/jobs')}
+                      sx={{ borderColor: 'rgba(255,255,255,0.35)', color: 'white', px: 5, py: 1.6, borderRadius: 2, fontWeight: 600, '&:hover': { borderColor: 'white', bgcolor: 'rgba(255,255,255,0.08)' } }}>
                       Browse Jobs
                     </Button>
                   </motion.div>
                 </Stack>
-
-                {/* Hero Search Bar */}
-                <Box
-                  component="form"
-                  onSubmit={(e) => { e.preventDefault(); const val = (e.currentTarget.elements.namedItem('heroSearch') as HTMLInputElement)?.value?.trim(); router.push(val ? `/jobs?search=${encodeURIComponent(val)}` : '/jobs'); }}
-                  sx={{ mt: 4, display: 'flex', gap: 1, maxWidth: 540,
-                    bgcolor: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(12px)',
-                    border: '1px solid rgba(255,255,255,0.2)', borderRadius: 3, p: 0.75,
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', pl: 1.5, color: 'rgba(255,255,255,0.5)' }}>
-                    <SearchIcon sx={{ fontSize: 20 }} />
-                  </Box>
-                  <input
-                    name="heroSearch"
-                    placeholder="Job title, skill, or keyword…"
-                    style={{
-                      flex: 1, background: 'transparent', border: 'none', outline: 'none',
-                      color: 'white', fontSize: '0.95rem', padding: '10px 4px',
-                    }}
-                  />
-                  <Button
-                    type="submit" variant="contained" size="small"
-                    sx={{ borderRadius: 2, px: 3, bgcolor: '#2563eb', fontWeight: 700, flexShrink: 0, '&:hover': { bgcolor: '#1d4ed8' } }}
-                  >
-                    Search
-                  </Button>
-                </Box>
                 <Box sx={{ mt: 5, display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
                   {[
                     { label: 'No credit card required', icon: '✓' },
