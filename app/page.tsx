@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -486,14 +486,15 @@ export default function LandingPage() {
   const [expandedFaq, setExpandedFaq] = useState<string | false>(false);
   const [mobileMenuAnchor, setMobileMenuAnchor] = useState<null | HTMLElement>(null);
   const [userMenuAnchor, setUserMenuAnchor] = useState<null | HTMLElement>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
 
-
-  // Redirect authenticated users to their dashboard
+  // Redirect authenticated users to dashboard
   useEffect(() => {
-    if (user) {
+    if (mounted && user) {
       router.replace('/dashboard');
     }
-  }, [user, router]);
+  }, [mounted, user, router]);
 
   const handleMobileMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
     setMobileMenuAnchor(event.currentTarget);
@@ -517,9 +518,9 @@ export default function LandingPage() {
     handleUserMenuClose();
   }, [logout, router, handleUserMenuClose]);
 
-  const handleFaqChange = (panel: string) => (event: React.SyntheticEvent, isExpanded: boolean) => {
+  const handleFaqChange = useCallback((panel: string) => (_event: React.SyntheticEvent, isExpanded: boolean) => {
     setExpandedFaq(isExpanded ? panel : false);
-  };
+  }, []);
 
   const sampleJobs = [
     { title: 'Junior Accountant', company: 'ETHIOJOBS', type: 'Accounting and Finance', date: '4 days ago', deadline: 'Deadline: May 5th 2024', description: 'Compify with all financial regulations and standards.' },
