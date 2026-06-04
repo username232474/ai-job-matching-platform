@@ -39,6 +39,7 @@ yarn-error.log*
 
 # editor / local junk
 .vscode/
+.metadata/
 employer*.txt
 *cookies*.txt
 
