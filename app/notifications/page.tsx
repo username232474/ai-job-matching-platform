@@ -31,9 +31,14 @@ export default function NotificationsPage() {
 
   const load = async () => {
     setLoading(true);
-    const list = await fetchNotifications();
-    setNotifications(list);
-    setLoading(false);
+    try {
+      const list = await fetchNotifications();
+      setNotifications(list);
+    } catch {
+      // fail silently — empty state is shown
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {

@@ -24,7 +24,13 @@ function simpleEmbedding(text: string): number[] {
 async function transformersEmbedding(text: string): Promise<number[]> {
   const { pipeline } = await import('@xenova/transformers');
   type FeaturePipeline = Awaited<ReturnType<typeof pipeline<'feature-extraction'>>>;
-  const ext = (await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
+  // Use multilingual model when USE_MULTILINGUAL=true — supports Amharic, Afaan Oromo,
+  // Tigrinya, Arabic, English, and 50+ other languages via paraphrase-multilingual-MiniLM-L12-v2
+  const model =
+    process.env.USE_MULTILINGUAL === 'true'
+      ? 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'
+      : 'Xenova/all-MiniLM-L6-v2';
+  const ext = (await pipeline('feature-extraction', model, {
     quantized: true,
   })) as FeaturePipeline;
   const output = await ext(text.trim().slice(0, 8000), { pooling: 'mean', normalize: true });

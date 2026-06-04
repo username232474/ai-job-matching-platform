@@ -116,6 +116,10 @@ export default function DashboardPage() {
     if (!authLoading && !user) {
       router.push('/login');
     }
+    if (user && user.role === 'admin') {
+      router.replace('/admin');
+      return;
+    }
     if (user) {
       const fetchData = async () => {
         setLoading(true);

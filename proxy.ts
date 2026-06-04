@@ -5,10 +5,12 @@ import jwt from 'jsonwebtoken';
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
 // Rate limiting configuration
+// Development: very permissive. Production: enforce stricter limits.
+const isDev = process.env.NODE_ENV !== 'production';
 const RATE_LIMIT_CONFIG = {
   windowMs: 15 * 60 * 1000, // 15 minutes
-  maxRequests: 100, // Limit each IP to 100 requests per windowMs
-  apiRequests: 50, // Stricter limit for API routes
+  maxRequests: isDev ? 5000 : 300,  // page requests
+  apiRequests: isDev ? 2000 : 150,  // API requests
 };
 
 // In-memory rate limiting store (for production, use Redis)
@@ -108,10 +110,12 @@ export function proxy(request: NextRequest): NextResponse {
     );
   }
   
-  const publicPaths = ['/login', '/register'];
-  const isPublicPath = publicPaths.some(publicPath => path.startsWith(publicPath));
-  
-  const publicApiPaths = ['/api/login', '/api/register', '/api/auth/me'];
+  // '/' exact match = landing page (always public)
+  const publicPaths = ['/', '/login', '/register', '/jobs', '/onboarding'];
+  const isPublicPath =
+    path === '/' || publicPaths.some((publicPath) => path.startsWith(publicPath));
+
+  const publicApiPaths = ['/api/login', '/api/register', '/api/auth/me', '/api/chat', '/api/jobs'];
   const isPublicApiPath = publicApiPaths.some(apiPath => path.startsWith(apiPath));
   
   // Skip auth check for public routes

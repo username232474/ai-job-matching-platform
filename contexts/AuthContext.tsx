@@ -49,10 +49,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify({ email, password }),
     });
 
-    const data = await response.json();
+    let data: any = {};
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error(`Server error (${response.status}). Please try again.`);
+    }
 
     if (!response.ok) {
-      throw new Error(data.error || 'Login failed');
+      throw new Error(data.error || `Login failed (${response.status})`);
     }
 
     setUser(data.user);
@@ -66,20 +71,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify({ name, email, password, role }),
     });
 
-    const data = await response.json();
+    let data: any = {};
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error(`Server error (${response.status}). Please try again.`);
+    }
 
     if (!response.ok) {
       throw new Error(data.error || 'Registration failed');
+      console.error('Registration failed:', data);
+      throw new Error(data.error || `Registration failed (${response.status})`);
     }
 
     setUser(data.user);
     router.push('/dashboard');
+    
+    // Route new users through onboarding to collect AI training data
+    window.location.href = '/onboarding';
   };
 
   const logout = async () => {
     await fetch('/api/logout', { method: 'POST' });
     setUser(null);
     router.push('/login');
+    window.location.href = '/';
   };
 
   return (

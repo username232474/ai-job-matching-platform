@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import {
-  Container,
   Box,
   Typography,
   TextField,
@@ -29,6 +28,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { AppShell } from '@/components/layout/AppShell';
 
 interface Skill {
   id: number;
@@ -103,7 +103,7 @@ export default function ProfilePage() {
     try {
       const response = await fetch('/api/profile');
       const data = await response.json();
-      setProfile(data.profile);
+      setProfile(data.profile ?? {});
       setSkills(data.skills || []);
       setExperiences(data.workExperience || []);
     } catch {
@@ -247,11 +247,15 @@ export default function ProfilePage() {
   }, [experiences]);
 
   if (loading || authLoading) {
-    return <Typography sx={{ mt: 4, textAlign: 'center' }}>Loading...</Typography>;
+    return (
+      <AppShell maxWidth="lg">
+        <Typography sx={{ mt: 4, textAlign: 'center' }}>Loading...</Typography>
+      </AppShell>
+    );
   }
 
   return (
-    <Container maxWidth="lg" sx={{ py: 6 }}>
+    <AppShell maxWidth="lg">
       <Box sx={{ mb: 6 }}>
         <Typography variant="h4" sx={{ fontWeight: 800, color: '#1e293b', mb: 1 }}>
           My Profile
@@ -729,6 +733,6 @@ export default function ProfilePage() {
           <Button onClick={addExperience} variant="contained">Add</Button>
         </DialogActions>
       </Dialog>
-    </Container>
+    </AppShell>
   );
 }

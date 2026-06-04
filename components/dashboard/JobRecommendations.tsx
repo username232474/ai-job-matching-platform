@@ -5,7 +5,7 @@ import {
   Paper,
   Typography,
   Box,
-  CircularProgress,
+  Skeleton,
   Chip,
   Card,
   CardActionArea,
@@ -16,6 +16,23 @@ import { useRouter } from 'next/navigation';
 import { fetchJobRecommendations } from '@/lib/api/recommendations';
 import type { JobRecommendation } from '@/lib/types/jobs';
 import { MatchScoreDisplay } from '@/components/jobs/MatchScoreDisplay';
+
+function JobCardSkeleton() {
+  return (
+    <Card variant="outlined" sx={{ borderRadius: 2 }}>
+      <CardContent sx={{ py: 2 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, alignItems: 'flex-start' }}>
+          <Box sx={{ flex: 1 }}>
+            <Skeleton variant="text" width="65%" height={24} />
+            <Skeleton variant="text" width="45%" height={20} sx={{ mt: 0.5 }} />
+            <Skeleton variant="text" width="55%" height={18} sx={{ mt: 0.5 }} />
+          </Box>
+          <Skeleton variant="circular" width={48} height={48} />
+        </Box>
+      </CardContent>
+    </Card>
+  );
+}
 
 export function JobRecommendations() {
   const router = useRouter();
@@ -31,8 +48,16 @@ export function JobRecommendations() {
 
   if (loading) {
     return (
-      <Paper sx={{ p: 3, textAlign: 'center' }}>
-        <CircularProgress size={32} />
+      <Paper sx={{ p: 3, border: '1px solid', borderColor: 'divider' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, gap: 1 }}>
+          <Skeleton variant="text" width={200} height={32} />
+          <Skeleton variant="rounded" width={140} height={24} sx={{ borderRadius: 4 }} />
+        </Box>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <JobCardSkeleton />
+          <JobCardSkeleton />
+          <JobCardSkeleton />
+        </Box>
       </Paper>
     );
   }

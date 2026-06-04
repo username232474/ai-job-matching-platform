@@ -487,7 +487,18 @@ export default function LandingPage() {
   const [mobileMenuAnchor, setMobileMenuAnchor] = useState<null | HTMLElement>(null);
   const [userMenuAnchor, setUserMenuAnchor] = useState<null | HTMLElement>(null);
 
+<<<<<<< HEAD
   const handleMobileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+=======
+  // Redirect authenticated users to dashboard
+  useEffect(() => {
+    if (mounted && user) {
+      router.replace('/dashboard');
+    }
+  }, [mounted, user, router]);
+
+  const handleMobileMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
+>>>>>>> 48257eecc2e84956f2940aa5bc534b26f596edb6
     setMobileMenuAnchor(event.currentTarget);
   };
 
