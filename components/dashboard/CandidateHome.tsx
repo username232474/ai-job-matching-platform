@@ -18,6 +18,9 @@ import AssignmentIcon from '@mui/icons-material/Assignment';
 import BookmarkIcon from '@mui/icons-material/Bookmark';
 import SearchIcon from '@mui/icons-material/Search';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import EmailIcon from '@mui/icons-material/Email';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import { JobRecommendations } from './JobRecommendations';
 import { TrendingSkills } from './TrendingSkills';
 import { StatCard } from './StatCard';
@@ -29,6 +32,7 @@ interface SeekerStats {
   matchScore: number;
   skillsCount: number;
   savedJobs: number;
+  emailVerified: boolean;
 }
 
 export function CandidateHome({ userName }: { userName: string }) {
@@ -39,6 +43,7 @@ export function CandidateHome({ userName }: { userName: string }) {
     matchScore: 0,
     skillsCount: 0,
     savedJobs: 0,
+    emailVerified: true, // optimistic — avoids flash on load
   });
 
   useEffect(() => {
@@ -122,6 +127,81 @@ export function CandidateHome({ userName }: { userName: string }) {
       </Box>
 
       <Box sx={{ px: { xs: 2, sm: 3 }, py: 4, bgcolor: brandGradientSoft }}>
+
+        {/* Email verification banner */}
+        {!stats.emailVerified && (
+          <Paper
+            sx={{
+              p: 2,
+              mb: 3,
+              borderRadius: 2,
+              bgcolor: '#fffbeb',
+              border: '1px solid #fcd34d',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 2,
+              flexWrap: 'wrap',
+            }}
+          >
+            <EmailIcon sx={{ color: '#d97706' }} />
+            <Box sx={{ flexGrow: 1 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#92400e' }}>
+                Verify your email to unlock all features
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Check your inbox for a verification link, or request a new one.
+              </Typography>
+            </Box>
+            <Button
+              size="small"
+              variant="outlined"
+              sx={{ borderColor: '#d97706', color: '#d97706', flexShrink: 0 }}
+              onClick={() => router.push('/verify-email')}
+            >
+              Verify email
+            </Button>
+          </Paper>
+        )}
+
+        {/* First-login onboarding checklist */}
+        {stats.profileComplete < 20 && (
+          <Paper sx={{ p: 3, mb: 3, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
+              🚀 Get started — complete these steps to get your first AI match
+            </Typography>
+            {[
+              { label: 'Add your skills', done: stats.skillsCount > 0, path: '/profile' },
+              { label: 'Write a short bio', done: false, path: '/profile' },
+              { label: 'Add work experience', done: false, path: '/profile' },
+              { label: 'Browse your first job', done: stats.totalApplications > 0, path: '/jobs' },
+            ].map((step) => (
+              <Box
+                key={step.label}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  py: 1,
+                  cursor: step.done ? 'default' : 'pointer',
+                  opacity: step.done ? 0.5 : 1,
+                }}
+                onClick={() => !step.done && router.push(step.path)}
+              >
+                {step.done ? (
+                  <CheckCircleOutlineIcon color="success" fontSize="small" />
+                ) : (
+                  <RadioButtonUncheckedIcon color="action" fontSize="small" />
+                )}
+                <Typography
+                  variant="body2"
+                  sx={{ textDecoration: step.done ? 'line-through' : 'none' }}
+                >
+                  {step.label}
+                </Typography>
+              </Box>
+            ))}
+          </Paper>
+        )}
         <Grid container spacing={2} sx={{ mb: 3 }}>
           <Grid size={{ xs: 6, sm: 3 }}>
             <StatCard
