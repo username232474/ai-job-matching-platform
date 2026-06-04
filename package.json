@@ -9,15 +9,15 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "db:push": "drizzle-kit push",
-    "db:seed": "node scripts/seed-jobs.mjs",
-    "db:pgvector": "node scripts/enable-pgvector.mjs",
-    "env:check": "node scripts/ensure-env.mjs",
-    "setup:demo": "node scripts/ensure-env.mjs && node scripts/setup-demo.mjs",
+    "db:seed": "node src/scripts/seed-jobs.mjs",
+    "db:pgvector": "node src/scripts/enable-pgvector.mjs",
+    "env:check": "node src/scripts/ensure-env.mjs",
+    "setup:demo": "node src/scripts/ensure-env.mjs && node src/scripts/setup-demo.mjs",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
-    "backup": "node scripts/backup-database.mjs",
-    "restore": "node scripts/restore-database.mjs"
+    "backup": "node src/scripts/backup-database.mjs",
+    "restore": "node src/scripts/restore-database.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1056.0",
