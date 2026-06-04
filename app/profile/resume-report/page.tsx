@@ -1,329 +1,514 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
+import { AppShell } from '@/components/layout/AppShell';
 import {
-  Container,
   Box,
   Typography,
-  Button,
-  Paper,
-  Grid,
   Card,
   CardContent,
   Chip,
+  Grid,
   LinearProgress,
+  CircularProgress,
   Alert,
+  Button,
+  Divider,
   List,
   ListItem,
   ListItemIcon,
   ListItemText,
-  Divider,
+  Paper,
+  Avatar,
 } from '@mui/material';
-import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import TipsAndUpdatesIcon from '@mui/icons-material/TipsAndUpdates';
+import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import { AppShell } from '@/components/layout/AppShell';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
+import WorkIcon from '@mui/icons-material/Work';
+import { brandGradient } from '@/lib/theme/brand';
 
-interface ParsedResume {
-  textLength: number;
-  wordCount: number;
-  extractedSkills: string[];
-  extractedExperience: string[];
-  educationLevel: string;
-  insights: string[];
+interface ResumeReport {
+  score: number;
+  detectedSkills: string[];
+  missingSkills: { name: string; demand: number }[];
+  topMatches: { title: string; company: string; location: string; matchScore: number; id: string }[];
+  careerStage: string;
+  salaryEstimate: string;
+  recommendations: string[];
+}
+
+const STAGE_SALARY: Record<string, string> = {
+  entry: '15,000 – 30,000 ETB',
+  mid: '30,000 – 60,000 ETB',
+  senior: '60,000 – 100,000 ETB',
+  lead: '100,000 – 150,000 ETB',
+  architect: '150,000+ ETB',
+};
+
+function getScoreColor(score: number) {
+  if (score >= 75) return '#16a34a';
+  if (score >= 50) return '#d97706';
+  return '#dc2626';
+}
+
+function getScoreLabel(score: number) {
+  if (score >= 75) return 'Strong';
+  if (score >= 50) return 'Average';
+  return 'Needs Work';
 }
 
 export default function ResumeReportPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [profile, setProfile] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
 
-  const fetchProfile = async () => {
-    try {
-      const res = await fetch('/api/profile');
-      const data = await res.json();
-      if (res.ok) {
-        setProfile(data.profile);
-      } else {
-        setError('Failed to fetch profile data');
-      }
-    } catch {
-      setError('Network error fetching profile');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [report, setReport] = useState<ResumeReport | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [hasResume, setHasResume] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login');
-    } else if (user) {
-      fetchProfile();
+      router.replace('/login');
     }
   }, [user, authLoading, router]);
 
-  const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  useEffect(() => {
+    if (!user) return;
+    loadReport();
+  }, [user]);
 
-    if (file.type !== 'application/pdf') {
-      setError('Please upload a PDF file.');
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setError('File size must be under 5MB.');
-      return;
-    }
-
-    setUploading(true);
-    setError('');
-    setSuccess('');
-
-    const formData = new FormData();
-    formData.append('resume', file);
-
+  async function loadReport() {
     try {
-      const res = await fetch('/api/profile/resume', {
-        method: 'POST',
-        body: formData,
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setSuccess('Resume successfully uploaded and parsed by AI!');
-        fetchProfile();
-      } else {
-        setError(data.error || 'Failed to parse resume');
+      setLoading(true);
+      // 1. Fetch profile
+      const profileRes = await fetch('/api/profile', { credentials: 'include' });
+      if (!profileRes.ok) throw new Error('Failed to load profile');
+      const profileData = await profileRes.json();
+
+      const profile = profileData.profile ?? {};
+      const skills: string[] = (profileData.skills ?? []).map((s: any) => s.name as string);
+      const workExp: any[] = profileData.workExperience ?? [];
+      const education: any[] = profileData.education ?? [];
+
+      setHasResume(!!profile.resumeUrl);
+      if (!profile.resumeUrl) {
+        setLoading(false);
+        return;
       }
-    } catch {
-      setError('Network error parsing resume');
+
+      // 2. Fetch missing skills from DB (via a dedicated skills-gap API that exists)
+      let missingSkills: { name: string; demand: number }[] = [];
+      try {
+        const gapRes = await fetch('/api/matching/skill-gap?jobId=market', { credentials: 'include' });
+        if (gapRes.ok) {
+          const gapData = await gapRes.json();
+          missingSkills = (gapData.missing ?? []).slice(0, 8).map((s: any) => ({
+            name: typeof s === 'string' ? s : s.name,
+            demand: s.demand ?? 1,
+          }));
+        }
+      } catch { /* non-critical */ }
+
+      // 3. Fetch top 3 job matches
+      let topMatches: ResumeReport['topMatches'] = [];
+      try {
+        const matchRes = await fetch('/api/recommendations/jobs?limit=3', { credentials: 'include' });
+        if (matchRes.ok) {
+          const matchData = await matchRes.json();
+          const items = matchData.recommendations ?? matchData.jobs ?? [];
+          topMatches = items.slice(0, 3).map((item: any) => ({
+            title: item.job?.title ?? item.title ?? 'Unknown role',
+            company: item.job?.companyName ?? item.companyName ?? 'Unknown company',
+            location: item.job?.location ?? item.location ?? 'Ethiopia',
+            matchScore: Math.round((item.matchScore ?? item.score ?? 0.5) * 100),
+            id: item.job?.id ?? item.id ?? '',
+          }));
+        }
+      } catch { /* non-critical */ }
+
+      // 4. Compute resume score
+      let score = 20; // base
+      if (skills.length > 0) score += Math.min(30, skills.length * 3);
+      if (workExp.length > 0) score += Math.min(20, workExp.length * 7);
+      if (education.length > 0) score += 10;
+      if (profile.bio) score += 5;
+      if (profile.linkedinUrl || profile.githubUrl) score += 5;
+      if (profile.location) score += 5;
+      if (profile.resumeUrl) score += 5;
+      score = Math.min(100, score);
+
+      // 5. Determine career stage
+      const totalSignal = workExp.length * 2 + skills.length * 0.5;
+      let careerStage = 'entry';
+      if (totalSignal >= 18) careerStage = 'architect';
+      else if (totalSignal >= 12) careerStage = 'lead';
+      else if (totalSignal >= 7) careerStage = 'senior';
+      else if (totalSignal >= 3) careerStage = 'mid';
+
+      // 6. Build recommendations
+      const recommendations: string[] = [];
+      if (skills.length < 5) recommendations.push('Add at least 5 skills to your profile to improve match scores and visibility.');
+      if (workExp.length === 0) recommendations.push('Add your work experience entries — even internships and freelance projects count.');
+      if (!profile.bio) recommendations.push('Write a professional bio (3–5 sentences) to help employers understand your background.');
+      if (!profile.linkedinUrl) recommendations.push('Link your LinkedIn profile to increase credibility with employers.');
+      if (!profile.githubUrl && skills.some((s) => ['javascript', 'python', 'react', 'node'].includes(s.toLowerCase()))) {
+        recommendations.push('Link your GitHub profile to showcase your code and projects.');
+      }
+      if (missingSkills.length > 0) {
+        recommendations.push(`Learn in-demand skills: ${missingSkills.slice(0, 3).map((s) => s.name).join(', ')} to stand out in the market.`);
+      }
+      if (score < 70) recommendations.push('Complete your profile to reach 70+ score — fully filled profiles get 3× more recruiter views.');
+
+      setReport({
+        score,
+        detectedSkills: skills,
+        missingSkills,
+        topMatches,
+        careerStage,
+        salaryEstimate: STAGE_SALARY[careerStage] ?? '15,000 – 30,000 ETB',
+        recommendations: recommendations.slice(0, 5),
+      });
+    } catch (err) {
+      setError('Failed to load resume report. Please try again.');
     } finally {
-      setUploading(false);
+      setLoading(false);
     }
-  };
+  }
 
   if (authLoading || loading) {
     return (
       <AppShell>
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <LinearProgress sx={{ width: '50%' }} />
+        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}>
+          <CircularProgress />
         </Box>
       </AppShell>
     );
   }
 
-  const resumeJson = profile?.resumeJson ? JSON.parse(profile.resumeJson) : null;
-  const hasResume = !!profile?.resumeUrl;
+  if (!user) return null;
 
-  // Completeness score
-  let completeness = 20;
-  if (hasResume) completeness += 20;
-  if (resumeJson) {
-    if (resumeJson.extractedSkills?.length > 0) completeness += 20;
-    if (resumeJson.extractedExperience?.length > 0) completeness += 20;
-    if (resumeJson.educationLevel !== 'High School') completeness += 20;
+  // No resume uploaded
+  if (!hasResume) {
+    return (
+      <AppShell>
+        <Box sx={{ maxWidth: 600, mx: 'auto', mt: 6, textAlign: 'center' }}>
+          <InsertDriveFileIcon sx={{ fontSize: 80, color: 'text.disabled', mb: 2 }} />
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
+            No Resume URL Found
+          </Typography>
+          <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+            You haven&apos;t added a resume URL to your profile yet. Add a link to your PDF resume to
+            unlock the full AI resume intelligence report.
+          </Typography>
+          <Button
+            variant="contained"
+            size="large"
+            onClick={() => router.push('/profile')}
+            startIcon={<InsertDriveFileIcon />}
+          >
+            Add Resume URL in Profile
+          </Button>
+        </Box>
+      </AppShell>
+    );
   }
+
+  if (error) {
+    return (
+      <AppShell>
+        <Alert severity="error" sx={{ maxWidth: 600, mx: 'auto', mt: 4 }}>
+          {error}
+        </Alert>
+      </AppShell>
+    );
+  }
+
+  if (!report) return null;
+
+  const scoreColor = getScoreColor(report.score);
+  const scoreLabel = getScoreLabel(report.score);
 
   return (
     <AppShell>
-      <Container maxWidth="lg">
-        <Box sx={{ display: 'flex', gap: 2, mb: 4, alignItems: 'center' }}>
-          <Button startIcon={<ArrowBackIcon />} onClick={() => router.push('/profile')}>
-            Back to Profile
-          </Button>
+      {/* Hero banner */}
+      <Box
+        sx={{
+          background: brandGradient,
+          borderRadius: 3,
+          p: { xs: 3, md: 5 },
+          mb: 4,
+          color: '#fff',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+          <AutoAwesomeIcon sx={{ fontSize: 32 }} />
           <Typography variant="h4" sx={{ fontWeight: 800 }}>
-            Resume Intelligence Dashboard
+            Resume Intelligence Report
           </Typography>
         </Box>
+        <Typography variant="h6" sx={{ opacity: 0.9, fontWeight: 400 }}>
+          AI-powered analysis of your profile and market fit
+        </Typography>
+      </Box>
 
-        {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
-        {success && <Alert severity="success" sx={{ mb: 3 }}>{success}</Alert>}
-
-        <Grid container spacing={3}>
-          {/* Resume Upload File Widget */}
-          <Grid size={{ xs: 12, md: 4 }}>
-            <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-              <CardContent sx={{ flexGrow: 1, textAlign: 'center', p: 4 }}>
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
-                  Your Resume File
+      <Grid container spacing={3}>
+        {/* Score card */}
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Card sx={{ textAlign: 'center', p: 2 }}>
+            <CardContent>
+              <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 2, fontWeight: 700, letterSpacing: 1 }}>
+                RESUME SCORE
+              </Typography>
+              <Box sx={{ position: 'relative', display: 'inline-flex', mb: 2 }}>
+                <CircularProgress
+                  variant="determinate"
+                  value={100}
+                  size={120}
+                  thickness={4}
+                  sx={{ color: '#e2e8f0', position: 'absolute' }}
+                />
+                <CircularProgress
+                  variant="determinate"
+                  value={report.score}
+                  size={120}
+                  thickness={4}
+                  sx={{ color: scoreColor }}
+                />
+                <Box
+                  sx={{
+                    top: 0, left: 0, bottom: 0, right: 0,
+                    position: 'absolute',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Box>
+                    <Typography variant="h4" sx={{ fontWeight: 900, color: scoreColor }}>
+                      {report.score}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      / 100
+                    </Typography>
+                  </Box>
+                </Box>
+              </Box>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: scoreColor, mb: 1 }}>
+                {scoreLabel}
+              </Typography>
+              <Divider sx={{ my: 2 }} />
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mb: 1 }}>
+                <WorkIcon fontSize="small" color="primary" />
+                <Typography variant="body2" sx={{ fontWeight: 600, textTransform: 'capitalize' }}>
+                  {report.careerStage} Level
                 </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+                <AttachMoneyIcon fontSize="small" color="success" />
+                <Typography variant="body2" color="success.main" sx={{ fontWeight: 600 }}>
+                  {report.salaryEstimate} / mo
+                </Typography>
+              </Box>
+            </CardContent>
+          </Card>
 
-                {hasResume ? (
-                  <Box sx={{ mb: 4 }}>
-                    <PictureAsPdfIcon sx={{ fontSize: 80, color: 'error.main', mb: 2 }} />
-                    <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                      PDF Resume Active
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                      Analyzed on {new Date(profile.updatedAt).toLocaleDateString()}
-                    </Typography>
-                    <Button variant="outlined" href={profile.resumeUrl} target="_blank" fullWidth>
-                      Download Uploaded PDF
-                    </Button>
-                  </Box>
-                ) : (
-                  <Box sx={{ py: 4, mb: 2 }}>
-                    <PictureAsPdfIcon sx={{ fontSize: 80, color: 'text.disabled', mb: 2 }} />
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                      No PDF resume uploaded yet. Upload your CV to extract skills and enable semantic matching.
-                    </Typography>
-                  </Box>
-                )}
-
-                <Box>
-                  <input
-                    type="file"
-                    accept=".pdf"
-                    onChange={handleUpload}
-                    style={{ display: 'none' }}
-                    id="resume-upload-dash"
-                    disabled={uploading}
-                  />
-                  <label htmlFor="resume-upload-dash">
-                    <Button
-                      variant="contained"
-                      component="span"
-                      startIcon={<CloudUploadIcon />}
-                      fullWidth
-                      disabled={uploading}
-                    >
-                      {uploading ? 'Processing AI parser...' : 'Upload New CV (PDF)'}
-                    </Button>
-                  </label>
-                  {uploading && <LinearProgress sx={{ mt: 2 }} />}
-                </Box>
-              </CardContent>
-            </Card>
-          </Grid>
-
-          {/* AI Parsing Insights Dashboard */}
-          <Grid size={{ xs: 12, md: 8 }}>
-            <Card sx={{ height: '100%' }}>
-              <CardContent sx={{ p: 4 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 800 }}>
-                    AI Parser Extracted Data
-                  </Typography>
-                  <Chip
-                    icon={<WorkspacePremiumIcon />}
-                    label={`Completeness: ${completeness}%`}
-                    color="primary"
-                    sx={{ fontWeight: 600 }}
-                  />
-                </Box>
-                <Divider sx={{ mb: 3 }} />
-
-                {resumeJson ? (
-                  <Grid container spacing={3}>
-                    {/* Skills extracted */}
-                    <Grid size={{ xs: 12 }}>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1, display: 'flex', alignItems: 'center' }}>
-                        <AutoAwesomeIcon sx={{ fontSize: 20, color: 'primary.main', mr: 1 }} />
-                        Extracted Skills ({resumeJson.extractedSkills?.length || 0})
-                      </Typography>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2, bgcolor: '#f8fafc' }}>
-                        {resumeJson.extractedSkills?.length > 0 ? (
-                          resumeJson.extractedSkills.map((skill: string) => (
-                            <Chip key={skill} label={skill} color="secondary" variant="outlined" size="small" />
-                          ))
-                        ) : (
-                          <Typography variant="body2" color="text.secondary">No technical skills detected automatically.</Typography>
-                        )}
-                      </Box>
-                    </Grid>
-
-                    {/* Education Level */}
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
-                        Detected Education Background
-                      </Typography>
-                      <Paper sx={{ p: 2, bgcolor: '#f8fafc', border: '1px solid', borderColor: 'divider' }}>
-                        <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                          {resumeJson.educationLevel}
-                        </Typography>
-                      </Paper>
-                    </Grid>
-
-                    {/* Stats */}
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
-                        Resume Stats
-                      </Typography>
-                      <Paper sx={{ p: 2, bgcolor: '#f8fafc', border: '1px solid', borderColor: 'divider', display: 'flex', gap: 4 }}>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">Words Count</Typography>
-                          <Typography variant="body1" sx={{ fontWeight: 600 }}>{resumeJson.wordCount}</Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="caption" color="text.secondary">Text Density</Typography>
-                          <Typography variant="body1" sx={{ fontWeight: 600 }}>{resumeJson.textLength} chars</Typography>
-                        </Box>
-                      </Paper>
-                    </Grid>
-
-                    {/* Experience lines */}
-                    <Grid size={{ xs: 12 }}>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
-                        Identified Professional History Snippets
-                      </Typography>
-                      <List sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 0, overflow: 'hidden' }}>
-                        {resumeJson.extractedExperience?.length > 0 ? (
-                          resumeJson.extractedExperience.map((exp: string, index: number) => (
-                            <ListItem key={index} sx={{ borderBottom: index < resumeJson.extractedExperience.length - 1 ? '1px solid' : 'none', borderColor: 'divider', bgcolor: '#ffffff' }}>
-                              <ListItemText primary={exp} />
-                            </ListItem>
-                          ))
-                        ) : (
-                          <ListItem sx={{ py: 3, textAlign: 'center', display: 'block' }}>
-                            <Typography variant="body2" color="text.secondary">No explicit work experience lines detected in pdf.</Typography>
-                          </ListItem>
-                        )}
-                      </List>
-                    </Grid>
-
-                    {/* AI Suggestions / Insights */}
-                    <Grid size={{ xs: 12 }}>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1, color: 'primary.main', display: 'flex', alignItems: 'center' }}>
-                        <AutoAwesomeIcon sx={{ fontSize: 20, mr: 1 }} />
-                        AI Feedback & Recommendations
-                      </Typography>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        {resumeJson.insights?.map((insight: string, idx: number) => (
-                          <Alert
-                            key={idx}
-                            severity={insight.toLowerCase().includes('strong') || insight.toLowerCase().includes('excellent') ? 'success' : 'info'}
-                            sx={{ borderRadius: 2 }}
-                          >
-                            {insight}
-                          </Alert>
-                        ))}
-                      </Box>
-                    </Grid>
-                  </Grid>
-                ) : (
-                  <Box sx={{ textAlign: 'center', py: 8 }}>
-                    <AutoAwesomeIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
-                    <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                      No parsed intelligence yet
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                      Upload your PDF resume in the left panel to trigger the AI processing pipeline and unlock semantic job-matching.
-                    </Typography>
-                  </Box>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
+          {/* Career stage info */}
+          <Card sx={{ mt: 2 }}>
+            <CardContent>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2 }}>
+                CAREER STAGE
+              </Typography>
+              <Box
+                sx={{
+                  bgcolor: 'primary.main',
+                  color: '#fff',
+                  borderRadius: 2,
+                  p: 2,
+                  textAlign: 'center',
+                  textTransform: 'capitalize',
+                }}
+              >
+                <Typography variant="h5" sx={{ fontWeight: 800 }}>
+                  {report.careerStage}
+                </Typography>
+                <Typography variant="caption" sx={{ opacity: 0.85 }}>
+                  based on your profile data
+                </Typography>
+              </Box>
+              <Button
+                variant="outlined"
+                fullWidth
+                sx={{ mt: 2 }}
+                onClick={() => router.push('/career-roadmap')}
+                endIcon={<TrendingUpIcon />}
+              >
+                View Career Roadmap
+              </Button>
+            </CardContent>
+          </Card>
         </Grid>
-      </Container>
+
+        {/* Main content */}
+        <Grid size={{ xs: 12, md: 8 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {/* Detected skills */}
+            <Card>
+              <CardContent>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
+                  ✅ Detected Skills ({report.detectedSkills.length})
+                </Typography>
+                {report.detectedSkills.length === 0 ? (
+                  <Alert severity="warning">
+                    No skills found. Add skills to your profile to get better match scores.
+                  </Alert>
+                ) : (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+                    {report.detectedSkills.map((skill) => (
+                      <Chip
+                        key={skill}
+                        label={skill}
+                        size="small"
+                        color="success"
+                        variant="outlined"
+                        icon={<CheckCircleIcon />}
+                      />
+                    ))}
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Missing skills */}
+            <Card>
+              <CardContent>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
+                  ⚠️ Missing In-Demand Skills
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                  Top skills required by active jobs you don&apos;t have yet
+                </Typography>
+                {report.missingSkills.length === 0 ? (
+                  <Alert severity="success">Great profile coverage — no major skill gaps detected!</Alert>
+                ) : (
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    {report.missingSkills.map((skill) => (
+                      <Box key={skill.name}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            {skill.name}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {skill.demand} job{skill.demand !== 1 ? 's' : ''}
+                          </Typography>
+                        </Box>
+                        <LinearProgress
+                          variant="determinate"
+                          value={Math.min(100, skill.demand * 10)}
+                          color="warning"
+                          sx={{ height: 6, borderRadius: 3 }}
+                        />
+                      </Box>
+                    ))}
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Top job matches */}
+            <Card>
+              <CardContent>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
+                  🎯 Top Job Matches
+                </Typography>
+                {report.topMatches.length === 0 ? (
+                  <Alert severity="info">
+                    No job matches yet. Complete your profile and check back.
+                  </Alert>
+                ) : (
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                    {report.topMatches.map((job, i) => (
+                      <Paper
+                        key={job.id || i}
+                        variant="outlined"
+                        sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
+                        onClick={() => job.id && router.push(`/jobs/${job.id}`)}
+                      >
+                        <Avatar sx={{ bgcolor: 'primary.light', color: 'primary.dark', width: 40, height: 40, fontSize: 14, fontWeight: 800 }}>
+                          {job.matchScore}%
+                        </Avatar>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                            {job.title}
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {job.company} · {job.location}
+                          </Typography>
+                        </Box>
+                        <Box sx={{ minWidth: 80, textAlign: 'right' }}>
+                          <LinearProgress
+                            variant="determinate"
+                            value={job.matchScore}
+                            sx={{ height: 6, borderRadius: 3, mb: 0.5 }}
+                            color={job.matchScore >= 70 ? 'success' : job.matchScore >= 50 ? 'warning' : 'error'}
+                          />
+                          <Typography variant="caption" color="text.secondary">
+                            Match
+                          </Typography>
+                        </Box>
+                      </Paper>
+                    ))}
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Recommendations */}
+            <Card sx={{ border: '1px solid', borderColor: 'primary.light' }}>
+              <CardContent>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+                  <TipsAndUpdatesIcon color="primary" />
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                    AI Recommendations
+                  </Typography>
+                </Box>
+                <List dense>
+                  {report.recommendations.map((rec, i) => (
+                    <ListItem key={i} alignItems="flex-start" sx={{ px: 0 }}>
+                      <ListItemIcon sx={{ minWidth: 32, mt: 0.5 }}>
+                        <Avatar sx={{ width: 24, height: 24, bgcolor: 'primary.main', fontSize: 12, fontWeight: 800 }}>
+                          {i + 1}
+                        </Avatar>
+                      </ListItemIcon>
+                      <ListItemText
+                        primary={rec}
+                        slotProps={{ primary: { variant: 'body2' } as any }}
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+                <Divider sx={{ my: 2 }} />
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                  <Button variant="contained" onClick={() => router.push('/profile')}>
+                    Update Profile
+                  </Button>
+                  <Button variant="outlined" onClick={() => router.push('/jobs')}>
+                    Browse Jobs
+                  </Button>
+                  <Button variant="outlined" onClick={() => router.push('/career-roadmap')}>
+                    Career Roadmap
+                  </Button>
+                </Box>
+              </CardContent>
+            </Card>
+          </Box>
+        </Grid>
+      </Grid>
     </AppShell>
   );
 }

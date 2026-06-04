@@ -23,6 +23,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { fetchNotifications, markNotificationsAsRead, clearAllNotifications, NotificationItem } from '@/lib/api/notifications';
 import { BRAND, brandGradient } from '@/lib/theme/brand';
 import { AICopilot } from '@/components/chat/AICopilot';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 
 export function AppShell({
   children,
@@ -155,6 +156,8 @@ export function AppShell({
           {user.role === 'admin' && nav('/jobs', 'Jobs')}
           {user.role === 'admin' && nav('/profile', 'Profile')}
           
+          <ThemeToggle />
+
           <IconButton
             color="inherit"
             onClick={handleNotifClick}

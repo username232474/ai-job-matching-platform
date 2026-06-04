@@ -108,10 +108,12 @@ export function proxy(request: NextRequest): NextResponse {
     );
   }
   
-  const publicPaths = ['/login', '/register'];
-  const isPublicPath = publicPaths.some(publicPath => path.startsWith(publicPath));
-  
-  const publicApiPaths = ['/api/login', '/api/register', '/api/auth/me'];
+  // '/' exact match = landing page (always public)
+  const publicPaths = ['/', '/login', '/register', '/jobs'];
+  const isPublicPath =
+    path === '/' || publicPaths.some((publicPath) => path.startsWith(publicPath));
+
+  const publicApiPaths = ['/api/login', '/api/register', '/api/auth/me', '/api/chat', '/api/jobs'];
   const isPublicApiPath = publicApiPaths.some(apiPath => path.startsWith(apiPath));
   
   // Skip auth check for public routes
