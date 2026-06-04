@@ -2,217 +2,92 @@ import { neon } from '@neondatabase/serverless';
 
 const sql = neon(process.env.DATABASE_URL!);
 
-export interface MatchAnalytics {
-  totalRecommendations: number;
-  clickThroughRate: number;
-  saveRate: number;
-  applyRate: number;
-  ignoreRate: number;
-  averageMatchScore: number;
-  topPerformingJobs: any[];
-  userEngagementTrends: any[];
-}
-
 export class MatchAnalyticsService {
-  async getRecommendationAnalytics(userId?: string, days: number = 30): Promise<MatchAnalytics> {
+  async getRecommendationAnalytics(userId?: string, days = 30) {
     try {
-      const dateFilter = days > 0 
-        ? `AND re."createdAt" >= NOW() - INTERVAL '${days} days'`
-        : '';
-
-      const userFilter = userId 
-        ? `AND re."userId" = ${userId}`
-        : '';
-
-      // Get total recommendations and events
       const stats = await sql`
-        SELECT 
+        SELECT
           COUNT(*) as total,
-          COUNT(*) FILTER (WHERE "eventType" = 'click') as clicks,
-          COUNT(*) FILTER (WHERE "eventType" = 'save') as saves,
-          COUNT(*) FILTER (WHERE "eventType" = 'apply') as applies,
-          COUNT(*) FILTER (WHERE "eventType" = 'ignore') as ignores,
-          AVG("matchScore") as avgScore
-        FROM recommendation_events re
-        WHERE 1=1 ${userFilter} ${dateFilter}
+          COUNT(*) FILTER (WHERE event_type = 'click') as clicks,
+          COUNT(*) FILTER (WHERE event_type = 'save') as saves,
+          COUNT(*) FILTER (WHERE event_type = 'apply') as applies,
+          COUNT(*) FILTER (WHERE event_type = 'ignore') as ignores,
+          AVG(match_score) as avg_score
+        FROM recommendation_events
+        WHERE (${userId ?? null} IS NULL OR user_id = ${userId ? parseInt(userId, 10) : null})
+          AND (${days} = 0 OR created_at >= NOW() - (${days} || ' days')::interval)
       `;
-
       const row = stats[0];
-      const total = row.total || 0;
-
-      // Get top performing jobs
-      const topJobs = await sql`
-        SELECT 
-          j.title,
-          j.id,
-          COUNT(*) FILTER (WHERE "eventType" = 'apply') as applications,
-          AVG("matchScore") as avgMatchScore
-        FROM recommendation_events re
-        JOIN jobs j ON re."jobId" = j.id
-        WHERE 1=1 ${userFilter} ${dateFilter}
-        GROUP BY j.id, j.title
-        ORDER BY applications DESC
-        LIMIT 10
-      `;
-
-      // Get user engagement trends
-      const trends = await sql`
-        SELECT 
-          DATE_TRUNC('day', "createdAt") as date,
-          COUNT(*) as events,
-          COUNT(*) FILTER (WHERE "eventType" = 'apply') as applications
-        FROM recommendation_events re
-        WHERE 1=1 ${userFilter} ${dateFilter}
-        GROUP BY DATE_TRUNC('day', "createdAt")
-        ORDER BY date DESC
-        LIMIT 30
-      `;
-
+      const total = Number(row?.total ?? 0);
       return {
         totalRecommendations: total,
-        clickThroughRate: total > 0 ? (row.clicks / total) * 100 : 0,
-        saveRate: total > 0 ? (row.saves / total) * 100 : 0,
-        applyRate: total > 0 ? (row.applies / total) * 100 : 0,
-        ignoreRate: total > 0 ? (row.ignores / total) * 100 : 0,
-        averageMatchScore: row.avgScore || 0,
-        topPerformingJobs: topJobs,
-        userEngagementTrends: trends,
+        clickThroughRate: total > 0 ? (Number(row.clicks) / total) * 100 : 0,
+        saveRate: total > 0 ? (Number(row.saves) / total) * 100 : 0,
+        applyRate: total > 0 ? (Number(row.applies) / total) * 100 : 0,
+        ignoreRate: total > 0 ? (Number(row.ignores) / total) * 100 : 0,
+        averageMatchScore: Number(row?.avg_score ?? 0),
       };
     } catch (error) {
       console.error('Error getting match analytics:', error);
-      throw error;
+      return { totalRecommendations: 0, clickThroughRate: 0, saveRate: 0, applyRate: 0, ignoreRate: 0, averageMatchScore: 0 };
     }
   }
 
-  async getSearchAnalytics(userId?: string, days: number = 30): Promise<any> {
+  async getRecommendationQualityMetrics() {
     try {
-      const dateFilter = days > 0 
-        ? `AND se."createdAt" >= NOW() - INTERVAL '${days} days'`
-        : '';
-
-      const userFilter = userId 
-        ? `AND se."userId" = ${userId}`
-        : '';
-
-      const analytics = await sql`
-        SELECT 
-          COUNT(*) as totalSearches,
-          AVG("resultCount") as avgResults,
-          COUNT(DISTINCT "userId") as uniqueUsers
-        FROM search_events se
-        WHERE 1=1 ${userFilter} ${dateFilter}
+      const [row] = await sql`
+        SELECT
+          COUNT(*) as total,
+          AVG(match_score) as avg_score,
+          STDDEV(match_score) as score_variance,
+          COUNT(*) FILTER (WHERE match_score > 0.8) as high_quality,
+          COUNT(*) FILTER (WHERE match_score BETWEEN 0.5 AND 0.8) as medium_quality,
+          COUNT(*) FILTER (WHERE match_score < 0.5) as low_quality
+        FROM recommendation_events WHERE event_type = 'click'
       `;
-
-      const topQueries = await sql`
-        SELECT 
-          query,
-          COUNT(*) as count,
-          AVG("resultCount") as avgResults
-        FROM search_events se
-        WHERE 1=1 ${userFilter} ${dateFilter}
-        GROUP BY query
-        ORDER BY count DESC
-        LIMIT 10
-      `;
-
-      return {
-        ...analytics[0],
-        topQueries,
-      };
-    } catch (error) {
-      console.error('Error getting search analytics:', error);
-      throw error;
-    }
-  }
-
-  async getRecommendationQualityMetrics(): Promise<any> {
-    try {
-      const metrics = await sql`
-        SELECT 
-          COUNT(*) as totalRecommendations,
-          AVG("matchScore") as avgMatchScore,
-          STDDEV("matchScore") as scoreVariance,
-          COUNT(*) FILTER (WHERE "matchScore" > 0.8) as highQuality,
-          COUNT(*) FILTER (WHERE "matchScore" BETWEEN 0.5 AND 0.8) as mediumQuality,
-          COUNT(*) FILTER (WHERE "matchScore" < 0.5) as lowQuality
-        FROM recommendation_events
-        WHERE "eventType" = 'click'
-      `;
-
-      const row = metrics[0];
-      const total = row.totalRecommendations || 0;
-
+      const total = Number(row?.total ?? 0);
       return {
         totalRecommendations: total,
-        averageMatchScore: row.avgMatchScore || 0,
-        scoreVariance: row.scoreVariance || 0,
+        averageMatchScore: Number(row?.avg_score ?? 0),
+        scoreVariance: Number(row?.score_variance ?? 0),
         qualityDistribution: {
-          high: total > 0 ? (row.highQuality / total) * 100 : 0,
-          medium: total > 0 ? (row.mediumQuality / total) * 100 : 0,
-          low: total > 0 ? (row.lowQuality / total) * 100 : 0,
+          high: total > 0 ? (Number(row.high_quality) / total) * 100 : 0,
+          medium: total > 0 ? (Number(row.medium_quality) / total) * 100 : 0,
+          low: total > 0 ? (Number(row.low_quality) / total) * 100 : 0,
         },
       };
     } catch (error) {
-      console.error('Error getting recommendation quality metrics:', error);
-      throw error;
+      console.error('Error getting quality metrics:', error);
+      return null;
     }
+  }
+
+  async getSkillDemandAnalytics() {
+    try {
+      return await sql`
+        SELECT s.name as skill, COUNT(js.skill_id) as demand, AVG(j.salary_min) as avg_salary,
+          COUNT(DISTINCT j.employer_id) as company_count
+        FROM job_skills js JOIN skills s ON s.id = js.skill_id JOIN jobs j ON j.id = js.job_id
+        WHERE j.is_active = true GROUP BY s.id, s.name ORDER BY demand DESC LIMIT 20
+      `;
+    } catch { return []; }
   }
 
   async getUserEngagementScore(userId: string): Promise<number> {
     try {
-      const result = await sql`
-        SELECT 
-          COUNT(*) FILTER (WHERE "eventType" = 'apply') as applies,
-          COUNT(*) FILTER (WHERE "eventType" = 'save') as saves,
-          COUNT(*) FILTER (WHERE "eventType" = 'click') as clicks,
-          COUNT(*) FILTER (WHERE "eventType" = 'ignore') as ignores
+      const [row] = await sql`
+        SELECT
+          COUNT(*) FILTER (WHERE event_type = 'apply') as applies,
+          COUNT(*) FILTER (WHERE event_type = 'save') as saves,
+          COUNT(*) FILTER (WHERE event_type = 'click') as clicks,
+          COUNT(*) FILTER (WHERE event_type = 'ignore') as ignores
         FROM recommendation_events
-        WHERE "userId" = ${userId}
-          AND "createdAt" >= NOW() - INTERVAL '30 days'
+        WHERE user_id = ${parseInt(userId, 10)} AND created_at >= NOW() - INTERVAL '30 days'
       `;
-
-      const row = result[0];
-      const total = row.applies + row.saves + row.clicks + row.ignores;
-
+      const total = Number(row.applies) + Number(row.saves) + Number(row.clicks) + Number(row.ignores);
       if (total === 0) return 0;
-
-      // Calculate engagement score
-      const score = (
-        (row.applies * 3) +
-        (row.saves * 2) +
-        (row.clicks * 1) -
-        (row.ignores * 0.5)
-      ) / total;
-
-      return Math.max(0, Math.min(100, score * 100));
-    } catch (error) {
-      console.error('Error calculating engagement score:', error);
-      return 0;
-    }
-  }
-
-  async getSkillDemandAnalytics(): Promise<any> {
-    try {
-      const skillDemand = await sql`
-        SELECT 
-          s.name as skill,
-          COUNT(js."skillId") as demand,
-          AVG(j."salaryMin") as avgSalary,
-          COUNT(DISTINCT j."employerId") as companyCount
-        FROM job_skills js
-        JOIN skills s ON js."skillId" = s.id
-        JOIN jobs j ON js."jobId" = j.id
-        WHERE j."isActive" = true
-        GROUP BY s.id, s.name
-        ORDER BY demand DESC
-        LIMIT 20
-      `;
-
-      return skillDemand;
-    } catch (error) {
-      console.error('Error getting skill demand analytics:', error);
-      return [];
-    }
+      return Math.max(0, Math.min(100, ((Number(row.applies) * 3 + Number(row.saves) * 2 + Number(row.clicks) - Number(row.ignores) * 0.5) / total) * 100));
+    } catch { return 0; }
   }
 }
 

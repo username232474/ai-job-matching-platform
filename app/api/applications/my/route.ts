@@ -21,17 +21,17 @@ export async function GET() {
         j.title,
         j.company_name,
         j.location,
-        j."jobType",
-        j."experienceLevel",
-        j."salaryMin",
-        j."salaryMax",
-        j."isActive",
-        j."applicationDeadline",
-        j."createdAt" as "jobCreatedAt"
+        j.job_type,
+        j.experience_level,
+        j.salary_min,
+        j.salary_max,
+        j.is_active,
+        j.application_deadline,
+        j.created_at as "jobCreatedAt"
       FROM applications a
-      JOIN jobs j ON j.id = a."jobId"
-      WHERE a."jobSeekerId" = ${user.id}
-      ORDER BY a."appliedAt" DESC
+      JOIN jobs j ON j.id = a.job_id
+      WHERE a.seeker_id = ${user.id}
+      ORDER BY a.applied_at DESC
     `;
 
     const applications = rows.map((r) =>

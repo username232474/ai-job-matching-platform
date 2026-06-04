@@ -153,10 +153,10 @@ export async function POST(request: Request) {
     // Update resumeUrl and resumeJson in database
     await sql`
       UPDATE job_seeker_profiles
-      SET "resumeUrl" = ${resumeUrl},
-          "resumeJson" = ${resumeJsonStr},
-          "updatedAt" = NOW()
-      WHERE "userId" = ${user.id}
+      SET resume_url = ${resumeUrl},
+          resume_json = ${resumeJsonStr},
+          updated_at = NOW()
+      WHERE user_id = ${user.id}
     `;
 
     return NextResponse.json({ 

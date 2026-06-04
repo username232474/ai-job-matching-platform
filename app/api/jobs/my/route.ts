@@ -28,7 +28,7 @@ export async function GET() {
     }
     
     const jobs = await sql`
-      SELECT * FROM jobs WHERE "employerId" = ${user.id} ORDER BY "createdAt" DESC
+      SELECT * FROM jobs WHERE employer_id = ${user.id} ORDER BY created_at DESC
     `;
     
     return NextResponse.json({ jobs });

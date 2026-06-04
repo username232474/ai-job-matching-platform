@@ -15,30 +15,30 @@ export async function GET(request: NextRequest) {
 
   try {
     const [profile] = await sql`SELECT * FROM users WHERE id = ${user.id}`;
-    const [seekerProfile] = await sql`SELECT * FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
-    const [employerProfile] = await sql`SELECT * FROM employer_profiles WHERE "userId" = ${user.id}`;
+    const [seekerProfile] = await sql`SELECT * FROM job_seeker_profiles WHERE user_id = ${user.id}`;
+    const [employerProfile] = await sql`SELECT * FROM employer_profiles WHERE user_id = ${user.id}`;
     const skills = await sql`
-      SELECT s.name, js.proficiency, js."yearsOfExperience"
+      SELECT s.name, js.proficiency, js.years_of_experience
       FROM job_seeker_skills js
-      JOIN skills s ON s.id = js."skillId"
-      WHERE js."jobSeekerId" = (SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1)
+      JOIN skills s ON s.id = js.skill_id
+      WHERE js.job_seeker_id = (SELECT id FROM job_seeker_profiles WHERE user_id = ${user.id} LIMIT 1)
     `;
-    const experience = await sql`SELECT * FROM work_experiences WHERE "jobSeekerId" = ${user.id}`;
-    const education = await sql`SELECT * FROM education WHERE "jobSeekerId" = ${user.id}`;
+    const experience = await sql`SELECT * FROM work_experiences WHERE job_seeker_id = ${user.id}`;
+    const education = await sql`SELECT * FROM education WHERE job_seeker_id = ${user.id}`;
     const applications = await sql`
       SELECT a.*, j.title as "jobTitle", j.location
       FROM applications a
-      JOIN jobs j ON j.id = a."jobId"
-      WHERE a."jobSeekerId" = ${user.id}
+      JOIN jobs j ON j.id = a.job_id
+      WHERE a.job_seeker_id = ${user.id}
     `;
-    const notifications = await sql`SELECT * FROM notifications WHERE "userId" = ${user.id} LIMIT 100`;
+    const notifications = await sql`SELECT * FROM notifications WHERE user_id = ${user.id} LIMIT 100`;
     const savedJobs = await sql`
       SELECT sj.*, j.title, j.location
       FROM saved_jobs sj
-      JOIN jobs j ON j.id = sj."jobId"
-      WHERE sj."jobSeekerId" = ${user.id}
+      JOIN jobs j ON j.id = sj.job_id
+      WHERE sj.job_seeker_id = ${user.id}
     `;
-    const searchEvents = await sql`SELECT * FROM search_events WHERE "userId" = ${user.id} ORDER BY "createdAt" DESC LIMIT 200`;
+    const searchEvents = await sql`SELECT * FROM search_events WHERE user_id = ${user.id} ORDER BY created_at DESC LIMIT 200`;
 
     // Redact sensitive fields
     const sanitizedProfile = { ...profile };
@@ -105,22 +105,22 @@ export async function DELETE(request: NextRequest) {
     });
 
     // Delete in dependency order
-    await sql`DELETE FROM recommendation_events WHERE "userId" = ${user.id}`;
-    await sql`DELETE FROM notifications WHERE "userId" = ${user.id}`;
-    await sql`DELETE FROM saved_jobs WHERE "jobSeekerId" = ${user.id}`;
-    await sql`DELETE FROM saved_searches WHERE "userId" = ${user.id}`;
-    await sql`DELETE FROM applications WHERE "jobSeekerId" = ${user.id}`;
-    await sql`DELETE FROM refresh_tokens WHERE "userId" = ${user.id}`;
-    await sql`DELETE FROM password_reset_tokens WHERE "userId" = ${user.id}`;
-    await sql`DELETE FROM email_verification_tokens WHERE "userId" = ${user.id}`;
-    await sql`DELETE FROM work_experiences WHERE "jobSeekerId" = ${user.id}`;
-    await sql`DELETE FROM education WHERE "jobSeekerId" = ${user.id}`;
-    const seekerProfile = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    await sql`DELETE FROM recommendation_events WHERE user_id = ${user.id}`;
+    await sql`DELETE FROM notifications WHERE user_id = ${user.id}`;
+    await sql`DELETE FROM saved_jobs WHERE job_seeker_id = ${user.id}`;
+    await sql`DELETE FROM saved_searches WHERE user_id = ${user.id}`;
+    await sql`DELETE FROM applications WHERE job_seeker_id = ${user.id}`;
+    await sql`DELETE FROM refresh_tokens WHERE user_id = ${user.id}`;
+    await sql`DELETE FROM password_reset_tokens WHERE user_id = ${user.id}`;
+    await sql`DELETE FROM email_verification_tokens WHERE user_id = ${user.id}`;
+    await sql`DELETE FROM work_experiences WHERE job_seeker_id = ${user.id}`;
+    await sql`DELETE FROM education WHERE job_seeker_id = ${user.id}`;
+    const seekerProfile = await sql`SELECT id FROM job_seeker_profiles WHERE user_id = ${user.id}`;
     if (seekerProfile.length) {
-      await sql`DELETE FROM job_seeker_skills WHERE "jobSeekerId" = ${seekerProfile[0].id}`;
+      await sql`DELETE FROM job_seeker_skills WHERE job_seeker_id = ${seekerProfile[0].id}`;
     }
-    await sql`DELETE FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
-    await sql`DELETE FROM employer_profiles WHERE "userId" = ${user.id}`;
+    await sql`DELETE FROM job_seeker_profiles WHERE user_id = ${user.id}`;
+    await sql`DELETE FROM employer_profiles WHERE user_id = ${user.id}`;
     await sql`DELETE FROM users WHERE id = ${user.id}`;
 
     // Clear auth cookies

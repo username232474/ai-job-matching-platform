@@ -48,15 +48,12 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
     if (!isSeeker && !isAdmin) {
       const jobRows = await sql`
-        SELECT j."employerId" FROM jobs j WHERE j.id = ${app.jobId}
+        SELECT j.employer_id AS "employerId" FROM jobs j WHERE j.id = ${app.jobId}
       `;
       const empRows = await sql`
-        SELECT id FROM employer_profiles WHERE "userId" = ${user.id}
+        SELECT id FROM employer_profiles WHERE user_id = ${user.id}
       `;
-      if (
-        empRows.length === 0 ||
-        String(empRows[0].id) !== String(jobRows[0]?.employerId)
-      ) {
+      if (empRows.length === 0 || String(empRows[0].id) !== String(jobRows[0]?.employerId)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }
@@ -90,10 +87,10 @@ async function updateStatus(request: Request, { params }: RouteParams) {
 
   if (!user.role.toUpperCase().includes('ADMIN')) {
     const jobRows = await sql`
-      SELECT j."employerId", j.title FROM jobs j WHERE j.id = ${app.jobId}
+      SELECT j.employer_id AS "employerId", j.title FROM jobs j WHERE j.id = ${app.jobId}
     `;
     const empRows = await sql`
-      SELECT id FROM employer_profiles WHERE "userId" = ${user.id}
+      SELECT id FROM employer_profiles WHERE user_id = ${user.id}
     `;
     if (
       empRows.length === 0 ||
@@ -103,13 +100,13 @@ async function updateStatus(request: Request, { params }: RouteParams) {
     }
 
     await sql`
-      UPDATE applications SET status = ${status}, "updatedAt" = NOW() WHERE id = ${id}
+      UPDATE applications SET status = ${status}, updated_at = NOW() WHERE id = ${id}
     `;
 
     try {
       const notifId = newId('notif');
       await sql`
-        INSERT INTO notifications (id, "userId", type, title, message, "isRead", "createdAt")
+        INSERT INTO notifications (id, user_id, type, title, message, is_read, created_at)
         VALUES (
           ${notifId},
           ${app.seekerId},
@@ -125,7 +122,7 @@ async function updateStatus(request: Request, { params }: RouteParams) {
     }
   } else {
     await sql`
-      UPDATE applications SET status = ${status}, "updatedAt" = NOW() WHERE id = ${id}
+      UPDATE applications SET status = ${status}, updated_at = NOW() WHERE id = ${id}
     `;
   }
 

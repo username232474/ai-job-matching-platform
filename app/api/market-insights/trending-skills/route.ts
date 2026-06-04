@@ -14,20 +14,20 @@ export async function GET(request: NextRequest) {
     const trending = await sql`
       WITH current_period AS (
         SELECT s.name as skill_name, COUNT(DISTINCT j.id) as current_count,
-               AVG(j."salaryMin") as avg_salary_min, AVG(j."salaryMax") as avg_salary_max
+               AVG(j.salary_min) as avg_salary_min, AVG(j.salary_max) as avg_salary_max
         FROM jobs j
-        JOIN job_skills js ON js."jobId" = j.id
-        JOIN skills s ON s.id = js."skillId"
-        WHERE j."createdAt" > NOW() - (${days} || ' days')::interval
-          AND j."isActive" = true
+        JOIN job_skills js ON js.job_id = j.id
+        JOIN skills s ON s.id = js.skill_id
+        WHERE j.created_at > NOW() - (${days} || ' days')::interval
+          AND j.is_active = true
         GROUP BY s.name
       ),
       previous_period AS (
         SELECT s.name as skill_name, COUNT(DISTINCT j.id) as prev_count
         FROM jobs j
-        JOIN job_skills js ON js."jobId" = j.id
-        JOIN skills s ON s.id = js."skillId"
-        WHERE j."createdAt" BETWEEN NOW() - (${days * 2} || ' days')::interval
+        JOIN job_skills js ON js.job_id = j.id
+        JOIN skills s ON s.id = js.skill_id
+        WHERE j.created_at BETWEEN NOW() - (${days * 2} || ' days')::interval
                                   AND NOW() - (${days} || ' days')::interval
         GROUP BY s.name
       )
@@ -52,9 +52,9 @@ export async function GET(request: NextRequest) {
     const topByDemand = await sql`
       SELECT s.name as skill_name, COUNT(DISTINCT j.id) as demand
       FROM jobs j
-      JOIN job_skills js ON js."jobId" = j.id
-      JOIN skills s ON s.id = js."skillId"
-      WHERE j."isActive" = true
+      JOIN job_skills js ON js.job_id = j.id
+      JOIN skills s ON s.id = js.skill_id
+      WHERE j.is_active = true
       GROUP BY s.name
       ORDER BY demand DESC
       LIMIT 15
@@ -62,22 +62,22 @@ export async function GET(request: NextRequest) {
 
     // Salary ranges by job type
     const salaryByType = await sql`
-      SELECT "jobType",
-             ROUND(AVG("salaryMin")::numeric) as avg_min,
-             ROUND(AVG("salaryMax")::numeric) as avg_max,
+      SELECT job_type,
+             ROUND(AVG(salary_min)::numeric) as avg_min,
+             ROUND(AVG(salary_max)::numeric) as avg_max,
              COUNT(*) as job_count
       FROM jobs
-      WHERE "isActive" = true AND "salaryMin" IS NOT NULL AND "salaryMax" IS NOT NULL
-      GROUP BY "jobType"
+      WHERE is_active = true AND salary_min IS NOT NULL AND salary_max IS NOT NULL
+      GROUP BY job_type
       ORDER BY avg_max DESC
     `;
 
     // Jobs posted per day for the last 30 days (volume trend)
     const volumeTrend = await sql`
-      SELECT DATE_TRUNC('day', "createdAt")::date as date, COUNT(*) as count
+      SELECT DATE_TRUNC('day', created_at)::date as date, COUNT(*) as count
       FROM jobs
-      WHERE "createdAt" > NOW() - INTERVAL '30 days'
-      GROUP BY DATE_TRUNC('day', "createdAt")
+      WHERE created_at > NOW() - INTERVAL '30 days'
+      GROUP BY DATE_TRUNC('day', created_at)
       ORDER BY date ASC
     `;
 

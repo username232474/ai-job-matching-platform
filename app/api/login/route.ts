@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     }
 
     const users = await sql`
-      SELECT id, email, name, role, password_hash, is_active, "mustChangePassword"
+      SELECT id, email, name, role, password_hash, is_active, must_change_password
       FROM users WHERE email = ${email}
     `;
 

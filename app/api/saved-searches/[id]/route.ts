@@ -23,7 +23,7 @@ export async function DELETE(
 
     await sql`
       DELETE FROM saved_searches
-      WHERE id = ${id} AND "userId" = ${user.id}
+      WHERE id = ${id} AND user_id = ${user.id}
     `;
 
     return NextResponse.json({

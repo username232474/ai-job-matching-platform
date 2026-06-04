@@ -35,27 +35,27 @@ export async function GET(request: NextRequest) {
 
   const jobs = await sql`
     SELECT
-      j.id, j.title, j.description, j.location, j."jobType", j."isActive",
-      j."createdAt", j."updatedAt", j.views,
-      ep."companyName", ep."userId" as "employerUserId", u.email as "employerEmail",
-      (SELECT COUNT(*) FROM applications WHERE "jobId" = j.id) as "applicationCount"
+      j.id, j.title, j.description, j.location, j.job_type, j.is_active,
+      j.created_at, j.updated_at, j.views,
+      ep.company_name, ep.user_id as "employerUserId", u.email as "employerEmail",
+      (SELECT COUNT(*) FROM applications WHERE job_id = j.id) as "applicationCount"
     FROM jobs j
-    JOIN employer_profiles ep ON ep.id = j."employerId"
-    JOIN users u ON u.id = ep."userId"
+    JOIN employer_profiles ep ON ep.id = j.employer_id
+    JOIN users u ON u.id = ep.user_id
     WHERE
-      (${isActive ?? null} IS NULL OR j."isActive" = ${isActive === 'true'})
-      AND (${search} = '' OR j.title ILIKE ${'%' + search + '%'} OR ep."companyName" ILIKE ${'%' + search + '%'})
-    ORDER BY j."createdAt" DESC
+      (${isActive ?? null} IS NULL OR j.is_active = ${isActive === 'true'})
+      AND (${search} = '' OR j.title ILIKE ${'%' + search + '%'} OR ep.company_name ILIKE ${'%' + search + '%'})
+    ORDER BY j.created_at DESC
     LIMIT ${limit} OFFSET ${offset}
   `;
 
   const [countRow] = await sql`
     SELECT COUNT(*) as count
     FROM jobs j
-    JOIN employer_profiles ep ON ep.id = j."employerId"
+    JOIN employer_profiles ep ON ep.id = j.employer_id
     WHERE
-      (${isActive ?? null} IS NULL OR j."isActive" = ${isActive === 'true'})
-      AND (${search} = '' OR j.title ILIKE ${'%' + search + '%'} OR ep."companyName" ILIKE ${'%' + search + '%'})
+      (${isActive ?? null} IS NULL OR j.is_active = ${isActive === 'true'})
+      AND (${search} = '' OR j.title ILIKE ${'%' + search + '%'} OR ep.company_name ILIKE ${'%' + search + '%'})
   `;
 
   return NextResponse.json({ jobs, total: parseInt(countRow.count, 10), page, limit });
@@ -79,10 +79,10 @@ export async function PATCH(request: NextRequest) {
   let auditAction: string;
 
   if (action === 'activate') {
-    await sql`UPDATE jobs SET "isActive" = true, "updatedAt" = NOW() WHERE id = ${jobId}`;
+    await sql`UPDATE jobs SET is_active = true, updated_at = NOW() WHERE id = ${jobId}`;
     auditAction = 'ADMIN_ACTIVATE_JOB';
   } else if (action === 'deactivate' || action === 'remove') {
-    await sql`UPDATE jobs SET "isActive" = false, "updatedAt" = NOW() WHERE id = ${jobId}`;
+    await sql`UPDATE jobs SET is_active = false, updated_at = NOW() WHERE id = ${jobId}`;
     auditAction = 'ADMIN_REMOVE_JOB';
   } else {
     return NextResponse.json({ error: 'Invalid action. Use activate or deactivate' }, { status: 400 });
@@ -124,10 +124,10 @@ export async function DELETE(request: NextRequest) {
     userAgent: request.headers.get('user-agent') ?? undefined,
   });
 
-  await sql`DELETE FROM applications WHERE "jobId" = ${jobId}`;
-  await sql`DELETE FROM saved_jobs WHERE "jobId" = ${jobId}`;
-  await sql`DELETE FROM recommendation_events WHERE "jobId" = ${jobId}`;
-  await sql`DELETE FROM job_skills WHERE "jobId" = ${jobId}`;
+  await sql`DELETE FROM applications WHERE job_id = ${jobId}`;
+  await sql`DELETE FROM saved_jobs WHERE job_id = ${jobId}`;
+  await sql`DELETE FROM recommendation_events WHERE job_id = ${jobId}`;
+  await sql`DELETE FROM job_skills WHERE job_id = ${jobId}`;
   await sql`DELETE FROM jobs WHERE id = ${jobId}`;
 
   return NextResponse.json({ success: true });

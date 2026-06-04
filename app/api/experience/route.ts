@@ -75,8 +75,8 @@ export async function POST(request: Request) {
     const expId = newId('exp');
     const result = await sql`
       INSERT INTO work_experiences (
-        id, "jobSeekerId", company, position, description, 
-        "startDate", "endDate", "isCurrent", "createdAt", "updatedAt"
+        id, user_id, company, position, description, 
+        start_date, end_date, current, created_at, updated_at
       )
       VALUES (
         ${expId}, ${user.id}, ${company}, ${position}, ${description || null}, 
@@ -108,8 +108,8 @@ export async function GET() {
 
     const experiences = await sql`
       SELECT * FROM work_experiences 
-      WHERE "jobSeekerId" = ${user.id} 
-      ORDER BY "startDate" DESC
+      WHERE user_id = ${user.id} 
+      ORDER BY start_date DESC
     `;
 
     return NextResponse.json({ experiences });
@@ -153,12 +153,12 @@ export async function PUT(request: Request) {
       SET 
         company = ${company},
         position = ${position},
-        "startDate" = ${startDateObj},
-        "endDate" = ${endDateObj},
-        "isCurrent" = ${current === true},
+        start_date = ${startDateObj},
+        end_date = ${endDateObj},
+        current = ${current === true},
         description = ${description},
-        "updatedAt" = NOW()
-      WHERE id = ${id} AND "jobSeekerId" = ${user.id}
+        updated_at = NOW()
+      WHERE id = ${id} AND user_id = ${user.id}
     `;
 
     return NextResponse.json({ success: true });
@@ -188,7 +188,7 @@ export async function DELETE(request: Request) {
 
     await sql`
       DELETE FROM work_experiences
-      WHERE id = ${id} AND "jobSeekerId" = ${user.id}
+      WHERE id = ${id} AND user_id = ${user.id}
     `;
 
     return NextResponse.json({ success: true });

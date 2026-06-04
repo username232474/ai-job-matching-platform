@@ -16,8 +16,8 @@ export async function GET() {
 
     const rows = await sql`
       SELECT * FROM saved_searches
-      WHERE "userId" = ${user.id}
-      ORDER BY "createdAt" DESC
+      WHERE user_id = ${user.id}
+      ORDER BY created_at DESC
     `;
 
     return NextResponse.json({
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     const filtersStr = filters ? JSON.stringify(filters) : null;
 
     const result = await sql`
-      INSERT INTO saved_searches (id, "userId", name, query, filters, "createdAt")
+      INSERT INTO saved_searches (id, user_id, name, query, filters, created_at)
       VALUES (${id}, ${user.id}, ${name}, ${query || ''}, ${filtersStr}, NOW())
       RETURNING *
     `;

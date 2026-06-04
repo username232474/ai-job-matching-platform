@@ -31,9 +31,9 @@ export async function GET(request: Request) {
 
     if (id) {
       const result = await sql`
-        SELECT j.*, ep."companyName" as company, ep."companyName" as employer_company
+        SELECT j.*, ep.company_name as company, ep.company_name as employer_company
         FROM jobs j
-        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
         WHERE j.id = ${id}
       `;
       if (result.length === 0) {
@@ -60,11 +60,11 @@ export async function GET(request: Request) {
 
     // Safe tagged-template query (no sql.query string building)
     const rows = await sql`
-      SELECT j.*, ep."companyName" as company, ep."companyName" as employer_company
+      SELECT j.*, ep.company_name as company, ep.company_name as employer_company
       FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
-      WHERE j."isActive" = true
-      ORDER BY j."createdAt" DESC
+      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+      WHERE j.is_active = true
+      ORDER BY j.created_at DESC
     `;
 
     let jobs = rows as Record<string, unknown>[];
@@ -111,7 +111,7 @@ export async function POST(request: Request) {
     }
 
     const emp = await sql`
-      SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1
+      SELECT id FROM employer_profiles WHERE user_id = ${user.id} LIMIT 1
     `;
     if (!emp.length) {
       return NextResponse.json({ error: 'Employer profile required' }, { status: 400 });
@@ -122,8 +122,8 @@ export async function POST(request: Request) {
 
     const result = await sql`
       INSERT INTO jobs (
-        id, "employerId", title, description, location,
-        "salaryMin", "salaryMax", "jobType", "experienceLevel", "isActive", "createdAt", "updatedAt"
+        id, employer_id, title, description, location,
+        salary_min, salary_max, job_type, experience_level, is_active, created_at, updated_at
       )
       VALUES (
         ${newId('job')},

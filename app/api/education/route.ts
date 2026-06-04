@@ -45,8 +45,8 @@ export async function GET() {
 
     const education = await sql`
       SELECT * FROM education 
-      WHERE "jobSeekerId" = ${user.id} 
-      ORDER BY "startDate" DESC
+      WHERE user_id = ${user.id} 
+      ORDER BY start_date DESC
     `;
 
     return NextResponse.json({ education });
@@ -80,8 +80,8 @@ export async function POST(request: Request) {
     const eduId = newId('edu');
     const result = await sql`
       INSERT INTO education (
-        id, "jobSeekerId", institution, degree, field, gpa,
-        "startDate", "endDate", description, "createdAt", "updatedAt"
+        id, user_id, institution, degree, field, gpa,
+        start_date, end_date, description, created_at, updated_at
       )
       VALUES (
         ${eduId}, ${user.id}, ${institution}, ${degree}, ${field || null},
@@ -127,11 +127,11 @@ export async function PUT(request: Request) {
         degree = ${degree},
         field = ${field || null},
         gpa = ${gpa ? parseFloat(String(gpa)) : null},
-        "startDate" = ${new Date(startDate)},
-        "endDate" = ${endDate ? new Date(endDate) : null},
+        start_date = ${new Date(startDate)},
+        end_date = ${endDate ? new Date(endDate) : null},
         description = ${description || null},
-        "updatedAt" = NOW()
-      WHERE id = ${id} AND "jobSeekerId" = ${user.id}
+        updated_at = NOW()
+      WHERE id = ${id} AND user_id = ${user.id}
     `;
 
     return NextResponse.json({ success: true });
@@ -161,7 +161,7 @@ export async function DELETE(request: Request) {
 
     await sql`
       DELETE FROM education
-      WHERE id = ${id} AND "jobSeekerId" = ${user.id}
+      WHERE id = ${id} AND user_id = ${user.id}
     `;
 
     return NextResponse.json({ success: true });

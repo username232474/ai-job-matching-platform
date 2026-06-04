@@ -70,9 +70,9 @@ export async function GET(request: Request) {
     // Fetch full job details for the matched IDs
     const ids = similarJobs.map((j) => j.id);
     const rows = await sql`
-      SELECT j.*, ep."companyName" as employer_company
+      SELECT j.*, ep.company_name as employer_company
       FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
       WHERE j.id = ANY(${ids}::text[])
     `;
 

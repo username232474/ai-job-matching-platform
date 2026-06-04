@@ -19,16 +19,16 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
     const { jobId } = await params;
 
-    const jobRows = await sql`SELECT id, "employerId", title FROM jobs WHERE id = ${jobId}`;
+    const jobRows = await sql`SELECT id, employer_id AS "employerId", title FROM jobs WHERE id = ${jobId}`;
     if (jobRows.length === 0) {
       return NextResponse.json({ error: 'Job not found' }, { status: 404 });
     }
 
     if (!user.role.toUpperCase().includes('ADMIN')) {
       const empRows = await sql`
-        SELECT id FROM employer_profiles WHERE "userId" = ${user.id}
+        SELECT id FROM employer_profiles WHERE user_id = ${user.id}
       `;
-      if (empRows.length === 0 || String(empRows[0].id) !== String(jobRows[0].employerId)) {
+      if (empRows.length === 0 || String(empRows[0].id) !== String(jobRows[0].employer_id)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }
@@ -36,17 +36,17 @@ export async function GET(_request: Request, { params }: RouteParams) {
     const rows = await sql`
       SELECT
         a.id AS "applicationId",
-        a."jobSeekerId" AS "seekerId",
+        a.job_seeker_id AS "seekerId",
         u.name AS "seekerName",
         u.email AS "seekerEmail",
         a.status,
-        a."matchScore",
-        a."coverLetter",
-        a."appliedAt"
+        a.match_score,
+        a.cover_letter,
+        a.applied_at
       FROM applications a
-      JOIN users u ON u.id = a."jobSeekerId"
-      WHERE a."jobId" = ${jobId}
-      ORDER BY a."appliedAt" DESC
+      JOIN users u ON u.id = a.job_seeker_id
+      WHERE a.job_id = ${jobId}
+      ORDER BY a.applied_at DESC
     `;
 
     const applicants = rows.map((row) => mapApplicantView(row as Record<string, unknown>));

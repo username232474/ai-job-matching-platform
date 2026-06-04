@@ -13,12 +13,10 @@ export class NotificationService {
   }) {
     try {
       const result = await sql`
-        INSERT INTO notifications ("userId", type, title, message, "createdAt")
-        VALUES (${data.userId}, ${data.type}, ${data.title}, ${data.message}, NOW())
+        INSERT INTO notifications (user_id, type, title, message, is_read, created_at)
+        VALUES (${data.userId}, ${data.type}, ${data.title}, ${data.message}, false, NOW())
         RETURNING id
       `;
-
-      // Add to queue for processing (if Redis is configured)
       const q = getNotificationQueue();
       if (q) {
         await q.add('send-notification', {
@@ -29,7 +27,6 @@ export class NotificationService {
           data: data.data,
         } as NotificationJob);
       }
-
       return result[0];
     } catch (error) {
       console.error('Error creating notification:', error);
@@ -39,14 +36,12 @@ export class NotificationService {
 
   async getUserNotifications(userId: string, limit: number = 20) {
     try {
-      const notifications = await sql`
-        SELECT *
-        FROM notifications
-        WHERE "userId" = ${userId}
-        ORDER BY "createdAt" DESC
+      return await sql`
+        SELECT * FROM notifications
+        WHERE user_id = ${userId}
+        ORDER BY created_at DESC
         LIMIT ${limit}
       `;
-      return notifications;
     } catch (error) {
       console.error('Error getting notifications:', error);
       return [];
@@ -55,11 +50,7 @@ export class NotificationService {
 
   async markAsRead(notificationId: string) {
     try {
-      await sql`
-        UPDATE notifications
-        SET "isRead" = true
-        WHERE id = ${notificationId}
-      `;
+      await sql`UPDATE notifications SET is_read = true WHERE id = ${notificationId}`;
     } catch (error) {
       console.error('Error marking notification as read:', error);
     }
@@ -67,11 +58,7 @@ export class NotificationService {
 
   async markAllAsRead(userId: string) {
     try {
-      await sql`
-        UPDATE notifications
-        SET "isRead" = true
-        WHERE "userId" = ${userId}
-      `;
+      await sql`UPDATE notifications SET is_read = true WHERE user_id = ${userId}`;
     } catch (error) {
       console.error('Error marking all notifications as read:', error);
     }
@@ -80,55 +67,45 @@ export class NotificationService {
   async getUnreadCount(userId: string): Promise<number> {
     try {
       const result = await sql`
-        SELECT COUNT(*) as count
-        FROM notifications
-        WHERE "userId" = ${userId} AND "isRead" = false
+        SELECT COUNT(*) as count FROM notifications
+        WHERE user_id = ${userId} AND is_read = false
       `;
-      return result[0].count;
+      return Number(result[0]?.count ?? 0);
     } catch (error) {
       console.error('Error getting unread count:', error);
       return 0;
     }
   }
 
-  // Notification type helpers
   async notifyNewJobMatch(userId: string, jobTitle: string, companyName: string) {
     return this.createNotification({
-      userId,
-      type: 'job_match',
+      userId, type: 'job_match',
       title: 'New Job Match Found',
       message: `We found a new job match for you: ${jobTitle} at ${companyName}`,
-      data: { jobTitle, companyName },
     });
   }
 
   async notifyApplicationStatus(userId: string, jobTitle: string, status: string) {
     return this.createNotification({
-      userId,
-      type: 'application_status',
+      userId, type: 'application_status',
       title: 'Application Status Update',
       message: `Your application for ${jobTitle} is now ${status}`,
-      data: { jobTitle, status },
     });
   }
 
   async notifyNewJobPosted(userId: string, jobTitle: string, companyName: string) {
     return this.createNotification({
-      userId,
-      type: 'new_job',
+      userId, type: 'new_job',
       title: 'New Job Posted',
       message: `${companyName} just posted: ${jobTitle}`,
-      data: { jobTitle, companyName },
     });
   }
 
   async notifySkillGap(userId: string, missingSkills: string[]) {
     return this.createNotification({
-      userId,
-      type: 'skill_gap',
+      userId, type: 'skill_gap',
       title: 'Skill Gap Analysis',
       message: `You may want to learn: ${missingSkills.slice(0, 3).join(', ')}`,
-      data: { missingSkills },
     });
   }
 }

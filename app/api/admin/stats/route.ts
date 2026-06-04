@@ -21,17 +21,17 @@ export async function GET(request: NextRequest) {
 
   try {
     const [users] = await sql`SELECT COUNT(*) as count FROM users`;
-    const [jobs] = await sql`SELECT COUNT(*) as count FROM jobs WHERE "isActive" = true`;
+    const [jobs] = await sql`SELECT COUNT(*) as count FROM jobs WHERE is_active = true`;
     const [totalJobs] = await sql`SELECT COUNT(*) as count FROM jobs`;
     const [applications] = await sql`SELECT COUNT(*) as count FROM applications`;
     const [seekers] = await sql`SELECT COUNT(*) as count FROM users WHERE role = 'job_seeker'`;
     const [employers] = await sql`SELECT COUNT(*) as count FROM users WHERE role = 'employer'`;
     const [admins] = await sql`SELECT COUNT(*) as count FROM users WHERE role = 'admin'`;
-    const [embeddedProfiles] = await sql`SELECT COUNT(*) as count FROM job_seeker_profiles WHERE "profileEmbedding" IS NOT NULL`;
-    const [embeddedJobs] = await sql`SELECT COUNT(*) as count FROM jobs WHERE "jobEmbedding" IS NOT NULL`;
-    const [recentSignups] = await sql`SELECT COUNT(*) as count FROM users WHERE "createdAt" > NOW() - INTERVAL '7 days'`;
-    const [recentJobs2] = await sql`SELECT COUNT(*) as count FROM jobs WHERE "createdAt" > NOW() - INTERVAL '7 days'`;
-    const [recentApps] = await sql`SELECT COUNT(*) as count FROM applications WHERE "appliedAt" > NOW() - INTERVAL '7 days'`;
+    const [embeddedProfiles] = await sql`SELECT COUNT(*) as count FROM job_seeker_profiles WHERE profile_embedding IS NOT NULL`;
+    const [embeddedJobs] = await sql`SELECT COUNT(*) as count FROM jobs WHERE job_embedding IS NOT NULL`;
+    const [recentSignups] = await sql`SELECT COUNT(*) as count FROM users WHERE created_at > NOW() - INTERVAL '7 days'`;
+    const [recentJobs2] = await sql`SELECT COUNT(*) as count FROM jobs WHERE created_at > NOW() - INTERVAL '7 days'`;
+    const [recentApps] = await sql`SELECT COUNT(*) as count FROM applications WHERE applied_at > NOW() - INTERVAL '7 days'`;
 
     const applicationsByStatus = await sql`
       SELECT status, COUNT(*) as count
@@ -43,14 +43,14 @@ export async function GET(request: NextRequest) {
     const topSkills = await sql`
       SELECT s.name, COUNT(*) as count
       FROM job_seeker_skills jss
-      JOIN skills s ON s.id = jss."skillId"
+      JOIN skills s ON s.id = jss.skill_id
       GROUP BY s.name
       ORDER BY count DESC
       LIMIT 10
     `;
 
     const recentActivity = await sql`
-      SELECT 'user' as type, name as label, "createdAt" as time FROM users ORDER BY "createdAt" DESC LIMIT 5
+      SELECT 'user' as type, name as label, created_at as time FROM users ORDER BY created_at DESC LIMIT 5
     `;
 
     return NextResponse.json({

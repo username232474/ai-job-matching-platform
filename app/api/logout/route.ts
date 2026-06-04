@@ -23,7 +23,7 @@ export async function POST() {
     if (accessToken) {
       try {
         const payload = jwt.verify(accessToken, JWT_SECRET) as { id: string };
-        await sql`DELETE FROM refresh_tokens WHERE "userId" = ${payload.id}`;
+        await sql`DELETE FROM refresh_tokens WHERE user_id = ${payload.id}`;
       } catch {
         // Token might be expired, that's okay
       }

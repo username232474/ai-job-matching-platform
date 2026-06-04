@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'New password must be at least 8 characters' }, { status: 400 });
   }
 
-  const rows = await sql`SELECT password, "mustChangePassword" FROM users WHERE id = ${user.id}`;
+  const rows = await sql`SELECT password, must_change_password FROM users WHERE id = ${user.id}`;
   if (!rows.length) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
   const isValid = await bcrypt.compare(currentPassword, String(rows[0].password));
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   const newHash = await bcrypt.hash(newPassword, 12);
   await sql`
     UPDATE users
-    SET password = ${newHash}, "mustChangePassword" = false, "updatedAt" = NOW()
+    SET password = ${newHash}, must_change_password = false, updated_at = NOW()
     WHERE id = ${user.id}
   `;
 

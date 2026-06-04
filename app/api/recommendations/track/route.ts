@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     // Store recommendation interaction event
     const eventId = newId('rie');
     await sql`
-      INSERT INTO recommendation_events (id, "userId", "jobId", "eventType", "matchScore", "createdAt")
+      INSERT INTO recommendation_events (id, user_id, job_id, event_type, match_score, created_at)
       VALUES (${eventId}, ${user.id}, ${jobId}, ${eventType}, ${matchScore || null}, NOW())
     `;
 

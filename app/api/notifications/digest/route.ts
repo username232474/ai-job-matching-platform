@@ -28,18 +28,18 @@ export async function POST(request: NextRequest) {
     const seekers = await sql`
       SELECT u.id, u.email, u.name
       FROM users u
-      WHERE u.role = 'job_seeker' AND u."isActive" = true
+      WHERE u.role = 'job_seeker' AND u.is_active = true
     `;
 
     let sent = 0;
     for (const seeker of seekers) {
       // Get top 5 recommended jobs for this seeker
       const jobs = await sql`
-        SELECT j.id, j.title, ep."companyName" as company
+        SELECT j.id, j.title, ep.company_name as company
         FROM jobs j
-        JOIN employer_profiles ep ON ep.id = j."employerId"
-        WHERE j."isActive" = true
-        ORDER BY j."createdAt" DESC
+        JOIN employer_profiles ep ON ep.id = j.employer_id
+        WHERE j.is_active = true
+        ORDER BY j.created_at DESC
         LIMIT 5
       `;
 
@@ -57,17 +57,17 @@ export async function POST(request: NextRequest) {
   }
 
   // Individual user digest
-  const seekerRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+  const seekerRows = await sql`SELECT id FROM job_seeker_profiles WHERE user_id = ${user.id}`;
   if (!seekerRows.length) {
     return NextResponse.json({ error: 'Job seeker profile not found' }, { status: 400 });
   }
 
   const jobs = await sql`
-    SELECT j.id, j.title, ep."companyName" as company
+    SELECT j.id, j.title, ep.company_name as company
     FROM jobs j
-    JOIN employer_profiles ep ON ep.id = j."employerId"
-    WHERE j."isActive" = true
-    ORDER BY j."createdAt" DESC
+    JOIN employer_profiles ep ON ep.id = j.employer_id
+    WHERE j.is_active = true
+    ORDER BY j.created_at DESC
     LIMIT 5
   `;
 

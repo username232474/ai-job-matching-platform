@@ -15,60 +15,40 @@ export async function createEmbeddingWorker() {
     QUEUE_NAMES.EMBEDDING_GENERATION,
     async (job: Job<EmbeddingJob>) => {
       const { type, entityId, data } = job.data;
-
       try {
-        console.log(`Processing embedding job for ${type}: ${entityId}`);
-
         let embedding: number[];
-        let updateQuery: string;
-        let updateParams: any[];
 
         if (type === 'profile') {
-          // Generate profile embedding
           embedding = await embeddings.generateProfileEmbedding(data);
-          updateQuery = `
+          const embeddingStr = JSON.stringify(embedding);
+          await sql`
             UPDATE job_seeker_profiles
-            SET "profileEmbedding" = $1, "updatedAt" = NOW()
-            WHERE id = $2
+            SET profile_embedding = ${embeddingStr}, updated_at = NOW()
+            WHERE user_id = ${entityId}
           `;
-          updateParams = [embedding, entityId];
         } else if (type === 'job') {
-          // Generate job embedding
           embedding = await embeddings.generateJobEmbedding(data);
-          updateQuery = `
+          const embeddingStr = JSON.stringify(embedding);
+          await sql`
             UPDATE jobs
-            SET "jobEmbedding" = $1, "updatedAt" = NOW()
-            WHERE id = $2
+            SET job_embedding = ${embeddingStr}, updated_at = NOW()
+            WHERE id = ${entityId}
           `;
-          updateParams = [embedding, entityId];
         } else {
           throw new Error(`Unknown embedding type: ${type}`);
         }
 
-        // Convert embedding to pgvector format
-        const embeddingArray = `[${embedding.join(',')}]`;
-        await sql.query(updateQuery, [embeddingArray, entityId]);
-
-        console.log(`Successfully generated embedding for ${type}: ${entityId}`);
         return { success: true, entityId, type };
       } catch (error) {
-        console.error(`Error generating embedding for ${type} ${entityId}:`, error);
+        console.error(`Embedding error for ${type} ${entityId}:`, error);
         throw error;
       }
     },
-    {
-      connection,
-      concurrency: 3,
-    }
+    { connection, concurrency: 3 }
   );
 
-  worker.on('completed', (job) => {
-    console.log(`Embedding job completed: ${job.id}`);
-  });
-
-  worker.on('failed', (job, err) => {
-    console.error(`Embedding job failed: ${job?.id}`, err);
-  });
+  worker.on('completed', (job) => console.log(`Embedding job completed: ${job.id}`));
+  worker.on('failed', (job, err) => console.error(`Embedding job failed: ${job?.id}`, err));
 
   return worker;
 }
