@@ -95,7 +95,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     console.log('Registration successful:', data.user);
     setUser(data.user);
     
-    window.location.href = '/dashboard';
+    // Route new users through onboarding to collect AI training data
+    window.location.href = '/onboarding';
   };
 
   const logout = async () => {
