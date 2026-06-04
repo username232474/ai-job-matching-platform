@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { recommendationEngine } from '@/lib/ai/recommendation-engine';
-import { behavioralLearning } from '@/lib/ai/behavioral-learning';
+import { recommendationEngine } from '@backend/lib/ai/recommendation-engine';
+import { behavioralLearning } from '@backend/lib/ai/behavioral-learning';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 

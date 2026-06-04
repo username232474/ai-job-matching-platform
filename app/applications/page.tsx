@@ -19,8 +19,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { AppShell } from '@/components/layout/AppShell';
 import { ApplicationStatus } from '@/components/applications/ApplicationStatus';
-import { fetchApplications, withdrawApplication } from '@/lib/api/applications';
-import type { ApplicationWithJob } from '@/lib/types/jobs';
+import { fetchApplications, withdrawApplication } from '@frontend/lib/api/applications';
+import type { ApplicationWithJob } from '@shared/types/jobs';
 
 export default function ApplicationsPage() {
   const { user, loading: authLoading } = useAuth();

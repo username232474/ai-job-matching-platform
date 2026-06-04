@@ -2,16 +2,16 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 import { NextResponse } from 'next/server';
-import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
+import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
 import {
   getJobEmbedding,
   refreshUserProfileEmbedding,
   refreshJobEmbedding,
   getJobById,
   getProfileEmbedding,
-} from '@/lib/jobs/service';
-import { cosineSimilarity, toMatchScore } from '@/lib/matching/similarity';
-import { generateEmbedding, embeddingToJson } from '@/lib/matching/embeddings';
+} from '@backend/lib/jobs/service';
+import { cosineSimilarity, toMatchScore } from '@backend/lib/matching/similarity';
+import { generateEmbedding, embeddingToJson } from '@backend/lib/matching/embeddings';
 import { neon } from '@neondatabase/serverless';
 
 const sql = neon(process.env.DATABASE_URL!);

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { careerIntelligence } from '@/lib/ai/career-intelligence';
+import { careerIntelligence } from '@backend/lib/ai/career-intelligence';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 

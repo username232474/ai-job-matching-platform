@@ -24,9 +24,37 @@
       }
     ],
     "paths": {
-      "@/*": [
-        "./*"
-      ]
+      "@/*": ["./*"],
+      "@backend/*": ["./src/backend/*"],
+      "@frontend/*": ["./src/frontend/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@/components/*": ["./src/frontend/components/*"],
+      "@/contexts/*": ["./src/frontend/contexts/*"],
+      "@/lib/ai/*": ["./src/backend/lib/ai/*"],
+      "@/lib/analytics/*": ["./src/backend/lib/analytics/*"],
+      "@/lib/applications/*": ["./src/backend/lib/applications/*"],
+      "@/lib/auth/*": ["./src/backend/lib/auth/*"],
+      "@/lib/career/*": ["./src/shared/career/*"],
+      "@/lib/chat/*": ["./src/backend/lib/chat/*"],
+      "@/lib/db/*": ["./src/backend/lib/db/*"],
+      "@/lib/email/*": ["./src/backend/lib/email/*"],
+      "@/lib/jobs/*": ["./src/backend/lib/jobs/*"],
+      "@/lib/matching/*": ["./src/backend/lib/matching/*"],
+      "@/lib/middleware/*": ["./src/backend/lib/middleware/*"],
+      "@/lib/mock/*": ["./src/frontend/lib/mock/*"],
+      "@/lib/monitoring/*": ["./src/backend/lib/monitoring/*"],
+      "@/lib/mui/*": ["./src/frontend/lib/mui/*"],
+      "@/lib/notifications/*": ["./src/backend/lib/notifications/*"],
+      "@/lib/performance/*": ["./src/backend/lib/performance/*"],
+      "@/lib/queues/*": ["./src/backend/lib/queues/*"],
+      "@/lib/resume/*": ["./src/backend/lib/resume/*"],
+      "@/lib/search/*": ["./src/backend/lib/search/*"],
+      "@/lib/storage/*": ["./src/backend/lib/storage/*"],
+      "@/lib/store/*": ["./src/frontend/lib/store/*"],
+      "@/lib/theme/*": ["./src/frontend/lib/theme/*"],
+      "@/lib/types/*": ["./src/shared/types/*"],
+      "@/lib/workers/*": ["./src/backend/lib/workers/*"],
+      "@/lib/api/*": ["./src/frontend/lib/api/*"]
     }
   },
   "include": [

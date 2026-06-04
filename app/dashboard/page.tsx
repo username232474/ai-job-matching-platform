@@ -28,7 +28,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { AppShell } from '@/components/layout/AppShell';
 import { CandidateHome } from '@/components/dashboard/CandidateHome';
 import { StatCard } from '@/components/dashboard/StatCard';
-import { brandGradient } from '@/lib/theme/brand';
+import { brandGradient } from '@frontend/lib/theme/brand';
 
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();

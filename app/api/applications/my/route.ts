@@ -2,8 +2,8 @@ export const runtime = 'nodejs';
 
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
-import { mapApplicationWithJob } from '@/lib/applications/serialize';
+import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
+import { mapApplicationWithJob } from '@backend/lib/applications/serialize';
 
 const sql = neon(process.env.DATABASE_URL!);
 

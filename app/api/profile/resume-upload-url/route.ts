@@ -1,8 +1,8 @@
 export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth/get-user';
-import { storageService } from '@/lib/storage';
+import { getCurrentUser } from '@backend/lib/auth/get-user';
+import { storageService } from '@backend/lib/storage';
 
 /**
  * GET /api/profile/resume-upload-url?fileName=resume.pdf&contentType=application/pdf

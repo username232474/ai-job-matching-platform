@@ -28,8 +28,8 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppShell } from '@/components/layout/AppShell';
 import { formatStatusLabel } from '@/components/applications/ApplicationStatus';
-import { fetchJobApplicants, updateApplicationStatus } from '@/lib/api/applications';
-import type { ApplicantView, ApplicationStatus as Status } from '@/lib/types/jobs';
+import { fetchJobApplicants, updateApplicationStatus } from '@frontend/lib/api/applications';
+import type { ApplicantView, ApplicationStatus as Status } from '@shared/types/jobs';
 
 const STATUS_OPTIONS: Status[] = ['applied', 'reviewed', 'shortlisted', 'rejected', 'hired'];
 

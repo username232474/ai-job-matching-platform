@@ -2,7 +2,7 @@ export const runtime = 'nodejs';
 
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth/get-user';
+import { getCurrentUser } from '@backend/lib/auth/get-user';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { randomUUID } from 'crypto';

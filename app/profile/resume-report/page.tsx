@@ -31,7 +31,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import WorkIcon from '@mui/icons-material/Work';
-import { brandGradient } from '@/lib/theme/brand';
+import { brandGradient } from '@frontend/lib/theme/brand';
 
 interface ResumeReport {
   score: number;

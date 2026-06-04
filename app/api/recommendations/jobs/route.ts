@@ -2,13 +2,13 @@ export const runtime = 'nodejs';
 
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
-import { mapJobRow } from '@/lib/jobs/serialize';
-import { getJobSkills, getProfileEmbedding, refreshUserProfileEmbedding, getUserSkills } from '@/lib/jobs/service';
-import { embeddingFromJson } from '@/lib/matching/embeddings';
-import { cosineSimilarity, toMatchScore } from '@/lib/matching/similarity';
-import { getBehavioralScore } from '@/lib/search/behavioral';
-import type { JobRecommendation } from '@/lib/types/jobs';
+import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
+import { mapJobRow } from '@backend/lib/jobs/serialize';
+import { getJobSkills, getProfileEmbedding, refreshUserProfileEmbedding, getUserSkills } from '@backend/lib/jobs/service';
+import { embeddingFromJson } from '@backend/lib/matching/embeddings';
+import { cosineSimilarity, toMatchScore } from '@backend/lib/matching/similarity';
+import { getBehavioralScore } from '@backend/lib/search/behavioral';
+import type { JobRecommendation } from '@shared/types/jobs';
 
 const sql = neon(process.env.DATABASE_URL!);
 

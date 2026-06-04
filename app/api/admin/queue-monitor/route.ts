@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { queueMonitor } from '@/lib/monitoring/queue-monitor';
+import { queueMonitor } from '@backend/lib/monitoring/queue-monitor';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 

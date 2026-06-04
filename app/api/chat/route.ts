@@ -1,16 +1,16 @@
 export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth/get-user';
-import { smartReply } from '@/lib/chat/smart-engine';
-import { parseIntent } from '@/lib/chat/intent-parser';
+import { getCurrentUser } from '@backend/lib/auth/get-user';
+import { smartReply } from '@backend/lib/chat/smart-engine';
+import { parseIntent } from '@backend/lib/chat/intent-parser';
 import {
   toolSearchJobs,
   toolAnalyzeProfile,
   toolGetRecommendations,
   toolSkillGap,
   toolCareerPath,
-} from '@/lib/chat/tools';
+} from '@backend/lib/chat/tools';
 
 /**
  * POST /api/chat

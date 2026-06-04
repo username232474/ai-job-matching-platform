@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { matchAnalytics } from '@/lib/analytics/match-analytics';
+import { matchAnalytics } from '@backend/lib/analytics/match-analytics';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -490,7 +490,6 @@ export default function LandingPage() {
 
   // Mark as mounted to avoid SSR mismatch
   useEffect(() => { setMounted(true); }, []);
-
   // Redirect authenticated users to dashboard
   useEffect(() => {
     if (mounted && user) {
@@ -502,27 +501,27 @@ export default function LandingPage() {
     setMobileMenuAnchor(event.currentTarget);
   }, []);
 
-  const handleMobileMenuClose = () => {
+  const handleMobileMenuClose = useCallback(() => {
     setMobileMenuAnchor(null);
-  };
+  }, []);
 
-  const handleUserMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+  const handleUserMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>) => {
     setUserMenuAnchor(event.currentTarget);
-  };
+  }, []);
 
-  const handleUserMenuClose = () => {
+  const handleUserMenuClose = useCallback(() => {
     setUserMenuAnchor(null);
-  };
+  }, []);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     await logout();
     router.push('/');
     handleUserMenuClose();
-  };
+  }, [logout, router, handleUserMenuClose]);
 
-  const handleFaqChange = (panel: string) => (event: React.SyntheticEvent, isExpanded: boolean) => {
+  const handleFaqChange = useCallback((panel: string) => (_event: React.SyntheticEvent, isExpanded: boolean) => {
     setExpandedFaq(isExpanded ? panel : false);
-  };
+  }, []);
 
   const sampleJobs = [
     { title: 'Junior Accountant', company: 'ETHIOJOBS', type: 'Accounting and Finance', date: '4 days ago', deadline: 'Deadline: May 5th 2024', description: 'Compify with all financial regulations and standards.' },

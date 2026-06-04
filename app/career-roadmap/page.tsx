@@ -34,7 +34,7 @@ import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import StarIcon from '@mui/icons-material/Star';
-import { brandGradient } from '@/lib/theme/brand';
+import { brandGradient } from '@frontend/lib/theme/brand';
 
 interface CareerStage {
   level: string;
