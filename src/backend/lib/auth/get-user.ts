@@ -18,16 +18,15 @@ async function tryAutoRefresh(): Promise<AuthUser | null> {
 
     const { neon } = await import('@neondatabase/serverless');
     const { randomUUID } = await import('crypto');
-    const { newId } = await import('@backend/lib/db/ids');
 
     const sql = neon(process.env.DATABASE_URL!);
 
     const rows = await sql`
-      SELECT rt.*, u.email, u.name, u.role
+      SELECT rt.user_id, u.email, u.name, u.role
       FROM refresh_tokens rt
-      JOIN users u ON u.id = rt."userId"
+      JOIN users u ON u.id = rt.user_id
       WHERE rt.token = ${refreshToken}
-        AND rt."expiresAt" > NOW()
+        AND rt.expires_at > NOW()
     `;
 
     if (rows.length === 0) return null;
@@ -37,17 +36,16 @@ async function tryAutoRefresh(): Promise<AuthUser | null> {
     await sql`DELETE FROM refresh_tokens WHERE token = ${refreshToken}`;
 
     const newRefreshToken = randomUUID();
-    const refreshId = newId('rt');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     await sql`
-      INSERT INTO refresh_tokens (id, "userId", token, "expiresAt", "createdAt")
-      VALUES (${refreshId}, ${String(record.userId)}, ${newRefreshToken}, ${expiresAt.toISOString()}, NOW())
+      INSERT INTO refresh_tokens (user_id, token, expires_at)
+      VALUES (${record.user_id}, ${newRefreshToken}, ${expiresAt.toISOString()})
     `;
 
     const newAccessToken = jwt.sign(
       {
-        id: String(record.userId),
+        id: String(record.user_id),
         email: String(record.email),
         name: String(record.name),
         role: String(record.role),
@@ -73,7 +71,7 @@ async function tryAutoRefresh(): Promise<AuthUser | null> {
     });
 
     return {
-      id: String(record.userId),
+      id: String(record.user_id),
       email: String(record.email),
       name: String(record.name),
       role: String(record.role),
