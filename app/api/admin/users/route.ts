@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
   }
 
   await sql`
-    INSERT INTO users (email, password_hash, name, role, is_active, must_change_password, created_at, updated_at)
+    INSERT INTO users (email, password_hash, name, role, is_active, "mustChangePassword", created_at, updated_at)
     VALUES (${email}, ${hashedPassword}, ${name}, ${role}, true, true, NOW(), NOW())
   `;
 
