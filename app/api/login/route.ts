@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     }
 
     const users = await sql`
-      SELECT id, email, name, role, password_hash, is_active, must_change_password
+      SELECT id, email, name, role, password, "isActive", "mustChangePassword"
       FROM users WHERE email = ${email}
     `;
 
@@ -32,12 +32,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
-    if (user.is_active === false) {
+    if (user.isActive === false) {
       return NextResponse.json({ error: 'Account is deactivated' }, { status: 401 });
     }
 
-    const isValid = user.password_hash
-      ? await bcrypt.compare(password, user.password_hash)
+    const isValid = user.password
+      ? await bcrypt.compare(password, user.password)
       : false;
 
     if (!isValid) {
@@ -55,10 +55,10 @@ export async function POST(request: Request) {
     const refreshToken = randomUUID();
     const refreshExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-    await sql`DELETE FROM refresh_tokens WHERE user_id = ${user.id}`;
+    await sql`DELETE FROM refresh_tokens WHERE "userId" = ${user.id}`;
     await sql`
-      INSERT INTO refresh_tokens (user_id, token, expires_at)
-      VALUES (${user.id}, ${refreshToken}, ${refreshExpiresAt.toISOString()})
+      INSERT INTO refresh_tokens (id, "userId", token, "expiresAt", "createdAt")
+      VALUES (${randomUUID()}, ${user.id}, ${refreshToken}, ${refreshExpiresAt.toISOString()}, NOW())
     `;
 
     const cookieStore = await cookies();
