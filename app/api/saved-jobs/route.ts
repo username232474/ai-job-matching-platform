@@ -21,13 +21,13 @@ export async function GET() {
     }
 
     const rows = await sql`
-      SELECT sj.id as saved_id, sj."createdAt" as saved_at,
-             j.*, ep."companyName" as employer_company
+      SELECT sj.id as saved_id, sj.created_at as saved_at,
+             j.*, ep.company_name as employer_company
       FROM saved_jobs sj
-      JOIN jobs j ON j.id = sj."jobId"
-      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
-      WHERE sj."jobSeekerId" = ${user.id}
-      ORDER BY sj."createdAt" DESC
+      JOIN jobs j ON j.id = sj.job_id
+      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+      WHERE sj.user_id = ${user.id}
+      ORDER BY sj.created_at DESC
     `;
 
     const savedJobs = await Promise.all(
@@ -67,14 +67,14 @@ export async function POST(request: Request) {
     }
 
     // Check job exists
-    const jobs = await sql`SELECT id FROM jobs WHERE id = ${jobId} AND "isActive" = true`;
+    const jobs = await sql`SELECT id FROM jobs WHERE id = ${jobId} AND is_active = true`;
     if (jobs.length === 0) {
       return NextResponse.json({ error: 'Job not found' }, { status: 404 });
     }
 
     // Check not already saved
     const existing = await sql`
-      SELECT id FROM saved_jobs WHERE "jobSeekerId" = ${user.id} AND "jobId" = ${jobId}
+      SELECT id FROM saved_jobs WHERE user_id = ${user.id} AND job_id = ${jobId}
     `;
     if (existing.length > 0) {
       return NextResponse.json({ error: 'Job already saved' }, { status: 409 });
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
 
     const id = newId('sj');
     await sql`
-      INSERT INTO saved_jobs (id, "jobId", "jobSeekerId", "createdAt")
+      INSERT INTO saved_jobs (id, job_id, user_id, created_at)
       VALUES (${id}, ${jobId}, ${user.id}, NOW())
     `;
 
@@ -113,7 +113,7 @@ export async function DELETE(request: Request) {
 
     await sql`
       DELETE FROM saved_jobs
-      WHERE "jobSeekerId" = ${user.id} AND "jobId" = ${jobId}
+      WHERE user_id = ${user.id} AND job_id = ${jobId}
     `;
 
     return NextResponse.json({ success: true });

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   Box,
   Typography,
@@ -16,7 +17,14 @@ import {
   TableHead,
   TableRow,
   TableContainer,
+  Button,
+  Card,
+  CardContent,
+  CardActionArea,
 } from '@mui/material';
+import {
+  People, Work, History, MonitorHeart,
+} from '@mui/icons-material';
 import { AppShell } from '@/components/layout/AppShell';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -83,6 +91,28 @@ export default function AdminPage() {
 
       {data && (
         <>
+          {/* Quick nav cards */}
+          <Grid container spacing={2} sx={{ mb: 4 }}>
+            {[
+              { href: '/admin/users', icon: <People />, label: 'User Management', desc: 'Manage accounts, roles, and access' },
+              { href: '/admin/jobs', icon: <Work />, label: 'Job Moderation', desc: 'Review and moderate job listings' },
+              { href: '/admin/audit', icon: <History />, label: 'Audit Logs', desc: 'Track all platform admin actions' },
+              { href: '/admin', icon: <MonitorHeart />, label: 'System Health', desc: 'Workers and queue monitoring' },
+            ].map((item) => (
+              <Grid key={item.href} size={{ xs: 12, sm: 6, md: 3 }}>
+                <Card sx={{ borderRadius: 3, height: '100%' }}>
+                  <CardActionArea component={Link} href={item.href} sx={{ p: 2, height: '100%' }}>
+                    <CardContent sx={{ p: 0 }}>
+                      <Box sx={{ color: 'primary.main', mb: 1 }}>{item.icon}</Box>
+                      <Typography fontWeight={700}>{item.label}</Typography>
+                      <Typography variant="body2" color="text.secondary">{item.desc}</Typography>
+                    </CardContent>
+                  </CardActionArea>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+
           <Grid container spacing={3} sx={{ mb: 4 }}>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Paper sx={{ p: 3, borderRadius: 3 }}>

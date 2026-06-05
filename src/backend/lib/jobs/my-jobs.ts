@@ -6,31 +6,22 @@ const sql = neon(process.env.DATABASE_URL!);
 
 export async function getEmployerJobsWithStats(user: AuthUser): Promise<{
   jobs: Record<string, unknown>[];
-  stats: {
-    totalJobs: number;
-    activeJobs: number;
-    totalApplications: number;
-  };
+  stats: { totalJobs: number; activeJobs: number; totalApplications: number };
 }> {
   const employerId = await getOrCreateEmployerProfileId(user.id, user.name);
 
   const jobs = await sql`
-    SELECT
-      j.*,
-      COUNT(a.id)::int as applicant_count
+    SELECT j.*, COUNT(a.id)::int as applicant_count
     FROM jobs j
-    LEFT JOIN applications a ON a."jobId" = j.id
-    WHERE j."employerId" = ${employerId}
+    LEFT JOIN applications a ON a.job_id = j.id
+    WHERE j.employer_id = ${employerId}
     GROUP BY j.id
-    ORDER BY j."createdAt" DESC
+    ORDER BY j.created_at DESC
   `;
 
   const totalJobs = jobs.length;
-  const activeJobs = jobs.filter((j) => j.isActive === true).length;
+  const activeJobs = jobs.filter((j) => j.is_active === true).length;
   const totalApplications = jobs.reduce((sum, j) => sum + Number(j.applicant_count ?? 0), 0);
 
-  return {
-    jobs: jobs as Record<string, unknown>[],
-    stats: { totalJobs, activeJobs, totalApplications },
-  };
+  return { jobs: jobs as Record<string, unknown>[], stats: { totalJobs, activeJobs, totalApplications } };
 }

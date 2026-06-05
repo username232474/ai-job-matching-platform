@@ -1,8 +1,9 @@
+export const runtime = 'nodejs';
+
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { calculateMatch } from '@backend/lib/ai/matching';
 
 const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';
@@ -10,46 +11,45 @@ const SECRET = process.env.JWT_SECRET || 'secret';
 async function getUser() {
   const token = (await cookies()).get('auth_token')?.value;
   if (!token) return null;
-  try {
-    return jwt.verify(token, SECRET) as any;
-  } catch {
-    return null;
-  }
+  try { return jwt.verify(token, SECRET) as { id: string; role: string }; }
+  catch { return null; }
 }
 
 export async function GET(req: Request) {
   const user = await getUser();
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
-  const jobId = parseInt(searchParams.get('jobId') || '0');
+  const jobId = searchParams.get('jobId');
+  if (!jobId) return NextResponse.json({ error: 'jobId required' }, { status: 400 });
 
-  // Get job skills
+  // Job skills (from job_skills + skills tables)
   const jobSkillsRes = await sql`
-    SELECT s.name FROM job_skills js JOIN skills s ON js."skillId" = s.id WHERE js."jobId" = ${jobId}
+    SELECT s.name FROM job_skills js
+    JOIN skills s ON js.skill_id = s.id
+    WHERE js.job_id = ${jobId}
   `;
-  
-  // Get user skills
+
+  // User skills via user_skills join table (not job_seeker_skills)
   const userSkillsRes = await sql`
-    SELECT s.name FROM job_seeker_skills us JOIN skills s ON us."skillId" = s.id WHERE us."jobSeekerId" = ${user.id}
-  `;
-  
-  // Get experience
-  const jobRes = await sql`SELECT "experienceLevel" FROM jobs WHERE id = ${jobId}`;
-  const userExpRes = await sql`
-    SELECT "yearsOfExperience" FROM job_seeker_skills WHERE "jobSeekerId" = ${user.id} ORDER BY "yearsOfExperience" DESC LIMIT 1
-  `;
-  
-  const jobSkills = jobSkillsRes.map((r: any) => r.name);
-  const userSkills = userSkillsRes.map((r: any) => r.name);
-  
-  const expLevels: Record<string, number> = { Entry: 0, Junior: 1, 'Mid-Level': 3, Senior: 5, Lead: 7 };
-  const jobExp = expLevels[jobRes[0]?.experienceLevel] || 0;
-  const userExp = userExpRes[0]?.yearsOfExperience || 0;
-  
-  const match = await calculateMatch(userSkills, jobSkills, userExp, jobExp);
-  
-  return NextResponse.json({ match });
+    SELECT s.name FROM user_skills us
+    JOIN skills s ON us.skill_id = s.id
+    WHERE us.user_id = ${user.id}
+  `.catch(() => []);
+
+  const jobSkills = jobSkillsRes.map((r: any) => String(r.name).toLowerCase());
+  const userSkills = userSkillsRes.map((r: any) => String(r.name).toLowerCase());
+
+  const matched = jobSkills.filter(s => userSkills.includes(s));
+  const matchPct = jobSkills.length > 0
+    ? Math.round((matched.length / jobSkills.length) * 100)
+    : 0;
+
+  return NextResponse.json({
+    match: {
+      score: matchPct,
+      matchingSkills: matched,
+      missingSkills: jobSkills.filter(s => !userSkills.includes(s)),
+    }
+  });
 }

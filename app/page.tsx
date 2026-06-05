@@ -468,13 +468,14 @@ const ScreenRecordDemo = () => {
 export default function LandingPage() {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const [mounted, setMounted] = useState(false);
   const [email, setEmail] = useState('');
   const [expandedFaq, setExpandedFaq] = useState<string | false>(false);
   const [mobileMenuAnchor, setMobileMenuAnchor] = useState<null | HTMLElement>(null);
   const [userMenuAnchor, setUserMenuAnchor] = useState<null | HTMLElement>(null);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
 
+  // Mark as mounted to avoid SSR mismatch
+  useEffect(() => { setMounted(true); }, []);
   // Redirect authenticated users to dashboard
   useEffect(() => {
     if (mounted && user) {

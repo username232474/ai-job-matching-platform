@@ -27,7 +27,7 @@ export async function GET(request: Request) {
       sql`
         SELECT DISTINCT title
         FROM jobs
-        WHERE "isActive" = true
+        WHERE is_active = true
           AND title ILIKE ${pattern}
         ORDER BY title
         LIMIT 8

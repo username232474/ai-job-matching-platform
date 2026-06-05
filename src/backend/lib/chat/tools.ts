@@ -58,11 +58,11 @@ export async function toolSearchJobs(
     } else {
       // Fallback: fetch recent jobs
       const rows = await sql`
-        SELECT j.*, ep."companyName" as company
+        SELECT j.*, ep.company_name as company
         FROM jobs j
-        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
-        WHERE j."isActive" = true
-        ORDER BY j."createdAt" DESC
+        LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+        WHERE j.is_active = true
+        ORDER BY j.created_at DESC
         LIMIT 8
       `;
       results = rows.map((r: any) => ({ job: r, similarity: 0 }));
@@ -149,13 +149,13 @@ export async function toolAnalyzeProfile(userId: string): Promise<ToolResult> {
   try {
     const [profileRows, skills, experiences, education] = await Promise.all([
       sql`
-        SELECT bio, location, "profileComplete", "experienceLevel", "jobType", "workMode",
-               "salaryMin", "salaryMax", "resumeUrl", "linkedinUrl", "githubUrl"
-        FROM job_seeker_profiles WHERE "userId" = ${userId}
+        SELECT bio, location, profile_complete, experience_level, job_type, work_mode,
+               salary_min, salary_max, resume_url, linkedin_url, github_url
+        FROM job_seeker_profiles WHERE user_id = ${userId}
       `,
       getUserSkills(userId),
-      sql`SELECT position, company FROM work_experiences WHERE "jobSeekerId" = ${userId} LIMIT 5`,
-      sql`SELECT degree, institution FROM education WHERE "jobSeekerId" = ${userId} LIMIT 3`,
+      sql`SELECT position, company FROM work_experiences WHERE user_id = ${userId} LIMIT 5`,
+      sql`SELECT degree, institution FROM education WHERE user_id = ${userId} LIMIT 3`,
     ]);
 
     if (!profileRows.length) {
@@ -307,7 +307,7 @@ export async function toolSkillGap(userId: string, jobId?: string): Promise<Tool
     if (!jobId) {
       // Show overall skill market gap — what top jobs require that user lacks
       const topJobs = await sql`
-        SELECT j.id, j.title FROM jobs j WHERE j."isActive" = true ORDER BY j."createdAt" DESC LIMIT 5
+        SELECT j.id, j.title FROM jobs j WHERE j.is_active = true ORDER BY j.created_at DESC LIMIT 5
       `;
 
       if (!topJobs.length) {
@@ -378,8 +378,8 @@ export async function toolSkillGap(userId: string, jobId?: string): Promise<Tool
     const profileEmbedding = await getProfileEmbedding(userId);
     const jobEmbedding = job.id
       ? embeddingFromJson(
-          await sql`SELECT "jobEmbedding" FROM jobs WHERE id = ${jobId}`.then(
-            (r) => r[0]?.jobEmbedding as string | null
+          await sql`SELECT job_embedding FROM jobs WHERE id = ${jobId}`.then(
+            (r) => r[0]?.job_embedding as string | null
           )
         )
       : null;
@@ -430,8 +430,8 @@ export async function toolSkillGap(userId: string, jobId?: string): Promise<Tool
 export async function toolCareerPath(userId: string): Promise<ToolResult> {
   try {
     const profileRows = await sql`
-      SELECT "experienceLevel", "jobType"
-      FROM job_seeker_profiles WHERE "userId" = ${userId} LIMIT 1
+      SELECT experience_level, job_type
+      FROM job_seeker_profiles WHERE user_id = ${userId} LIMIT 1
     `;
 
     if (!profileRows.length) {
@@ -452,19 +452,19 @@ export async function toolCareerPath(userId: string): Promise<ToolResult> {
     const targetLevel = levelOrder[Math.min(currentIdx + 2, levelOrder.length - 1)];
 
     const nextJobs = await sql`
-      SELECT j.id, j.title, j."experienceLevel", ep."companyName" as company
+      SELECT j.id, j.title, j.experience_level, ep.company_name as company
       FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
-      WHERE j."isActive" = true AND j."experienceLevel" = ${nextLevel}
+      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+      WHERE j.is_active = true AND j.experience_level = ${nextLevel}
       LIMIT 3
     `;
 
     const marketSkills = await sql`
       SELECT s.name, COUNT(*)::int as demand
       FROM job_skills js
-      JOIN skills s ON s.id = js."skillId"
-      JOIN jobs j ON j.id = js."jobId"
-      WHERE j."isActive" = true AND j."experienceLevel" = ${nextLevel}
+      JOIN skills s ON s.id = js.skill_id
+      JOIN jobs j ON j.id = js.job_id
+      WHERE j.is_active = true AND j.experience_level = ${nextLevel}
       GROUP BY s.name
       ORDER BY demand DESC
       LIMIT 8

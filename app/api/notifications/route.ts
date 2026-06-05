@@ -34,8 +34,8 @@ export async function GET() {
 
     const notifications = await sql`
       SELECT * FROM notifications
-      WHERE "userId" = ${user.id}
-      ORDER BY "createdAt" DESC
+      WHERE user_id = ${user.id}
+      ORDER BY created_at DESC
       LIMIT 50
     `;
 
@@ -61,15 +61,15 @@ export async function PUT(request: Request) {
       // Mark specific notifications as read
       await sql`
         UPDATE notifications
-        SET "isRead" = true
-        WHERE "userId" = ${user.id} AND id = ANY(${ids})
+        SET is_read = true
+        WHERE user_id = ${user.id} AND id = ANY(${ids})
       `;
     } else {
       // Mark all as read
       await sql`
         UPDATE notifications
-        SET "isRead" = true
-        WHERE "userId" = ${user.id}
+        SET is_read = true
+        WHERE user_id = ${user.id}
       `;
     }
 
@@ -90,7 +90,7 @@ export async function DELETE() {
 
     await sql`
       DELETE FROM notifications
-      WHERE "userId" = ${user.id}
+      WHERE user_id = ${user.id}
     `;
 
     return NextResponse.json({ success: true });

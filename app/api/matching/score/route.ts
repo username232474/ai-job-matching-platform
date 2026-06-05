@@ -48,7 +48,7 @@ export async function GET(request: Request) {
       const text = `${job.title} ${job.description}`;
       jobEmbedding = await generateEmbedding(text);
       await sql`
-        UPDATE jobs SET "jobEmbedding" = ${embeddingToJson(jobEmbedding)} WHERE id = ${jobId}
+        UPDATE jobs SET job_embedding = ${embeddingToJson(jobEmbedding)} WHERE id = ${jobId}
       `;
     }
 

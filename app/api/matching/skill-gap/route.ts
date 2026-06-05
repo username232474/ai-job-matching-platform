@@ -30,10 +30,10 @@ export async function POST(req: Request) {
   
   // Get skills
   const jobSkillsRes = await sql`
-    SELECT s.name FROM job_skills js JOIN skills s ON js."skillId" = s.id WHERE js."jobId" = ${jobId}
+    SELECT s.name FROM job_skills js JOIN skills s ON js.skill_id = s.id WHERE js.job_id = ${jobId}
   `;
   const userSkillsRes = await sql`
-    SELECT s.name FROM job_seeker_skills us JOIN skills s ON us."skillId" = s.id WHERE us."jobSeekerId" = ${user.id}
+    SELECT s.name FROM job_seeker_skills us JOIN skills s ON us.skill_id = s.id WHERE us.job_seeker_id = ${user.id}
   `;
   
   const jobSkills = jobSkillsRes.map((r: any) => r.name);

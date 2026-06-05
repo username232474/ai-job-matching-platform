@@ -31,25 +31,22 @@ export async function GET() {
     }
 
     const profileRows = await sql`
-      SELECT bio, location, "jobType", "profileComplete"
+      SELECT bio, location, job_type, profile_complete
       FROM job_seeker_profiles
-      WHERE "userId" = ${user.id}
+      WHERE user_id = ${user.id}
       LIMIT 1
     `;
 
     const profile = profileRows[0] || {};
 
-    // Count skills
+    // Count skills via user_skills table
     let skillsCount = 0;
-    if (profileRows[0]) {
+    try {
       const skillsRows = await sql`
-        SELECT COUNT(*)::int AS c
-        FROM job_seeker_skills jss
-        JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"
-        WHERE jsp."userId" = ${user.id}
+        SELECT COUNT(*)::int AS c FROM user_skills WHERE user_id = ${user.id}
       `;
       skillsCount = Number(skillsRows[0]?.c ?? 0);
-    }
+    } catch { skillsCount = 0; }
 
     const profileCompletion: number = Number(profile.profileComplete ?? 0);
     const onboardingCompleted: boolean = profileCompletion >= 60;
@@ -83,9 +80,9 @@ export async function POST(request: Request) {
       // Mark onboarding done by bumping profileComplete to at least 60
       await sql`
         UPDATE job_seeker_profiles
-        SET "profileComplete" = GREATEST("profileComplete", 60),
-            "updatedAt" = NOW()
-        WHERE "userId" = ${user.id}
+        SET profile_complete = GREATEST(profile_complete, 60),
+            updated_at = NOW()
+        WHERE user_id = ${user.id}
       `;
     }
 

@@ -59,25 +59,25 @@ export async function PUT(req: Request, { params }: RouteParams) {
         title = ${title},
         description = ${description},
         location = ${location ?? ''},
-        "salaryMin" = ${salaryMin ?? null},
-        "salaryMax" = ${salaryMax ?? null},
-        "jobType" = ${jobType ?? 'full-time'},
-        "experienceLevel" = ${experienceLevel ?? 'mid'},
-        "applicationDeadline" = ${applicationDeadline ?? null},
-        "isActive" = ${isActive !== false},
-        "updatedAt" = NOW()
+        salary_min = ${salaryMin ?? null},
+        salary_max = ${salaryMax ?? null},
+        job_type = ${jobType ?? 'full-time'},
+        experience_level = ${experienceLevel ?? 'mid'},
+        application_deadline = ${applicationDeadline ?? null},
+        is_active = ${isActive !== false},
+        updated_at = NOW()
       WHERE id = ${id}
     `;
 
     // Update skills if provided
     if (Array.isArray(skills)) {
-      await sql`DELETE FROM job_skills WHERE "jobId" = ${id}`;
+      await sql`DELETE FROM job_skills WHERE job_id = ${id}`;
       for (const sk of skills as { name: string; importance?: string }[]) {
         if (!sk.name?.trim()) continue;
         const skillId = await upsertSkillByName(sk.name.trim());
         const jsId = newId('js');
         await sql`
-          INSERT INTO job_skills (id, "jobId", "skillId", importance)
+          INSERT INTO job_skills (id, job_id, skill_id, importance)
           VALUES (${jsId}, ${id}, ${skillId}, ${sk.importance || 'must-have'})
         `;
       }
@@ -105,9 +105,9 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    await sql`DELETE FROM job_skills WHERE "jobId" = ${id}`;
-    await sql`DELETE FROM applications WHERE "jobId" = ${id}`;
-    await sql`DELETE FROM saved_jobs WHERE "jobId" = ${id}`;
+    await sql`DELETE FROM job_skills WHERE job_id = ${id}`;
+    await sql`DELETE FROM applications WHERE job_id = ${id}`;
+    await sql`DELETE FROM saved_jobs WHERE job_id = ${id}`;
     await sql`DELETE FROM jobs WHERE id = ${id}`;
 
     return NextResponse.json({ success: true });

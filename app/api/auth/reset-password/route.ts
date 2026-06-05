@@ -26,10 +26,11 @@ export async function POST(request: Request) {
 
     // Find valid, unused, non-expired token
     const rows = await sql`
-      SELECT * FROM password_reset_tokens
+      SELECT id, user_id AS "userId", token, expires_at AS "expiresAt", used_at AS "usedAt", created_at
+      FROM password_reset_tokens
       WHERE token = ${token}
-        AND "usedAt" IS NULL
-        AND "expiresAt" > NOW()
+        AND used_at IS NULL
+        AND expires_at > NOW()
     `;
 
     if (rows.length === 0) {
@@ -45,14 +46,14 @@ export async function POST(request: Request) {
     // Update password
     await sql`
       UPDATE users
-      SET password = ${passwordHash}, "updatedAt" = NOW()
+      SET password = ${passwordHash}, updated_at = NOW()
       WHERE id = ${userId}
     `;
 
     // Mark token as used
     await sql`
       UPDATE password_reset_tokens
-      SET "usedAt" = NOW()
+      SET used_at = NOW()
       WHERE token = ${token}
     `;
 

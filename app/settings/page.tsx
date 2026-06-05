@@ -155,16 +155,19 @@ export default function SettingsPage() {
     
     setLoading(true);
     try {
-      const response = await fetch('/api/user/delete-account', {
+      const response = await fetch('/api/user/gdpr', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ confirm: 'DELETE_MY_ACCOUNT' }),
       });
       
       if (response.ok) {
         localStorage.clear();
         router.push('/login');
       } else {
-        setError('Failed to delete account');
+        const data = await response.json();
+        setError(data.error || 'Failed to delete account');
       }
     } catch (err) {
       setError('Failed to delete account');
@@ -395,6 +398,33 @@ export default function SettingsPage() {
         </Button>
       </Paper>
 
+      {/* GDPR Data Rights */}
+      <Paper sx={{ p: 4, mb: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+          <PrivacyTipIcon sx={{ color: '#2563eb' }} />
+          <Typography variant="h6" sx={{ fontWeight: 600 }}>Data Rights (GDPR)</Typography>
+        </Box>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          Under GDPR, you have the right to access and export all personal data we hold about you.
+        </Typography>
+        <Button
+          variant="outlined"
+          onClick={async () => {
+            const res = await fetch('/api/user/gdpr', { credentials: 'include' });
+            if (res.ok) {
+              const blob = await res.blob();
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'my-data.json';
+              a.click();
+            }
+          }}
+        >
+          Export My Data (JSON)
+        </Button>
+      </Paper>
+
       {/* Delete Account */}
       <Paper sx={{ p: 4, bgcolor: '#fff5f5' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
@@ -433,8 +463,7 @@ export default function SettingsPage() {
             placeholder="DELETE"
             value={confirmDelete}
             onChange={(e) => setConfirmDelete(e.target.value)}
-          />
-        </DialogContent>
+          />        </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
           <Button onClick={deleteAccount} color="error" variant="contained">
