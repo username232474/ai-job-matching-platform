@@ -54,7 +54,10 @@
       "@/lib/theme/*": ["./src/frontend/lib/theme/*"],
       "@/lib/types/*": ["./src/shared/types/*"],
       "@/lib/workers/*": ["./src/backend/lib/workers/*"],
-      "@/lib/api/*": ["./src/frontend/lib/api/*"]
+      "@/lib/api/*": ["./src/frontend/lib/api/*"],
+      "@/lib/services/*": ["./src/backend/lib/services/*"],
+      "@/lib/logger": ["./src/backend/lib/logger"],
+      "@/lib/queue-monitor": ["./src/backend/lib/queue-monitor"]
     }
   },
   "include": [

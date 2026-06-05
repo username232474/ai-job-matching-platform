@@ -44,7 +44,7 @@ export async function GET(request: Request) {
 
     if (useSemantic && search) {
       try {
-        const { semanticSearch } = await import('@/src/backend/lib/search/semantic-search');
+        const { semanticSearch } = await import('@backend/lib/search/semantic-search');
         const results = await semanticSearch.hybridSearch(
           search,
           { location: location || undefined, jobType: jobType || undefined },
