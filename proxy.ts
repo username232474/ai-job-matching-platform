@@ -80,8 +80,8 @@ function decodeJwtPayload(token: string): any {
   }
 }
 
-// Next.js middleware: runs on every matched request.
-export function middleware(request: NextRequest): NextResponse {
+// Next.js 16 Proxy: runs for every matched request.
+export function proxy(request: NextRequest): NextResponse {
   const token = request.cookies.get('auth_token')?.value;
   const refreshToken = request.cookies.get('refresh_token')?.value;
   const path = request.nextUrl.pathname;

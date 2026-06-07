@@ -2,17 +2,14 @@ export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
 import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
+import { storageService } from '@backend/lib/storage';
 
 /**
  * POST /api/resume/upload-url
  * Body: { filename: string, contentType: string }
  *
- * Returns a presigned S3 URL when AWS_S3_BUCKET is configured.
- * Falls back to a stub response so the app works without S3.
- *
- * To enable S3: set AWS_S3_BUCKET, AWS_REGION, AWS_ACCESS_KEY_ID,
- * AWS_SECRET_ACCESS_KEY in your environment and install:
- *   npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
+ * Returns a presigned upload URL for S3/R2 when storage is configured.
+ * Falls back to a stub response when storage is not configured.
  */
 export async function POST(request: Request) {
   try {
@@ -23,17 +20,24 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const filename = String(body.filename ?? '').trim();
+    const contentType = String(body.contentType ?? 'application/pdf');
 
     if (!filename) {
       return NextResponse.json({ error: 'filename is required' }, { status: 400 });
     }
 
-    // S3 not configured — return stub so UI can still set resumeUrl manually
-    return NextResponse.json({
-      uploadUrl: null,
-      fileUrl: null,
-      message: 'S3 not configured — paste your resume URL directly in the profile page.',
-    });
+    const validation = storageService.validateResumeFile(filename, 0, contentType);
+    if (!validation.valid) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+
+    const presignedUrl = await storageService.generatePresignedUploadUrl(
+      user.id,
+      filename,
+      contentType
+    );
+
+    return NextResponse.json(presignedUrl);
   } catch (error) {
     console.error('Resume upload-url error:', error);
     return NextResponse.json({ error: 'Failed to generate upload URL' }, { status: 500 });

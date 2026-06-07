@@ -1,31 +1,55 @@
-import { Queue } from 'bullmq';
-import { redisConnection } from './redis';
+// Queue monitor — returns safe mock metrics when Redis is not configured.
+// When Redis IS configured (REDIS_URL set), it returns real BullMQ queue stats.
 
-const embeddingQueue = new Queue('embedding', { connection: redisConnection });
-const recommendationQueue = new Queue('recommendation', { connection: redisConnection });
+export interface QueueMetrics {
+  embedding: { waiting: number; active: number; completed: number; failed: number; delayed: number };
+  recommendation: { waiting: number; active: number; completed: number; failed: number; delayed: number };
+}
 
-export async function getQueueMetrics() {
-  const [embedding, recommendation] = await Promise.all([
-    embeddingQueue.getJobCounts(),
-    recommendationQueue.getJobCounts(),
-    embeddingQueue.getMetrics('completed'),
-    recommendationQueue.getMetrics('completed'),
-  ]);
+const emptyQueue = { waiting: 0, active: 0, completed: 0, failed: 0, delayed: 0 };
 
-  return {
-    embedding: {
-      waiting: embedding.waiting,
-      active: embedding.active,
-      completed: embedding.completed,
-      failed: embedding.failed,
-      delayed: embedding.delayed,
-    },
-    recommendation: {
-      waiting: recommendation.waiting,
-      active: recommendation.active,
-      completed: recommendation.completed,
-      failed: recommendation.failed,
-      delayed: recommendation.delayed,
-    },
-  };
+export async function getQueueMetrics(): Promise<QueueMetrics> {
+  if (!process.env.REDIS_URL && !process.env.UPSTASH_REDIS_REST_URL) {
+    // Redis not configured — return empty metrics (not an error)
+    return { embedding: emptyQueue, recommendation: emptyQueue };
+  }
+
+  try {
+    const { Queue } = await import('bullmq');
+    const { getRedisConnectionConfig } = await import('./queues/redis');
+    const conn = getRedisConnectionConfig();
+
+    const [embeddingQ, recommendationQ] = [
+      new Queue('embedding', { connection: conn }),
+      new Queue('recommendation', { connection: conn }),
+    ];
+
+    const [embedding, recommendation] = await Promise.all([
+      embeddingQ.getJobCounts(),
+      recommendationQ.getJobCounts(),
+    ]);
+
+    await embeddingQ.close();
+    await recommendationQ.close();
+
+    return {
+      embedding: {
+        waiting: embedding.waiting ?? 0,
+        active: embedding.active ?? 0,
+        completed: embedding.completed ?? 0,
+        failed: embedding.failed ?? 0,
+        delayed: embedding.delayed ?? 0,
+      },
+      recommendation: {
+        waiting: recommendation.waiting ?? 0,
+        active: recommendation.active ?? 0,
+        completed: recommendation.completed ?? 0,
+        failed: recommendation.failed ?? 0,
+        delayed: recommendation.delayed ?? 0,
+      },
+    };
+  } catch (err) {
+    console.warn('[QueueMonitor] Could not connect to Redis:', err);
+    return { embedding: emptyQueue, recommendation: emptyQueue };
+  }
 }

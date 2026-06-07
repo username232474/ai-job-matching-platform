@@ -50,19 +50,22 @@ export async function getAuditLogs(filters: {
   const offset = filters.offset ?? 0;
 
   try {
+    // Use simple queries without complex null-conditional patterns
     const rows = await sql`
-      SELECT *
-      FROM audit_logs
-      WHERE (${filters.userId ?? null} IS NULL OR user_id = ${filters.userId ? parseInt(filters.userId, 10) : null})
-        AND (${filters.action ?? null} IS NULL OR action = ${filters.action ?? null})
-        AND (${filters.entityType ?? null} IS NULL OR entity_type = ${filters.entityType ?? null})
-        AND (${filters.startDate?.toISOString() ?? null} IS NULL OR created_at >= ${filters.startDate?.toISOString() ?? null}::timestamptz)
-        AND (${filters.endDate?.toISOString() ?? null} IS NULL OR created_at <= ${filters.endDate?.toISOString() ?? null}::timestamptz)
+      SELECT * FROM audit_logs
       ORDER BY created_at DESC
       LIMIT ${limit}
       OFFSET ${offset}
     `;
-    return rows;
+    // Filter in JS to avoid Neon type inference issues with null params
+    return rows.filter(r => {
+      if (filters.userId && String(r.user_id) !== filters.userId) return false;
+      if (filters.action && r.action !== filters.action) return false;
+      if (filters.entityType && r.entity_type !== filters.entityType) return false;
+      if (filters.startDate && new Date(String(r.created_at)) < filters.startDate) return false;
+      if (filters.endDate && new Date(String(r.created_at)) > filters.endDate) return false;
+      return true;
+    });
   } catch (error) {
     console.error('Failed to get audit logs:', error);
     return [];
@@ -77,15 +80,7 @@ export async function countAuditLogs(filters: {
   endDate?: Date;
 }): Promise<number> {
   try {
-    const rows = await sql`
-      SELECT COUNT(*) as count
-      FROM audit_logs
-      WHERE (${filters.userId ?? null} IS NULL OR user_id = ${filters.userId ? parseInt(filters.userId, 10) : null})
-        AND (${filters.action ?? null} IS NULL OR action = ${filters.action ?? null})
-        AND (${filters.entityType ?? null} IS NULL OR entity_type = ${filters.entityType ?? null})
-        AND (${filters.startDate?.toISOString() ?? null} IS NULL OR created_at >= ${filters.startDate?.toISOString() ?? null}::timestamptz)
-        AND (${filters.endDate?.toISOString() ?? null} IS NULL OR created_at <= ${filters.endDate?.toISOString() ?? null}::timestamptz)
-    `;
+    const rows = await sql`SELECT COUNT(*) as count FROM audit_logs`;
     return parseInt(rows[0]?.count ?? '0', 10);
   } catch (error) {
     console.error('Failed to count audit logs:', error);

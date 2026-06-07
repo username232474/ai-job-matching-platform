@@ -55,8 +55,12 @@ export default function ResumeUpload({ currentResumeUrl, onUploadComplete, onDel
       const data = await response.json();
 
       if (response.ok) {
+        const resumeUrl = data.resumeUrl ?? data.url;
+        if (!resumeUrl) {
+          throw new Error('Upload succeeded but no resume URL was returned.');
+        }
         setSuccess('Resume uploaded successfully!');
-        onUploadComplete(data.url);
+        onUploadComplete(resumeUrl);
         setTimeout(() => setSuccess(''), 3000);
       } else {
         setError(data.error || 'Upload failed');

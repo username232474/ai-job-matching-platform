@@ -2,20 +2,18 @@ export const runtime = 'nodejs';
 
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@backend/lib/auth/get-user';
-import { newId } from '@backend/lib/db/ids';
+import { getCurrentUser } from '@/lib/auth/get-user';
 
 const sql = neon(process.env.DATABASE_URL!);
 
 export async function GET() {
   try {
     const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const rows = await sql`
-      SELECT * FROM saved_searches
+      SELECT id, user_id, name, query, filters, created_at
+      FROM saved_searches
       WHERE user_id = ${user.id}
       ORDER BY created_at DESC
     `;
@@ -23,11 +21,11 @@ export async function GET() {
     return NextResponse.json({
       savedSearches: rows.map((r) => ({
         id: String(r.id),
-        userId: String(r.userId),
+        userId: String(r.user_id),
         name: String(r.name),
-        query: String(r.query),
-        filters: r.filters ? JSON.parse(String(r.filters)) : {},
-        createdAt: String(r.createdAt),
+        query: String(r.query ?? ''),
+        filters: r.filters ? (typeof r.filters === 'string' ? JSON.parse(r.filters) : r.filters) : {},
+        createdAt: String(r.created_at),
       })),
     });
   } catch (error) {
@@ -39,38 +37,28 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const body = await request.json();
-    const { name, query, filters } = body;
+    const { name, query, filters } = await request.json();
+    if (!name) return NextResponse.json({ error: 'Name is required' }, { status: 400 });
 
-    if (!name) {
-      return NextResponse.json({ error: 'Name is required' }, { status: 400 });
-    }
-
-    const id = newId('search');
-    const filtersStr = filters ? JSON.stringify(filters) : null;
-
-    const result = await sql`
-      INSERT INTO saved_searches (id, user_id, name, query, filters, created_at)
-      VALUES (${id}, ${user.id}, ${name}, ${query || ''}, ${filtersStr}, NOW())
-      RETURNING *
+    const [r] = await sql`
+      INSERT INTO saved_searches (user_id, name, query, filters, created_at)
+      VALUES (${user.id}, ${name}, ${query || ''}, ${filters ? JSON.stringify(filters) : null}, NOW())
+      RETURNING id, user_id, name, query, filters, created_at
     `;
 
-    const r = result[0];
     return NextResponse.json({
       success: true,
       savedSearch: {
         id: String(r.id),
-        userId: String(r.userId),
+        userId: String(r.user_id),
         name: String(r.name),
-        query: String(r.query),
-        filters: r.filters ? JSON.parse(String(r.filters)) : {},
-        createdAt: String(r.createdAt),
+        query: String(r.query ?? ''),
+        filters: r.filters ? (typeof r.filters === 'string' ? JSON.parse(r.filters) : r.filters) : {},
+        createdAt: String(r.created_at),
       },
-    });
+    }, { status: 201 });
   } catch (error) {
     console.error('Saved searches POST error:', error);
     return NextResponse.json({ error: 'Failed to save search' }, { status: 500 });

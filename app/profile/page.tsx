@@ -29,6 +29,7 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { AppShell } from '@/components/layout/AppShell';
+import ResumeUpload from '@/components/ResumeUpload';
 
 interface Skill {
   id: number;
@@ -371,11 +372,18 @@ export default function ProfilePage() {
                     slotProps={{ input: { sx: { borderRadius: 2 } } }}
                   />
                 </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <ResumeUpload
+                    currentResumeUrl={profile.resumeUrl || profile.resume_url || null}
+                    onUploadComplete={(url) => updateProfile('resumeUrl', url)}
+                    onDelete={() => updateProfile('resumeUrl', '')}
+                  />
+                </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField
                     fullWidth
                     label="Resume PDF URL"
-                    value={profile.resumeUrl || ''}
+                    value={profile.resumeUrl || profile.resume_url || ''}
                     onChange={(e) => updateProfile('resumeUrl', e.target.value)}
                     placeholder="e.g. /uploads/resumes/... or external link"
                     slotProps={{ input: { sx: { borderRadius: 2 } } }}

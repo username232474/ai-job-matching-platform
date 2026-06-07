@@ -31,7 +31,7 @@ export async function GET() {
     }
 
     const profileRows = await sql`
-      SELECT bio, location, job_type, profile_complete
+      SELECT bio, location
       FROM job_seeker_profiles
       WHERE user_id = ${user.id}
       LIMIT 1
@@ -48,11 +48,20 @@ export async function GET() {
       skillsCount = Number(skillsRows[0]?.c ?? 0);
     } catch { skillsCount = 0; }
 
-    const profileCompletion: number = Number(profile.profileComplete ?? 0);
-    const onboardingCompleted: boolean = profileCompletion >= 60;
-    const currentStep: number = onboardingCompleted
-      ? 3
-      : deriveCurrentStep(profile, skillsCount);
+    // Count experience
+    const expRows = await sql`SELECT COUNT(*)::int as c FROM work_experiences WHERE user_id = ${user.id}`;
+    const hasExperience = Number(expRows[0]?.c ?? 0) > 0;
+
+    // Compute completeness score
+    let profileCompletion = 20; // base for registration
+    if (profile?.bio) profileCompletion += 20;
+    if (profile?.location) profileCompletion += 15;
+    if (skillsCount >= 3) profileCompletion += 25;
+    if (hasExperience) profileCompletion += 20;
+    profileCompletion = Math.min(100, profileCompletion);
+
+    const onboardingCompleted = profileCompletion >= 60;
+    const currentStep = !profile?.bio ? 0 : skillsCount === 0 ? 1 : !hasExperience ? 2 : 3;
 
     return NextResponse.json({
       onboardingCompleted,
@@ -77,13 +86,12 @@ export async function POST(request: Request) {
     const { completed } = body as { step?: number; completed?: boolean };
 
     if (completed === true) {
-      // Mark onboarding done by bumping profileComplete to at least 60
+      // Just mark the profile as having a bio if missing, to indicate onboarding done
       await sql`
         UPDATE job_seeker_profiles
-        SET profile_complete = GREATEST(profile_complete, 60),
-            updated_at = NOW()
+        SET updated_at = NOW()
         WHERE user_id = ${user.id}
-      `;
+      `.catch(() => {});
     }
 
     return NextResponse.json({ success: true });

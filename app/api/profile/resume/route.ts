@@ -7,6 +7,7 @@ import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { randomUUID } from 'crypto';
 import pdf from 'pdf-parse';
+import { storageService } from '@backend/lib/storage';
 
 const sql = neon(process.env.DATABASE_URL!);
 
@@ -123,19 +124,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'File size must not exceed 5 MB' }, { status: 400 });
     }
 
-    // Ensure upload directory exists
-    await mkdir(UPLOAD_DIR, { recursive: true });
-
     // Generate unique filename
     const ext = '.pdf';
     const filename = `${user.id}_${randomUUID()}${ext}`;
-    const filePath = join(UPLOAD_DIR, filename);
-
-    // Write file to disk
     const buffer = Buffer.from(await file.arrayBuffer());
-    await writeFile(filePath, buffer);
 
-    const resumeUrl = `/uploads/resumes/${filename}`;
+    let resumeUrl = '';
+
+    const storageResult = await storageService.uploadFile(user.id, filename, buffer, file.type);
+    if (storageResult) {
+      resumeUrl = storageResult.fileUrl;
+    } else {
+      // Local fallback: ensure upload directory exists and save file
+      await mkdir(UPLOAD_DIR, { recursive: true });
+      const filePath = join(UPLOAD_DIR, filename);
+      await writeFile(filePath, buffer);
+      resumeUrl = `/uploads/resumes/${filename}`;
+    }
 
     // PDF text extraction and analysis using pdf-parse
     console.log('Extracting text from PDF resume...');

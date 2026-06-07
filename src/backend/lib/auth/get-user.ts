@@ -22,11 +22,11 @@ async function tryAutoRefresh(): Promise<AuthUser | null> {
     const sql = neon(process.env.DATABASE_URL!);
 
     const rows = await sql`
-      SELECT rt.user_id, u.email, u.name, u.role
+      SELECT rt."userId", u.email, u.name, u.role
       FROM refresh_tokens rt
-      JOIN users u ON u.id = rt.user_id
+      JOIN users u ON u.id = rt."userId"
       WHERE rt.token = ${refreshToken}
-        AND rt.expires_at > NOW()
+        AND rt."expiresAt" > NOW()
     `;
 
     if (rows.length === 0) return null;
@@ -39,8 +39,8 @@ async function tryAutoRefresh(): Promise<AuthUser | null> {
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     await sql`
-      INSERT INTO refresh_tokens (user_id, token, expires_at)
-      VALUES (${record.user_id}, ${newRefreshToken}, ${expiresAt.toISOString()})
+      INSERT INTO refresh_tokens (id, "userId", token, "expiresAt", "createdAt")
+      VALUES (${randomUUID()}, ${record.userId}, ${newRefreshToken}, ${expiresAt.toISOString()}, NOW())
     `;
 
     const newAccessToken = jwt.sign(
@@ -71,7 +71,7 @@ async function tryAutoRefresh(): Promise<AuthUser | null> {
     });
 
     return {
-      id: String(record.user_id),
+      id: String(record.userId),
       email: String(record.email),
       name: String(record.name),
       role: String(record.role),

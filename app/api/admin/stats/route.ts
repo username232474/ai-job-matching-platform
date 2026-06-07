@@ -42,8 +42,8 @@ export async function GET(request: NextRequest) {
 
     const topSkills = await sql`
       SELECT s.name, COUNT(*) as count
-      FROM job_seeker_skills jss
-      JOIN skills s ON s.id = jss.skill_id
+      FROM user_skills us
+      JOIN skills s ON s.id = us.skill_id
       GROUP BY s.name
       ORDER BY count DESC
       LIMIT 10
