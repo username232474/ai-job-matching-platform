@@ -16,7 +16,10 @@ interface JWTPayload {
 
 async function getCurrentUser(): Promise<JWTPayload | null> {
   const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
+  // Try multiple cookie names (fix for cookie mismatch)
+  const token = cookieStore.get('auth_token')?.value ||
+                cookieStore.get('token')?.value ||
+                cookieStore.get('accessToken')?.value;
   if (!token) return null;
   try {
     return jwt.verify(token, JWT_SECRET) as JWTPayload;
@@ -48,6 +51,7 @@ export async function POST(request: Request) {
     const { 
       company, 
       position, 
+      location,
       startDate, 
       endDate, 
       current, 
@@ -57,6 +61,13 @@ export async function POST(request: Request) {
     if (!company || !position) {
       return NextResponse.json(
         { error: 'Company and position are required' },
+        { status: 400 }
+      );
+    }
+
+    if (!startDate) {
+      return NextResponse.json(
+        { error: 'Start date is required' },
         { status: 400 }
       );
     }
@@ -73,13 +84,15 @@ export async function POST(request: Request) {
     }
 
     const expId = newId('exp');
+    
+    // Fixed: Added location field to INSERT
     const result = await sql`
       INSERT INTO work_experiences (
-        id, user_id, company, position, description, 
+        id, user_id, company, position, location, description, 
         start_date, end_date, current, created_at, updated_at
       )
       VALUES (
-        ${expId}, ${user.id}, ${company}, ${position}, ${description || null}, 
+        ${expId}, ${user.id}, ${company}, ${position}, ${location || null}, ${description || null}, 
         ${startDateObj}, ${endDateObj}, ${current === true}, NOW(), NOW()
       )
       RETURNING *
@@ -87,12 +100,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ 
       success: true, 
-      experience: result[0] 
+      experience: result[0],
+      message: 'Experience added successfully'
     });
   } catch (error) {
     console.error('Add experience error:', error);
     return NextResponse.json(
-      { error: 'Failed to add experience' },
+      { error: 'Failed to add experience', details: String(error) },
       { status: 500 }
     );
   }
@@ -131,7 +145,7 @@ export async function PUT(request: Request) {
     }
 
     const body = await request.json();
-    const { id, company, position, startDate, endDate, current, description } = body;
+    const { id, company, position, location, startDate, endDate, current, description } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'Experience ID required' }, { status: 400 });
@@ -153,10 +167,11 @@ export async function PUT(request: Request) {
       SET 
         company = ${company},
         position = ${position},
+        location = ${location || null},
         start_date = ${startDateObj},
         end_date = ${endDateObj},
         current = ${current === true},
-        description = ${description},
+        description = ${description || null},
         updated_at = NOW()
       WHERE id = ${id} AND user_id = ${user.id}
     `;
@@ -200,4 +215,3 @@ export async function DELETE(request: Request) {
     );
   }
 }
-

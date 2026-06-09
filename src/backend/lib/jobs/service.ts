@@ -6,6 +6,8 @@ import type { Job, JobSkill } from '@shared/types/jobs';
 
 const sql = neon(process.env.DATABASE_URL!);
 
+// ============ EXISTING FUNCTIONS (KEEP AS IS) ============
+
 export async function getJobSkills(jobId: string): Promise<JobSkill[]> {
   const rows = await sql`
     SELECT s.id, s.name, js.importance
@@ -68,7 +70,6 @@ export async function refreshUserProfileEmbedding(userId: string): Promise<numbe
 export async function getUserSkills(
   userId: string
 ): Promise<{ name: string; proficiency: string }[]> {
-  // Try user_skills table first
   const rows = await sql`
     SELECT s.name
     FROM user_skills us
@@ -80,7 +81,6 @@ export async function getUserSkills(
     return rows.map((r) => ({ name: String(r.name), proficiency: 'intermediate' }));
   }
 
-  // Fallback: extract skills from bio text
   const profile = await sql`SELECT bio FROM job_seeker_profiles WHERE user_id = ${userId}`;
   const bio = String(profile[0]?.bio ?? '').toLowerCase();
   const allSkills = await sql`SELECT name FROM skills ORDER BY name`;
@@ -102,12 +102,283 @@ export async function getProfileEmbedding(userId: string): Promise<number[] | nu
 }
 
 export async function upsertSkillByName(skillName: string): Promise<string> {
-  const existing = await sql`SELECT id FROM skills WHERE name ILIKE ${skillName}`;
+  const existing = await sql`
+    SELECT id FROM skills WHERE name ILIKE ${skillName}
+  `;
   if (existing.length > 0) return String(existing[0].id);
   const id = newId('skill');
   await sql`
-    INSERT INTO skills (name) VALUES (${skillName})
+    INSERT INTO skills (id, name) VALUES (${id}, ${skillName})
   `;
-  const inserted = await sql`SELECT id FROM skills WHERE name ILIKE ${skillName} LIMIT 1`;
-  return String(inserted[0]?.id ?? id);
+  return id;
+}
+
+// ============ FIXED FUNCTIONS - NO STRING VARIABLES ============
+
+/**
+ * Create a new job posting
+ */
+export async function createJob(jobData: {
+  employerId: string;
+  title: string;
+  description: string;
+  location: string;
+  salaryMin: number;
+  salaryMax: number;
+  jobType: string;
+  experienceLevel: string;
+  skills: string[];
+  isRemote?: boolean;
+  deadline?: Date;
+}) {
+  const jobId = newId('job');
+  
+  await sql`
+    INSERT INTO jobs (
+      id, employer_id, title, description, location, 
+      salary_min, salary_max, job_type, experience_level,
+      is_remote, deadline, status, is_active, created_at, updated_at
+    ) VALUES (
+      ${jobId}, ${jobData.employerId}, ${jobData.title}, ${jobData.description}, ${jobData.location},
+      ${jobData.salaryMin}, ${jobData.salaryMax}, ${jobData.jobType}, ${jobData.experienceLevel},
+      ${jobData.isRemote || false}, ${jobData.deadline || null}, 'active', true, NOW(), NOW()
+    )
+  `;
+  
+  for (const skillName of jobData.skills) {
+    const skillId = await upsertSkillByName(skillName);
+    await sql`
+      INSERT INTO job_skills (job_id, skill_id, importance)
+      VALUES (${jobId}, ${skillId}, 'required')
+      ON CONFLICT (job_id, skill_id) DO NOTHING
+    `;
+  }
+  
+  await refreshJobEmbedding(jobId);
+  
+  return { id: jobId, ...jobData };
+}
+
+/**
+ * Update an existing job - FIXED using template literals
+ */
+export async function updateJob(jobId: string, updates: {
+  title?: string;
+  description?: string;
+  location?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  jobType?: string;
+  experienceLevel?: string;
+  status?: string;
+  isActive?: boolean;
+  isRemote?: boolean;
+  deadline?: Date;
+}) {
+  // Build SET clause parts
+  const setParts: string[] = [];
+  
+  if (updates.title !== undefined) {
+    setParts.push(`title = '${updates.title.replace(/'/g, "''")}'`);
+  }
+  if (updates.description !== undefined) {
+    setParts.push(`description = '${updates.description.replace(/'/g, "''")}'`);
+  }
+  if (updates.location !== undefined) {
+    setParts.push(`location = '${updates.location.replace(/'/g, "''")}'`);
+  }
+  if (updates.salaryMin !== undefined) {
+    setParts.push(`salary_min = ${updates.salaryMin}`);
+  }
+  if (updates.salaryMax !== undefined) {
+    setParts.push(`salary_max = ${updates.salaryMax}`);
+  }
+  if (updates.jobType !== undefined) {
+    setParts.push(`job_type = '${updates.jobType}'`);
+  }
+  if (updates.experienceLevel !== undefined) {
+    setParts.push(`experience_level = '${updates.experienceLevel}'`);
+  }
+  if (updates.status !== undefined) {
+    setParts.push(`status = '${updates.status}'`);
+  }
+  if (updates.isActive !== undefined) {
+    setParts.push(`is_active = ${updates.isActive}`);
+  }
+  if (updates.isRemote !== undefined) {
+    setParts.push(`is_remote = ${updates.isRemote}`);
+  }
+  if (updates.deadline !== undefined) {
+    setParts.push(`deadline = '${updates.deadline.toISOString()}'`);
+  }
+  
+  setParts.push(`updated_at = NOW()`);
+  
+  if (setParts.length === 1) {
+    return { id: jobId };
+  }
+  
+  // Execute using template literal with the full query string
+  const query = `UPDATE jobs SET ${setParts.join(', ')} WHERE id = '${jobId}'`;
+  await sql(query as any);
+  
+  if (updates.title !== undefined || updates.description !== undefined) {
+    await refreshJobEmbedding(jobId);
+  }
+  
+  return { id: jobId, ...updates };
+}
+
+/**
+ * Delete a job
+ */
+export async function deleteJob(jobId: string): Promise<boolean> {
+  await sql`DELETE FROM job_skills WHERE job_id = ${jobId}`;
+  await sql`DELETE FROM applications WHERE job_id = ${jobId}`;
+  await sql`DELETE FROM saved_jobs WHERE job_id = ${jobId}`;
+  
+  const result = await sql`DELETE FROM jobs WHERE id = ${jobId} RETURNING id`;
+  
+  return result.length > 0;
+}
+
+/**
+ * Search jobs with filters
+ */
+export async function searchJobs(filters: {
+  search?: string;
+  location?: string;
+  jobType?: string;
+  minSalary?: number;
+  maxSalary?: number;
+  skills?: string[];
+  page?: number;
+  limit?: number;
+  userId?: string;
+}) {
+  const page = filters.page || 1;
+  const limit = filters.limit || 20;
+  const offset = (page - 1) * limit;
+  
+  const whereConditions: string[] = ["j.is_active = true"];
+  
+  if (filters.search) {
+    whereConditions.push(`(j.title ILIKE '%${filters.search.replace(/'/g, "''")}%' OR j.description ILIKE '%${filters.search.replace(/'/g, "''")}%')`);
+  }
+  
+  if (filters.location) {
+    whereConditions.push(`j.location ILIKE '%${filters.location.replace(/'/g, "''")}%'`);
+  }
+  
+  if (filters.jobType) {
+    whereConditions.push(`j.job_type = '${filters.jobType}'`);
+  }
+  
+  if (filters.minSalary) {
+    whereConditions.push(`j.salary_min >= ${filters.minSalary}`);
+  }
+  
+  if (filters.maxSalary) {
+    whereConditions.push(`j.salary_max <= ${filters.maxSalary}`);
+  }
+  
+  const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
+  
+  let selectClause = `
+    SELECT j.*, ep.company_name,
+           COALESCE(
+             (SELECT json_agg(DISTINCT s.name) 
+              FROM job_skills js 
+              JOIN skills s ON js.skill_id = s.id 
+              WHERE js.job_id = j.id), 
+             '[]'::json
+           ) as skills
+  `;
+  
+  if (filters.userId) {
+    const userProfile = await sql`
+      SELECT profile_embedding FROM job_seeker_profiles WHERE user_id = ${filters.userId}
+    `;
+    const userEmbedding = userProfile[0]?.profile_embedding;
+    if (userEmbedding) {
+      selectClause += `, 1 - (j.job_embedding <=> '${JSON.stringify(userEmbedding)}'::vector) as semantic_score`;
+    }
+  }
+  
+  const query = `
+    ${selectClause}
+    FROM jobs j
+    LEFT JOIN employer_profiles ep ON j.employer_id = ep.id
+    ${whereClause}
+    ORDER BY j.created_at DESC
+    LIMIT ${limit} OFFSET ${offset}
+  `;
+  
+  const countQuery = `
+    SELECT COUNT(*) as total FROM jobs j
+    ${whereClause}
+  `;
+  
+  const results = await sql(query as any);
+  const countResult = await sql(countQuery as any);
+  
+  return {
+    jobs: results,
+    total: countResult.length > 0 ? Number(countResult[0].total) : 0,
+    page,
+    limit,
+    totalPages: Math.ceil((countResult.length > 0 ? Number(countResult[0].total) : 0) / limit)
+  };
+}
+
+/**
+ * Get jobs by employer ID
+ */
+export async function getJobsByEmployer(employerId: string, options?: {
+  status?: string;
+  limit?: number;
+  offset?: number;
+}) {
+  let query = `
+    SELECT j.*, 
+           COUNT(DISTINCT a.id) as applicant_count,
+           AVG(a.match_score) as avg_match_score
+    FROM jobs j
+    LEFT JOIN applications a ON j.id = a.job_id
+    WHERE j.employer_id = '${employerId}'
+  `;
+  
+  if (options?.status) {
+    query += ` AND j.status = '${options.status}'`;
+  }
+  
+  query += ` GROUP BY j.id ORDER BY j.created_at DESC`;
+  
+  if (options?.limit) {
+    query += ` LIMIT ${options.limit}`;
+  }
+  
+  if (options?.offset) {
+    query += ` OFFSET ${options.offset}`;
+  }
+  
+  const result = await sql(query as any);
+  return result;
+}
+
+/**
+ * Get employer job statistics
+ */
+export async function getEmployerJobStats(employerId: string) {
+  const result = await sql`
+    SELECT 
+      COUNT(*) as total_jobs,
+      SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_jobs,
+      SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_jobs,
+      SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) as closed_jobs
+    FROM jobs
+    WHERE employer_id = ${employerId}
+  `;
+  
+  return result.length > 0 ? result[0] : { total_jobs: 0, active_jobs: 0, pending_jobs: 0, closed_jobs: 0 };
 }

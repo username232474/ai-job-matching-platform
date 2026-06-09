@@ -80,7 +80,7 @@ function decodeJwtPayload(token: string): any {
   }
 }
 
-// Next.js 16 Proxy: runs for every matched request.
+// Next.js proxy: this function runs for every matched request.
 export function proxy(request: NextRequest): NextResponse {
   const token = request.cookies.get('auth_token')?.value;
   const refreshToken = request.cookies.get('refresh_token')?.value;

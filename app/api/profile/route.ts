@@ -15,7 +15,10 @@ interface JWTPayload {
 
 async function getCurrentUser(): Promise<JWTPayload | null> {
   const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
+  // Try multiple possible cookie names
+  const token = cookieStore.get('auth_token')?.value ||
+                cookieStore.get('token')?.value ||
+                cookieStore.get('accessToken')?.value;
   if (!token) return null;
   try {
     return jwt.verify(token, JWT_SECRET) as JWTPayload;
@@ -47,6 +50,7 @@ export async function GET() {
       });
     }
 
+    // Candidate profile
     const profileRows = await sql`
       SELECT * FROM job_seeker_profiles WHERE user_id = ${user.id}
     `;
@@ -83,7 +87,7 @@ export async function GET() {
   }
 }
 
-// PUT - Update profile
+// PUT - Update profile (FIXED)
 export async function PUT(request: Request) {
   try {
     const user = await getCurrentUser();
@@ -128,17 +132,15 @@ export async function PUT(request: Request) {
     } = body;
 
     // Recalculate completeness
-    const jspRows = await sql`SELECT id FROM job_seeker_profiles WHERE user_id = ${user.id}`;
-    const jspId = jspRows[0]?.id;
     const skillsCount = (await sql`SELECT COUNT(*)::int as c FROM user_skills WHERE user_id = ${user.id}`.catch(() => [{ c: 0 }]))[0].c;
     const expCount = (await sql`SELECT COUNT(*)::int as c FROM work_experiences WHERE user_id = ${user.id}`)[0].c;
     const eduCount = (await sql`SELECT COUNT(*)::int as c FROM education WHERE user_id = ${user.id}`)[0].c;
 
     let points = 20; // 20% base for registration
-    if (bio) points += 10;
-    if (location) points += 10;
-    if (phone) points += 5;
-    if (resumeUrl) points += 15;
+    if (bio && bio.trim()) points += 10;
+    if (location && location.trim()) points += 10;
+    if (phone && phone.trim()) points += 5;
+    if (resumeUrl && resumeUrl.trim()) points += 15;
     if (githubUrl || linkedinUrl) points += 10;
     if (jobType || workMode || experienceLevel) points += 10;
     if (skillsCount > 0) points += 10;
@@ -146,32 +148,48 @@ export async function PUT(request: Request) {
     if (eduCount > 0) points += 5;
     const completeness = Math.min(100, points);
 
-    await sql`
-      UPDATE job_seeker_profiles
-      SET bio = ${bio || null},
-          location = ${location || null},
-          phone = ${phone || null},
-          website = ${website || null},
-          github_url = ${githubUrl || null},
-          linkedin_url = ${linkedinUrl || null},
-          salary_min = ${salaryMin != null ? parseFloat(salaryMin) : null},
-          salary_max = ${salaryMax != null ? parseFloat(salaryMax) : null},
-          job_type = ${jobType || null},
-          work_mode = ${workMode || null},
-          experience_level = ${experienceLevel || null},
-          is_anonymous = ${isAnonymous === true},
-          resume_url = ${resumeUrl || null},
-          profile_complete = ${completeness},
-          updated_at = NOW()
-      WHERE user_id = ${user.id}
+    // Check if profile exists
+    const existingProfile = await sql`
+      SELECT id FROM job_seeker_profiles WHERE user_id = ${user.id}
     `;
 
-    // Enqueue profile embedding refresh through the queue stub
-    try {
-      const { enqueueEmbeddingJob } = await import('@/lib/queues/embedding-queue');
-      await enqueueEmbeddingJob({ type: 'profile', id: user.id });
-    } catch (e) {
-      console.warn('Embedding queue failed during profile update', e);
+    if (existingProfile.length === 0) {
+      // Create profile if doesn't exist
+      await sql`
+        INSERT INTO job_seeker_profiles (
+          user_id, bio, location, phone, website, github_url, linkedin_url,
+          salary_min, salary_max, job_type, work_mode, experience_level,
+          is_anonymous, resume_url, profile_complete, created_at, updated_at
+        ) VALUES (
+          ${user.id}, ${bio || null}, ${location || null}, ${phone || null},
+          ${website || null}, ${githubUrl || null}, ${linkedinUrl || null},
+          ${salaryMin != null ? parseFloat(salaryMin) : null},
+          ${salaryMax != null ? parseFloat(salaryMax) : null},
+          ${jobType || null}, ${workMode || null}, ${experienceLevel || null},
+          ${isAnonymous === true}, ${resumeUrl || null}, ${completeness}, NOW(), NOW()
+        )
+      `;
+    } else {
+      // Update existing profile
+      await sql`
+        UPDATE job_seeker_profiles
+        SET bio = ${bio || null},
+            location = ${location || null},
+            phone = ${phone || null},
+            website = ${website || null},
+            github_url = ${githubUrl || null},
+            linkedin_url = ${linkedinUrl || null},
+            salary_min = ${salaryMin != null ? parseFloat(salaryMin) : null},
+            salary_max = ${salaryMax != null ? parseFloat(salaryMax) : null},
+            job_type = ${jobType || null},
+            work_mode = ${workMode || null},
+            experience_level = ${experienceLevel || null},
+            is_anonymous = ${isAnonymous === true},
+            resume_url = ${resumeUrl || null},
+            profile_complete = ${completeness},
+            updated_at = NOW()
+        WHERE user_id = ${user.id}
+      `;
     }
 
     return NextResponse.json({ success: true });
@@ -180,4 +198,3 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 });
   }
 }
-
