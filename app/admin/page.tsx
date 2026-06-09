@@ -104,7 +104,7 @@ export default function AdminPage() {
                   <CardActionArea component={Link} href={item.href} sx={{ p: 2, height: '100%' }}>
                     <CardContent sx={{ p: 0 }}>
                       <Box sx={{ color: 'primary.main', mb: 1 }}>{item.icon}</Box>
-                      <Typography fontWeight={700}>{item.label}</Typography>
+                      <Typography sx={{ fontWeight: 700 }}>{item.label}</Typography>
                       <Typography variant="body2" color="text.secondary">{item.desc}</Typography>
                     </CardContent>
                   </CardActionArea>

@@ -58,8 +58,8 @@ export default function ChangePasswordPage() {
           <Box sx={{ bgcolor: 'primary.main', color: 'white', borderRadius: '50%', p: 1.5, mb: 2 }}>
             <Lock />
           </Box>
-          <Typography variant="h5" fontWeight={700}>Change Your Password</Typography>
-          <Typography color="text.secondary" textAlign="center" mt={1}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>Change Your Password</Typography>
+          <Typography color="text.secondary" sx={{ textAlign: 'center', mt: 1 }}>
             Your account requires a password change before you can continue.
           </Typography>
         </Box>
@@ -73,14 +73,16 @@ export default function ChangePasswordPage() {
             value={form.currentPassword}
             onChange={(e) => setForm((f) => ({ ...f, currentPassword: e.target.value }))}
             sx={{ mb: 2 }}
-            InputProps={{
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton onClick={() => setShowCurrent((v) => !v)} edge="end">
-                    {showCurrent ? <VisibilityOff /> : <Visibility />}
-                  </IconButton>
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton onClick={() => setShowCurrent((v) => !v)} edge="end">
+                      {showCurrent ? <VisibilityOff /> : <Visibility />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
             }}
           />
           <TextField
@@ -89,14 +91,16 @@ export default function ChangePasswordPage() {
             onChange={(e) => setForm((f) => ({ ...f, newPassword: e.target.value }))}
             sx={{ mb: 2 }}
             helperText="Minimum 8 characters"
-            InputProps={{
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton onClick={() => setShowNew((v) => !v)} edge="end">
-                    {showNew ? <VisibilityOff /> : <Visibility />}
-                  </IconButton>
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton onClick={() => setShowNew((v) => !v)} edge="end">
+                      {showNew ? <VisibilityOff /> : <Visibility />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
             }}
           />
           <TextField

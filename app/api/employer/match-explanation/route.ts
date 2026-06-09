@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
+import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
 
 const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';
@@ -46,20 +47,26 @@ export async function POST(request: Request) {
     const missing = [];
     const partial = [];
 
+    const candidateSkillMap = candidateSkills.map((s: any) => ({
+      ...s,
+      canonicalName: canonicalizeSkillName(String(s.name))
+    }));
+
     for (const jobSkill of jobSkills) {
-      const match = candidateSkills.find(s => s.name.toLowerCase() === jobSkill.name.toLowerCase());
+      const canonicalJobSkill = canonicalizeSkillName(String(jobSkill.name));
+      const match = candidateSkillMap.find((s) => s.canonicalName === canonicalJobSkill);
       if (match) {
         matched.push({
-          skill: jobSkill.name,
+          skill: canonicalJobSkill,
           importance: jobSkill.importance,
           proficiency: match.proficiency,
           years: match.years_of_experience
         });
       } else {
         missing.push({
-          skill: jobSkill.name,
+          skill: canonicalJobSkill,
           importance: jobSkill.importance,
-          recommendation: `Consider learning ${jobSkill.name}`
+          recommendation: `Consider learning ${canonicalJobSkill}`
         });
       }
     }

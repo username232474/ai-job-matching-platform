@@ -3,8 +3,9 @@ export const runtime = 'nodejs';
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
-import { getJobById, getJobSkills, upsertSkillByName } from '@backend/lib/jobs/service';
-import { employerCanManageJob } from '@backend/lib/jobs/employer-access';
+import { getJobById, upsertSkillByName } from '@backend/lib/jobs/service';
+import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
+import { checkJobAccess } from '@backend/lib/jobs/employer-access';
 import { newId } from '@backend/lib/db/ids';
 
 const sql = neon(process.env.DATABASE_URL!);
@@ -35,7 +36,8 @@ export async function PUT(req: Request, { params }: RouteParams) {
     }
 
     const { id } = await params;
-    const canManage = await employerCanManageJob(user, id);
+    const jobId = Number(id);
+    const canManage = await checkJobAccess(jobId, Number(user.id), user.role);
     if (!canManage) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
@@ -66,24 +68,25 @@ export async function PUT(req: Request, { params }: RouteParams) {
         application_deadline = ${applicationDeadline ?? null},
         is_active = ${isActive !== false},
         updated_at = NOW()
-      WHERE id = ${id}
+      WHERE id = ${jobId}
     `;
 
     // Update skills if provided
     if (Array.isArray(skills)) {
-      await sql`DELETE FROM job_skills WHERE job_id = ${id}`;
+      await sql`DELETE FROM job_skills WHERE job_id = ${jobId}`;
       for (const sk of skills as { name: string; importance?: string }[]) {
         if (!sk.name?.trim()) continue;
-        const skillId = await upsertSkillByName(sk.name.trim());
+        const canonicalSkill = canonicalizeSkillName(sk.name.trim());
+        const skillId = await upsertSkillByName(canonicalSkill);
         const jsId = newId('js');
         await sql`
           INSERT INTO job_skills (id, job_id, skill_id, importance)
-          VALUES (${jsId}, ${id}, ${skillId}, ${sk.importance || 'must-have'})
+          VALUES (${jsId}, ${jobId}, ${skillId}, ${sk.importance || 'must-have'})
         `;
       }
     }
 
-    const job = await getJobById(id);
+    const job = await getJobById(String(jobId));
     return NextResponse.json({ job });
   } catch (error) {
     console.error('PUT /api/jobs/[id] error:', error);
@@ -100,15 +103,16 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
     }
 
     const { id } = await params;
-    const canManage = await employerCanManageJob(user, id);
+    const jobId = Number(id);
+    const canManage = await checkJobAccess(jobId, Number(user.id), user.role);
     if (!canManage) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    await sql`DELETE FROM job_skills WHERE job_id = ${id}`;
-    await sql`DELETE FROM applications WHERE job_id = ${id}`;
-    await sql`DELETE FROM saved_jobs WHERE job_id = ${id}`;
-    await sql`DELETE FROM jobs WHERE id = ${id}`;
+    await sql`DELETE FROM job_skills WHERE job_id = ${jobId}`;
+    await sql`DELETE FROM applications WHERE job_id = ${jobId}`;
+    await sql`DELETE FROM saved_jobs WHERE job_id = ${jobId}`;
+    await sql`DELETE FROM jobs WHERE id = ${jobId}`;
 
     return NextResponse.json({ success: true });
   } catch (error) {

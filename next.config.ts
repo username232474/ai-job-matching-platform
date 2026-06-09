@@ -10,7 +10,10 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'images.unsplash.com' },
     ],
   },
-  serverExternalPackages: ['@xenova/transformers', 'onnxruntime-node'],
+  serverExternalPackages: [
+    '@xenova/transformers',
+    'onnxruntime-node',
+  ],
   async redirects() {
     return [
       {

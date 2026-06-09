@@ -78,7 +78,7 @@ export default function AdminJobsPage() {
   return (
     <AppShell maxWidth="xl">
       <Box sx={{ mb: 3 }}>
-        <Typography variant="h4" fontWeight={800}>Job Moderation</Typography>
+        <Typography variant="h4" sx={{ fontWeight: 800 }}>Job Moderation</Typography>
         <Typography color="text.secondary">{total} total job listings</Typography>
       </Box>
 
@@ -87,7 +87,7 @@ export default function AdminJobsPage() {
       <Paper sx={{ p: 2, mb: 3, display: 'flex', gap: 2, flexWrap: 'wrap', borderRadius: 3 }}>
         <TextField size="small" placeholder="Search title or company" value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          InputProps={{ startAdornment: <Search sx={{ mr: 1, color: 'text.secondary' }} /> }}
+          slotProps={{ input: { startAdornment: <Search sx={{ mr: 1, color: 'text.secondary' }} /> } }}
           sx={{ minWidth: 240 }} />
         <FormControl size="small" sx={{ minWidth: 140 }}>
           <InputLabel>Status</InputLabel>
@@ -120,7 +120,7 @@ export default function AdminJobsPage() {
                 {jobs.map((job) => (
                   <TableRow key={job.id} hover>
                     <TableCell>
-                      <Typography fontWeight={600}>{job.title}</Typography>
+                      <Typography sx={{ fontWeight: 600 }}>{job.title}</Typography>
                       <Typography variant="caption" color="text.secondary">{job.location}</Typography>
                     </TableCell>
                     <TableCell>

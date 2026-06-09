@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
+import { upsertSkillByName } from '@backend/lib/jobs/service';
 
 const sql = neon(process.env.DATABASE_URL!);
 
@@ -25,12 +26,7 @@ export async function POST(request: Request) {
     const { skillName } = await request.json();
     if (!skillName) return NextResponse.json({ error: 'Skill name required' }, { status: 400 });
 
-    // Upsert skill
-    let skill = await sql`SELECT id FROM skills WHERE name ILIKE ${skillName} LIMIT 1`;
-    if (!skill.length) {
-      skill = await sql`INSERT INTO skills (name) VALUES (${skillName}) RETURNING id`;
-    }
-    const skillId = skill[0].id;
+    const skillId = await upsertSkillByName(skillName);
 
     // Upsert into user_skills
     const existing = await sql`

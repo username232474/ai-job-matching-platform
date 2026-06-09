@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/contexts/AuthContext';
@@ -13,7 +13,11 @@ export const metadata: Metadata = {
   description: 'Find your perfect job match with AI-powered semantic matching and skill gap analysis.',
   keywords: 'job matching, AI recruitment, career platform, job search',
   authors: [{ name: 'AI Job Match' }],
-  viewport: 'width=device-width, initial-scale=1',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
 };
 
 export default function RootLayout({

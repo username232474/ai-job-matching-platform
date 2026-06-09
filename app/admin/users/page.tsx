@@ -112,7 +112,7 @@ export default function AdminUsersPage() {
     <AppShell maxWidth="xl">
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Box>
-          <Typography variant="h4" fontWeight={800}>User Management</Typography>
+          <Typography variant="h4" sx={{ fontWeight: 800 }}>User Management</Typography>
           <Typography color="text.secondary">{total} total users</Typography>
         </Box>
         <Button variant="contained" startIcon={<PersonAdd />} onClick={() => setCreateOpen(true)}>
@@ -127,7 +127,7 @@ export default function AdminUsersPage() {
         <TextField
           size="small" placeholder="Search name or email" value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          InputProps={{ startAdornment: <Search sx={{ mr: 1, color: 'text.secondary' }} /> }}
+          slotProps={{ input: { startAdornment: <Search sx={{ mr: 1, color: 'text.secondary' }} /> } }}
           sx={{ minWidth: 240 }}
         />
         <FormControl size="small" sx={{ minWidth: 140 }}>
@@ -170,7 +170,7 @@ export default function AdminUsersPage() {
                 {users.map((u) => (
                   <TableRow key={u.id} hover>
                     <TableCell>
-                      <Typography fontWeight={600}>{u.name}</Typography>
+                      <Typography sx={{ fontWeight: 600 }}>{u.name}</Typography>
                       {u.companyName && <Typography variant="caption" color="text.secondary">{u.companyName}</Typography>}
                     </TableCell>
                     <TableCell>{u.email}</TableCell>
