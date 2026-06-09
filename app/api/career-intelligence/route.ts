@@ -33,8 +33,7 @@ export async function GET(request: Request) {
         data = await careerIntelligence.getCareerRecommendations(user.id);
         break;
       case 'market':
-        const skill = searchParams.get('skill') || undefined;
-        data = await careerIntelligence.getMarketIntelligence(skill);
+        data = await careerIntelligence.getMarketIntelligence();
         break;
       default:
         return NextResponse.json({ error: 'Invalid type parameter' }, { status: 400 });

@@ -74,7 +74,7 @@ export default function AuditLogsPage() {
   return (
     <AppShell maxWidth="xl">
       <Box sx={{ mb: 3 }}>
-        <Typography variant="h4" fontWeight={800}>Audit Logs</Typography>
+        <Typography variant="h4" sx={{ fontWeight: 800 }}>Audit Logs</Typography>
         <Typography color="text.secondary">{total} total log entries</Typography>
       </Box>
 
@@ -166,7 +166,7 @@ export default function AuditLogsPage() {
                 {logs.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={6} align="center">
-                      <Typography color="text.secondary" py={3}>No audit logs found</Typography>
+                      <Typography color="text.secondary" sx={{ py: 3 }}>No audit logs found</Typography>
                     </TableCell>
                   </TableRow>
                 )}

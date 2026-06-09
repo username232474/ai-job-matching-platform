@@ -4,6 +4,7 @@
  */
 
 import pdf from 'pdf-parse';
+import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
 
 export interface ParsedResume {
   text: string;
@@ -82,12 +83,12 @@ export function extractResumeData(text: string): ExtractedResumeData {
 
   // Extract skills (common tech skills)
   const commonSkills = [
-    'javascript', 'typescript', 'python', 'java', 'c++', 'c#', 'go', 'rust',
-    'react', 'angular', 'vue', 'nextjs', 'nodejs', 'express', 'django', 'flask',
+    'javascript', 'js', 'typescript', 'ts', 'python', 'java', 'c++', 'c#', 'go', 'golang', 'rust',
+    'react', 'reactjs', 'react.js', 'angular', 'vue', 'vuejs', 'nextjs', 'next.js', 'nodejs', 'node', 'express', 'django', 'flask',
     'postgresql', 'mysql', 'mongodb', 'redis', 'elasticsearch',
     'docker', 'kubernetes', 'aws', 'azure', 'gcp',
     'git', 'ci/cd', 'agile', 'scrum',
-    'machine learning', 'ai', 'data science', 'analytics',
+    'machine learning', 'artificial intelligence', 'ai', 'data science', 'analytics',
     'html', 'css', 'tailwind', 'sass', 'webpack',
     'linux', 'unix', 'bash', 'shell',
   ];
@@ -95,7 +96,10 @@ export function extractResumeData(text: string): ExtractedResumeData {
   const lowerText = text.toLowerCase();
   commonSkills.forEach(skill => {
     if (lowerText.includes(skill.toLowerCase())) {
-      result.skills.push(skill);
+      const canonical = canonicalizeSkillName(skill);
+      if (canonical && !result.skills.includes(canonical)) {
+        result.skills.push(canonical);
+      }
     }
   });
 

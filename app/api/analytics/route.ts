@@ -31,9 +31,6 @@ export async function GET(request: Request) {
       case 'recommendations':
         data = await matchAnalytics.getRecommendationAnalytics(userId, days);
         break;
-      case 'search':
-        data = await matchAnalytics.getSearchAnalytics(userId, days);
-        break;
       case 'quality':
         data = await matchAnalytics.getRecommendationQualityMetrics();
         break;

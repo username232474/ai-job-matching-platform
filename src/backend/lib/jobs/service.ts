@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { generateEmbedding, embeddingToJson, embeddingFromJson } from '@backend/lib/matching/embeddings';
 import { newId } from '@backend/lib/db/ids';
+import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
 import { mapJobRow } from './serialize';
 import type { Job, JobSkill } from '@shared/types/jobs';
 
@@ -102,13 +103,14 @@ export async function getProfileEmbedding(userId: string): Promise<number[] | nu
 }
 
 export async function upsertSkillByName(skillName: string): Promise<string> {
+  const canonicalSkill = canonicalizeSkillName(skillName);
   const existing = await sql`
-    SELECT id FROM skills WHERE name ILIKE ${skillName}
+    SELECT id FROM skills WHERE name ILIKE ${canonicalSkill}
   `;
   if (existing.length > 0) return String(existing[0].id);
   const id = newId('skill');
   await sql`
-    INSERT INTO skills (id, name) VALUES (${id}, ${skillName})
+    INSERT INTO skills (id, name) VALUES (${id}, ${canonicalSkill})
   `;
   return id;
 }
@@ -146,7 +148,8 @@ export async function createJob(jobData: {
   `;
   
   for (const skillName of jobData.skills) {
-    const skillId = await upsertSkillByName(skillName);
+    const canonicalSkill = canonicalizeSkillName(skillName);
+    const skillId = await upsertSkillByName(canonicalSkill);
     await sql`
       INSERT INTO job_skills (job_id, skill_id, importance)
       VALUES (${jobId}, ${skillId}, 'required')

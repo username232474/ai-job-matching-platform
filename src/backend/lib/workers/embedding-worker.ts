@@ -19,7 +19,7 @@ export async function createEmbeddingWorker() {
         let embedding: number[];
 
         if (type === 'profile') {
-          embedding = await embeddings.generateProfileEmbedding(data);
+          embedding = await embeddings.generateProfileEmbedding(data as Parameters<typeof embeddings.generateProfileEmbedding>[0]);
           const embeddingStr = JSON.stringify(embedding);
           await sql`
             UPDATE job_seeker_profiles
@@ -27,7 +27,7 @@ export async function createEmbeddingWorker() {
             WHERE user_id = ${entityId}
           `;
         } else if (type === 'job') {
-          embedding = await embeddings.generateJobEmbedding(data);
+          embedding = await embeddings.generateJobEmbedding(data as Parameters<typeof embeddings.generateJobEmbedding>[0]);
           const embeddingStr = JSON.stringify(embedding);
           await sql`
             UPDATE jobs
