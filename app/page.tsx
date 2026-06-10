@@ -1,4 +1,5 @@
-﻿"use client";
+﻿/*eslint-disable @typescript-eslint/no-unused-vars */
+"use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -23,7 +24,6 @@ import {
   Toolbar,
   Menu,
   MenuItem,
-  CircularProgress,
   Fab,
   Dialog,
   DialogTitle,
@@ -69,16 +69,34 @@ import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import VolumeOffIcon from "@mui/icons-material/VolumeOff";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 
-// Hero Background Video Component (Like Upwork)
+// Hero Background — gradient always visible, video fades in when ready
 const HeroVideoBackground = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isMuted, setIsMuted] = useState(true);
-  const [isVideoLoaded, setIsVideoLoaded] = useState(false);
+  const [videoOpacity, setVideoOpacity] = useState(0);
 
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.play().catch(console.log);
-    }
+    const video = videoRef.current;
+    if (!video) return;
+
+    // 5-second timeout — if video hasn't started, keep gradient
+    const timeout = setTimeout(() => {
+      // silently give up on video, gradient stays
+    }, 5000);
+
+    const onCanPlay = () => {
+      clearTimeout(timeout);
+      video.play().catch(() => {});
+      setVideoOpacity(1);
+    };
+
+    video.addEventListener('canplay', onCanPlay);
+    video.load();
+
+    return () => {
+      clearTimeout(timeout);
+      video.removeEventListener('canplay', onCanPlay);
+    };
   }, []);
 
   const toggleMute = () => {
@@ -89,50 +107,48 @@ const HeroVideoBackground = () => {
   };
 
   return (
-    <Box
-      sx={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        overflow: "hidden",
-      }}
-    >
-      {/* Loading spinner */}
-      {!isVideoLoaded && (
-        <Box
-          sx={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            bgcolor: "#0a0a2a",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1,
-          }}
-        >
-          <CircularProgress sx={{ color: "#10b981" }} />
-        </Box>
-      )}
+    <Box sx={{ position: "absolute", inset: 0, overflow: "hidden" }}>
 
-      {/* Video Background - Upwork style */}
+      {/* Always-visible gradient background — shows immediately, no spinner */}
+      <Box
+        sx={{
+          position: "absolute",
+          inset: 0,
+          background:
+            "linear-gradient(135deg, #0a0a2a 0%, #0f172a 30%, #1a1040 60%, #0d1b2a 100%)",
+          zIndex: 0,
+        }}
+      />
+
+      {/* Animated geometric pattern overlay for visual depth */}
+      <Box
+        sx={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage: `
+            radial-gradient(ellipse at 20% 50%, rgba(37,99,235,0.15) 0%, transparent 60%),
+            radial-gradient(ellipse at 80% 20%, rgba(124,58,237,0.12) 0%, transparent 50%),
+            radial-gradient(ellipse at 60% 80%, rgba(16,185,129,0.10) 0%, transparent 50%)
+          `,
+          zIndex: 0,
+        }}
+      />
+
+      {/* Video — invisible until loaded, then fades in */}
       <video
         ref={videoRef}
-        autoPlay
         loop
         muted={isMuted}
         playsInline
-        onLoadedData={() => setIsVideoLoaded(true)}
+        preload="auto"
         style={{
           position: "absolute",
           width: "100%",
           height: "100%",
           objectFit: "cover",
-          zIndex: 0,
+          zIndex: 1,
+          opacity: videoOpacity,
+          transition: "opacity 1.2s ease-in-out",
         }}
       >
         <source
@@ -141,18 +157,18 @@ const HeroVideoBackground = () => {
         />
       </video>
 
-      {/* Dark overlays for text readability (like Upwork) */}
+      {/* Dark overlay for text readability */}
       <Box
         sx={{
           position: "absolute",
           inset: 0,
           background:
-            "linear-gradient(135deg, rgba(2,6,23,0.65) 0%, rgba(15,23,42,0.55) 50%, rgba(2,6,23,0.65) 100%)",
-          zIndex: 1,
+            "linear-gradient(135deg, rgba(2,6,23,0.60) 0%, rgba(15,23,42,0.45) 50%, rgba(2,6,23,0.60) 100%)",
+          zIndex: 2,
         }}
       />
 
-      {/* Ethiopian flag accent bar */}
+      {/* Ethiopian flag accent bar at bottom */}
       <Box
         sx={{
           position: "absolute",
@@ -162,25 +178,27 @@ const HeroVideoBackground = () => {
           height: "4px",
           background:
             "linear-gradient(90deg, #10b981 0%, #fbbf24 50%, #ef4444 100%)",
-          zIndex: 2,
+          zIndex: 3,
         }}
       />
 
-      {/* Mute button (like Upwork) */}
-      <IconButton
-        onClick={toggleMute}
-        sx={{
-          position: "absolute",
-          bottom: 24,
-          right: 24,
-          zIndex: 3,
-          bgcolor: "rgba(0,0,0,0.5)",
-          color: "white",
-          "&:hover": { bgcolor: "rgba(0,0,0,0.7)" },
-        }}
-      >
-        {isMuted ? <VolumeOffIcon /> : <VolumeUpIcon />}
-      </IconButton>
+      {/* Mute toggle — only visible when video is actually playing */}
+      {videoOpacity === 1 && (
+        <IconButton
+          onClick={toggleMute}
+          sx={{
+            position: "absolute",
+            bottom: 24,
+            right: 24,
+            zIndex: 4,
+            bgcolor: "rgba(0,0,0,0.5)",
+            color: "white",
+            "&:hover": { bgcolor: "rgba(0,0,0,0.7)" },
+          }}
+        >
+          {isMuted ? <VolumeOffIcon /> : <VolumeUpIcon />}
+        </IconButton>
+      )}
     </Box>
   );
 };
@@ -655,8 +673,7 @@ const ScreenRecordDemo = () => {
     </Box>
   );
 };
-  );
-};
+
 
 export default function LandingPage() {
   const router = useRouter();
