@@ -1,13 +1,22 @@
 export const runtime = 'nodejs';
 
+/**
+ * Skills API
+ * Live DB uses Drizzle schema (text IDs, camelCase columns):
+ *   skills: id TEXT, name TEXT, category TEXT
+ *   job_seeker_skills: id TEXT, "jobSeekerId" TEXT, "skillId" TEXT,
+ *                      proficiency TEXT, "yearsOfExperience" INTEGER
+ *   job_seeker_profiles: id TEXT, "userId" TEXT
+ */
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth/get-user';
-import { upsertSkillByName } from '@backend/lib/jobs/service';
+import { getCurrentUser } from '@backend/lib/auth/get-user';
+import { newId } from '@backend/lib/db/ids';
+import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
 
 const sql = neon(process.env.DATABASE_URL!);
 
-// GET — all available skills
+// GET — all skills for autocomplete
 export async function GET() {
   try {
     const skills = await sql`SELECT id, name, category FROM skills ORDER BY name`;
@@ -17,51 +26,85 @@ export async function GET() {
   }
 }
 
-// POST — add skill to user (via user_skills table which exists in DB)
+// POST — add skill to current user's profile
 export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { skillName } = await request.json();
-    if (!skillName) return NextResponse.json({ error: 'Skill name required' }, { status: 400 });
+    const body = await request.json();
+    const skillName = body.skillName?.trim();
+    const proficiency = body.proficiency || 'beginner';
+    const yearsOfExperience = Math.max(0, Math.min(50, Number(body.yearsOfExperience) || 0));
 
-    const skillId = await upsertSkillByName(skillName);
+    if (!skillName) return NextResponse.json({ error: 'Skill name is required' }, { status: 400 });
 
-    // Upsert into user_skills
-    const existing = await sql`
-      SELECT id FROM user_skills WHERE user_id = ${user.id} AND skill_id = ${skillId}
-    `.catch(() => []);
+    const canonical = canonicalizeSkillName(skillName);
 
-    if (!existing.length) {
-      await sql`
-        INSERT INTO user_skills (user_id, skill_id) VALUES (${user.id}, ${skillId})
-      `.catch(() => {});
+    // Upsert skill — skills.id is TEXT from Drizzle schema
+    const skillRows = await sql`
+      INSERT INTO skills (id, name) VALUES (${newId('sk')}, ${canonical})
+      ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+      RETURNING id
+    `;
+    const skillId = String(skillRows[0].id);
+
+    // Get seeker profile id
+    const profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    if (profileRows.length === 0) {
+      return NextResponse.json({ error: 'Profile not found. Complete onboarding first.' }, { status: 400 });
     }
+    const profileId = String(profileRows[0].id);
+
+    // Check if already added
+    const existing = await sql`
+      SELECT id FROM job_seeker_skills WHERE "jobSeekerId" = ${profileId} AND "skillId" = ${skillId}
+    `;
+
+    if (existing.length > 0) {
+      // Update proficiency/years instead of duplicating
+      await sql`
+        UPDATE job_seeker_skills
+        SET proficiency = ${proficiency}, "yearsOfExperience" = ${yearsOfExperience}, "updatedAt" = NOW()
+        WHERE "jobSeekerId" = ${profileId} AND "skillId" = ${skillId}
+      `;
+      return NextResponse.json({ success: true, skillId, updated: true });
+    }
+
+    const id = newId('jss');
+    await sql`
+      INSERT INTO job_seeker_skills (id, "jobSeekerId", "skillId", proficiency, "yearsOfExperience", "createdAt", "updatedAt")
+      VALUES (${id}, ${profileId}, ${skillId}, ${proficiency}, ${yearsOfExperience}, NOW(), NOW())
+    `;
 
     return NextResponse.json({ success: true, skillId });
   } catch (error) {
     console.error('Add skill error:', error);
-    return NextResponse.json({ error: 'Failed to add skill' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to add skill', details: String(error) }, { status: 500 });
   }
 }
 
-// DELETE — remove skill from user
+// DELETE — remove skill from current user's profile
 export async function DELETE(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const skillId = new URL(request.url).searchParams.get('skillId');
-    if (!skillId) return NextResponse.json({ error: 'skillId required' }, { status: 400 });
+    if (!skillId) return NextResponse.json({ error: 'skillId is required' }, { status: 400 });
+
+    const profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    if (profileRows.length === 0) return NextResponse.json({ success: true }); // nothing to delete
+
+    const profileId = String(profileRows[0].id);
 
     await sql`
-      DELETE FROM user_skills WHERE user_id = ${user.id} AND skill_id = ${skillId}
-    `.catch(() => {});
+      DELETE FROM job_seeker_skills WHERE "jobSeekerId" = ${profileId} AND "skillId" = ${skillId}
+    `;
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Delete skill error:', error);
-    return NextResponse.json({ error: 'Failed to remove skill' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to remove skill', details: String(error) }, { status: 500 });
   }
 }

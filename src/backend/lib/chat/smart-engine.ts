@@ -357,8 +357,24 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
     return `Admin features are available at /admin for administrators:\n\n• **Queue monitoring** — BullMQ job queues (embedding, recommendation, notification)\n• **AI monitoring** — embedding generation health and latency\n• **System health** — API performance, database connections\n• **Audit logs** — track role changes, job edits, authentication events\n• **Fraud detection** — suspicious activity monitoring\n• **Search analytics** — query patterns and performance\n\nOnly admin-role accounts can access the admin dashboard.`;
   }
 
-  // ── Fallback — still helpful and contextual ──────────────────────────────
-  return `I'm the AI career assistant for AI Job Match. I can help you with anything related to this platform — job searching, AI match scores, skill gap analysis, applications, profile tips, employer tools, career intelligence, or platform features.\n\nYou asked: "${message.length > 80 ? message.substring(0, 80) + '...' : message}"\n\nCould you be more specific? For example:\n• "How do I apply for a job?"\n• "How does AI matching work?"\n• "What skills am I missing for this job?"\n• "How do I post a job as an employer?"`;
+  // ── Fallback — helpful and contextual ──────────────────────────────────
+  // Try to find any job-related keywords and respond helpfully
+  const jobKeywords = ['job', 'work', 'career', 'skill', 'hire', 'employ', 'salary', 'resume', 'apply', 'interview', 'cv'];
+  const isJobRelated = jobKeywords.some(kw => q.includes(kw));
+
+  if (isJobRelated) {
+    try {
+      const jobs = await sql`SELECT COUNT(*)::int as count FROM jobs WHERE "isActive" = true`;
+      return `I can help with that! Here's what I know:\n\nWe have **${jobs[0]?.count ?? 0} active job listings** on the platform.\n\n${user ? `As **${user.name}**, you can:\n• Browse jobs matching your profile: [/jobs](/jobs)\n• Check your AI recommendations: [/dashboard](/dashboard)\n• View your skill gaps: [/career-roadmap](/career-roadmap)\n• Track applications: [/applications](/applications)` : 'To get started:\n• Browse all jobs: [/jobs](/jobs)\n• Create an account for AI matching: [/login](/login)'}\n\nWhat specifically would you like help with?`;
+    } catch {
+      return user
+        ? `I can help! Try:\n• [Browse jobs →](/jobs)\n• [Your dashboard →](/dashboard)\n• [Career roadmap →](/career-roadmap)\n• [Your applications →](/applications)\n\nWhat would you like to know more about?`
+        : `I can help! Browse jobs at [/jobs](/jobs) or [create an account](/login) for personalized AI job matching.`;
+    }
+  }
+
+  // Genuinely general fallback — answer directly
+  return `I'm the AI career assistant for **AI Job Match** — an AI-powered job matching platform. I can answer questions about:\n\n💼 **Jobs** — finding, filtering, applying\n🤖 **AI Matching** — how scores work, embeddings\n📊 **Skill Gap Analysis** — what to learn\n👤 **Your Profile** — how to improve it\n📝 **Applications** — tracking status\n🏢 **Employers** — posting jobs, ranking candidates\n📈 **Career Paths** — progression and salary\n\nYou asked: *"${message.length > 100 ? message.slice(0, 100) + '...' : message}"*\n\nCould you rephrase that? I'm happy to help with anything about your job search or this platform.`;
 }
 
 function handleAmharic(message: string, user: ChatUser | null): string {

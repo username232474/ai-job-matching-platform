@@ -460,32 +460,38 @@ const ChatPopup = () => {
   const handleSendMessage = async () => {
     if (!message.trim()) return;
 
+    const userText = message;
     setMessages((prev) => [
       ...prev,
-      { text: message, isBot: false, time: new Date().toLocaleTimeString() },
+      { text: userText, isBot: false, time: new Date().toLocaleTimeString() },
     ]);
     setMessage("");
     setIsTyping(true);
 
-    setTimeout(() => {
-      const responses = [
-        "Thanks for your message! Our AI matching technology can help you find the perfect job. Would you like to learn more?",
-        "Great question! You can get started by creating a free account and building your profile.",
-        "Our platform uses advanced AI to match your skills with the best job opportunities. Want to see how it works?",
-        "I'd be happy to help! You can browse jobs or post a position if you're an employer.",
-      ];
-      const randomResponse =
-        responses[Math.floor(Math.random() * responses.length)];
+    try {
+      const history = messages
+        .slice(-6)
+        .map((m) => ({ role: m.isBot ? "assistant" : "user", content: m.text }));
+
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: userText, history }),
+      });
+      const data = await res.json();
+      const reply = data.reply || "Sorry, I couldn't process that request.";
       setMessages((prev) => [
         ...prev,
-        {
-          text: randomResponse,
-          isBot: true,
-          time: new Date().toLocaleTimeString(),
-        },
+        { text: reply, isBot: true, time: new Date().toLocaleTimeString() },
       ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { text: "Something went wrong. Please try again.", isBot: true, time: new Date().toLocaleTimeString() },
+      ]);
+    } finally {
       setIsTyping(false);
-    }, 1500);
+    }
   };
 
   return (
@@ -938,8 +944,9 @@ export default function LandingPage() {
   const navLinks = [
     { label: "Features", href: "#features" },
     { label: "How It Works", href: "#how-it-works" },
-    { label: "Pricing", href: "#pricing" },
-    { label: "FAQ", href: "#faq" },
+    { label: "Pricing", href: "/pricing" },
+    { label: "Blog", href: "/blog" },
+    { label: "FAQ", href: "/faq" },
   ];
 
   return (
@@ -1212,7 +1219,7 @@ export default function LandingPage() {
                 }}
               >
                 <Badge
-                  badgeContent={latestJobs.length || null}
+                  badgeContent={latestJobs.length > 0 ? latestJobs.length : null}
                   color="error"
                   max={9}
                 >
@@ -2058,12 +2065,14 @@ export default function LandingPage() {
               </Typography>
               <Box component="ul" sx={{ listStyle: "none", p: 0 }}>
                 <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1 }}>
+                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
+                    onClick={() => router.push("/jobs")}>
                     Browse Jobs
                   </Typography>
                 </li>
                 <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1 }}>
+                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
+                    onClick={() => router.push("/blog")}>
                     Career Advice
                   </Typography>
                 </li>
@@ -2075,13 +2084,15 @@ export default function LandingPage() {
               </Typography>
               <Box component="ul" sx={{ listStyle: "none", p: 0 }}>
                 <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1 }}>
+                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
+                    onClick={() => router.push("/jobs/create")}>
                     Post a Job
                   </Typography>
                 </li>
                 <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1 }}>
-                    Find Talent
+                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
+                    onClick={() => router.push("/pricing")}>
+                    Pricing
                   </Typography>
                 </li>
               </Box>
@@ -2092,13 +2103,15 @@ export default function LandingPage() {
               </Typography>
               <Box component="ul" sx={{ listStyle: "none", p: 0 }}>
                 <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1 }}>
+                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
+                    onClick={() => router.push("/blog")}>
                     Blog
                   </Typography>
                 </li>
                 <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1 }}>
-                    Help Center
+                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
+                    onClick={() => router.push("/faq")}>
+                    Help Center / FAQ
                   </Typography>
                 </li>
               </Box>
@@ -2109,12 +2122,14 @@ export default function LandingPage() {
               </Typography>
               <Box component="ul" sx={{ listStyle: "none", p: 0 }}>
                 <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1 }}>
+                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
+                    onClick={() => router.push("/about")}>
                     About
                   </Typography>
                 </li>
                 <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1 }}>
+                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
+                    onClick={() => router.push("/contact")}>
                     Contact
                   </Typography>
                 </li>

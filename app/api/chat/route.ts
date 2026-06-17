@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     // ── 2. Execute tool if intent is actionable ────────────────────────────
     let toolResult: { reply: string; data?: Record<string, unknown> } | null = null;
 
-    if (intent.type !== 'unknown' && intent.confidence >= 0.7) {
+    if (intent.type !== 'unknown' && intent.confidence >= 0.5) {
       switch (intent.type) {
         case 'search_jobs':
           toolResult = await toolSearchJobs(intent, userId);

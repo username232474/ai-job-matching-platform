@@ -51,6 +51,9 @@ export default function EmployerLayout({ children }: { children: ReactNode }) {
             <Button color="inherit" component={Link} href="/employer/talent-pool">
               Talent Pool
             </Button>
+            <Button color="inherit" component={Link} href="/employer/interviews">
+              Interviews
+            </Button>
             <Button color="inherit" component={Link} href="/employer/jobs">
               Jobs
             </Button>

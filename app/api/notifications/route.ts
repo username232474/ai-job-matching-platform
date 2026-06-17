@@ -33,7 +33,15 @@ export async function GET() {
     }
 
     const notifications = await sql`
-      SELECT * FROM notifications
+      SELECT 
+        id,
+        user_id AS "userId",
+        type,
+        title,
+        message,
+        is_read AS "isRead",
+        created_at AS "createdAt"
+      FROM notifications
       WHERE user_id = ${user.id}
       ORDER BY created_at DESC
       LIMIT 50
@@ -58,14 +66,12 @@ export async function PUT(request: Request) {
     const { ids } = body;
 
     if (ids && Array.isArray(ids) && ids.length > 0) {
-      // Mark specific notifications as read
       await sql`
         UPDATE notifications
         SET is_read = true
-        WHERE user_id = ${user.id} AND id = ANY(${ids})
+        WHERE user_id = ${user.id} AND id = ANY(${ids}::integer[])
       `;
     } else {
-      // Mark all as read
       await sql`
         UPDATE notifications
         SET is_read = true

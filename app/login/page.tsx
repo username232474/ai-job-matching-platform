@@ -33,8 +33,23 @@ function LoginForm() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const emailValid = !email || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  const passwordShort = tab === 1 && password.length > 0 && password.length < 6;
+
+  // Detect obviously fake/temporary domains
+  const BLOCKED_DOMAINS = ['test.com', 'fake.com', 'example.com', 'mailinator.com', 'guerrillamail.com', 'tempmail.com', 'throwaway.email', 'yopmail.com', 'sharklasers.com', 'maildrop.cc'];
+  const emailDomain = email.split('@')[1]?.toLowerCase() ?? '';
+  const isBlockedDomain = BLOCKED_DOMAINS.includes(emailDomain);
+  const emailError = email
+    ? !emailValid ? 'Enter a valid email address'
+    : isBlockedDomain ? 'Please use a real email address'
+    : ''
+    : '';
+
   const handleLogin = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setError('Please enter a valid email address'); return; }
+    if (isBlockedDomain) { setError('Please use a real email address'); return; }
     setLoading(true);
     setError('');
     try {
@@ -43,10 +58,14 @@ function LoginForm() {
       setError(err instanceof Error ? err.message : 'Login failed');
       setLoading(false);
     }
-  }, [email, password, login]);
+  }, [email, password, isBlockedDomain, login]);
 
   const handleRegister = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!name.trim()) { setError('Full name is required'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setError('Please enter a valid email address'); return; }
+    if (isBlockedDomain) { setError('Please use a real email address (temporary email services are not accepted)'); return; }
+    if (password.length < 6) { setError('Password must be at least 6 characters'); return; }
     setLoading(true);
     setError('');
     try {
@@ -55,7 +74,7 @@ function LoginForm() {
       setError(err instanceof Error ? err.message : 'Registration failed');
       setLoading(false);
     }
-  }, [name, email, password, role, register]);
+  }, [name, email, password, role, isBlockedDomain, register]);
 
   const handleTabChange = useCallback((newTab: number) => {
     setTab(newTab);
@@ -92,9 +111,14 @@ function LoginForm() {
             <>
               {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
               <form onSubmit={handleLogin}>
-                <TextField fullWidth label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} margin="normal" required disabled={loading} autoFocus />
-                <TextField fullWidth label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} margin="normal" required disabled={loading} />
-                <Button fullWidth type="submit" variant="contained" disabled={loading} sx={{ mt: 3, mb: 2 }}>
+                <TextField fullWidth label="Email" type="email" value={email}
+                  onChange={(e) => setEmail(e.target.value)} margin="normal" required disabled={loading} autoFocus
+                  error={!!emailError} helperText={emailError || ''} />
+                <TextField fullWidth label="Password" type="password" value={password}
+                  onChange={(e) => setPassword(e.target.value)} margin="normal" required disabled={loading} />
+                <Button fullWidth type="submit" variant="contained"
+                  disabled={loading || !email || !password || !!emailError}
+                  sx={{ mt: 3, mb: 2 }}>
                   {loading ? <CircularProgress size={24} /> : 'Sign In'}
                 </Button>
               </form>
@@ -109,8 +133,12 @@ function LoginForm() {
             <>
               {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
               <form onSubmit={handleRegister}>
-                <TextField fullWidth label="Full Name" value={name} onChange={(e) => setName(e.target.value)} margin="normal" required disabled={loading} autoFocus />
-                <TextField fullWidth label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} margin="normal" required disabled={loading} />
+                <TextField fullWidth label="Full Name" value={name}
+                  onChange={(e) => setName(e.target.value)} margin="normal" required disabled={loading} autoFocus
+                  error={!name.trim() && name.length > 0} helperText={!name.trim() && name.length > 0 ? 'Name is required' : ''} />
+                <TextField fullWidth label="Email" type="email" value={email}
+                  onChange={(e) => setEmail(e.target.value)} margin="normal" required disabled={loading}
+                  error={!!emailError} helperText={emailError || ''} />
                 <FormControl fullWidth margin="normal" required disabled={loading}>
                   <InputLabel>I am a</InputLabel>
                   <Select value={role} label="I am a" onChange={(e) => setRole(e.target.value)}>
@@ -118,8 +146,12 @@ function LoginForm() {
                     <MenuItem value="employer">Employer</MenuItem>
                   </Select>
                 </FormControl>
-                <TextField fullWidth label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} margin="normal" required disabled={loading} />
-                <Button fullWidth type="submit" variant="contained" disabled={loading} sx={{ mt: 3, mb: 2 }}>
+                <TextField fullWidth label="Password" type="password" value={password}
+                  onChange={(e) => setPassword(e.target.value)} margin="normal" required disabled={loading}
+                  error={passwordShort} helperText={passwordShort ? 'Password must be at least 6 characters' : 'Minimum 6 characters'} />
+                <Button fullWidth type="submit" variant="contained"
+                  disabled={loading || !name.trim() || !!emailError || !email || password.length < 6}
+                  sx={{ mt: 3, mb: 2 }}>
                   {loading ? <CircularProgress size={24} /> : 'Sign Up'}
                 </Button>
               </form>

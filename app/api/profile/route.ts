@@ -1,200 +1,207 @@
+/**
+ * Profile API — GET and PUT
+ * All column names match the Drizzle schema (camelCase, quoted by Neon driver).
+ * Live DB was created with drizzle-kit push — uses "userId", "githubUrl" etc.
+ */
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import jwt from 'jsonwebtoken';
+import { getCurrentUser } from '@backend/lib/auth/get-user';
 
 const sql = neon(process.env.DATABASE_URL!);
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
-interface JWTPayload {
-  id: string;
-  email: string;
-  name: string;
-  role: string;
-}
-
-async function getCurrentUser(): Promise<JWTPayload | null> {
-  const cookieStore = await cookies();
-  // Try multiple possible cookie names
-  const token = cookieStore.get('auth_token')?.value ||
-                cookieStore.get('token')?.value ||
-                cookieStore.get('accessToken')?.value;
-  if (!token) return null;
-  try {
-    return jwt.verify(token, JWT_SECRET) as JWTPayload;
-  } catch {
-    return null;
-  }
-}
-
-// GET - Fetch user profile
+// GET — fetch user profile
 export async function GET() {
   try {
     const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const isEmp = user.role === 'employer' || user.role?.toUpperCase().includes('EMPLOYER');
-    
+    const isEmp = user.role === 'employer';
+
     if (isEmp) {
-      const profile = await sql`
-        SELECT * FROM employer_profiles WHERE user_id = ${user.id}
-      `;
+      const rows = await sql`SELECT * FROM employer_profiles WHERE "userId" = ${user.id}`;
       return NextResponse.json({
         user: { id: user.id, email: user.email, name: user.name, role: user.role },
-        profile: profile[0] || {},
+        profile: rows[0] ? {
+          companyName: rows[0].companyName,
+          companySize: rows[0].companySize,
+          industry: rows[0].industry,
+          website: rows[0].website,
+          logo: rows[0].logo,
+          description: rows[0].description,
+          location: rows[0].location,
+        } : {},
         skills: [],
         workExperience: [],
-        education: []
+        education: [],
       });
     }
 
-    // Candidate profile
+    // ── Job Seeker ──────────────────────────────────────────────────────────
+    // All columns ARE camelCase in the live DB (Drizzle push)
     const profileRows = await sql`
-      SELECT * FROM job_seeker_profiles WHERE user_id = ${user.id}
+      SELECT
+        bio, location, phone, website,
+        "githubUrl", "linkedinUrl",
+        "salaryMin", "salaryMax",
+        "jobType", "workMode", "experienceLevel",
+        "isAnonymous", "resumeUrl", "profileComplete"
+      FROM job_seeker_profiles WHERE "userId" = ${user.id}
     `;
-    const profile = profileRows[0] || {};
+    const profile = profileRows[0] ?? {};
 
-    let skills: any[] = [];
+    // Skills — via job_seeker_skills joined to job_seeker_profiles
+    let skills: unknown[] = [];
     try {
       skills = await sql`
-        SELECT us.id, s.name, s.category
-        FROM user_skills us
-        JOIN skills s ON s.id = us.skill_id
-        WHERE us.user_id = ${user.id}
+        SELECT jss.id, s.name, jss.proficiency, jss."yearsOfExperience"
+        FROM job_seeker_skills jss
+        JOIN skills s ON s.id = jss."skillId"
+        JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"
+        WHERE jsp."userId" = ${user.id}
+        ORDER BY s.name
       `;
     } catch { skills = []; }
 
-    const workExperience = await sql`
-      SELECT * FROM work_experiences WHERE user_id = ${user.id} ORDER BY start_date DESC
-    `;
+    // Work experience
+    let workExperience: unknown[] = [];
+    try {
+      workExperience = await sql`
+        SELECT * FROM work_experiences WHERE "jobSeekerId" = ${user.id}
+        ORDER BY "startDate" DESC
+      `;
+    } catch { workExperience = []; }
 
-    const education = await sql`
-      SELECT * FROM education WHERE user_id = ${user.id} ORDER BY start_date DESC
-    `;
+    // Education
+    let education: unknown[] = [];
+    try {
+      education = await sql`
+        SELECT * FROM education WHERE "jobSeekerId" = ${user.id}
+        ORDER BY "startDate" DESC
+      `;
+    } catch { education = []; }
 
     return NextResponse.json({
       user: { id: user.id, email: user.email, name: user.name, role: user.role },
       profile,
       skills,
       workExperience,
-      education
+      education,
     });
   } catch (error) {
-    console.error('Profile fetch error:', error);
-    return NextResponse.json({ error: 'Failed to fetch profile' }, { status: 500 });
+    console.error('Profile GET error:', error);
+    return NextResponse.json({ error: 'Failed to fetch profile', details: String(error) }, { status: 500 });
   }
 }
 
-// PUT - Update profile (FIXED)
+// PUT — update user profile
 export async function PUT(request: Request) {
   try {
     const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const isEmp = user.role === 'employer' || user.role?.toUpperCase().includes('EMPLOYER');
     const body = await request.json();
+    const isEmp = user.role === 'employer';
 
     if (isEmp) {
       const { companyName, companySize, industry, website, logo, description, location } = body;
       await sql`
-        UPDATE employer_profiles
-        SET company_name = ${companyName || user.name},
-            company_size = ${companySize || null},
-            industry = ${industry || null},
-            website = ${website || null},
-            logo = ${logo || null},
-            description = ${description || null},
-            location = ${location || null},
-            updated_at = NOW()
-        WHERE user_id = ${user.id}
+        UPDATE employer_profiles SET
+          "companyName" = ${companyName || user.name},
+          "companySize" = ${companySize || null},
+          industry      = ${industry || null},
+          website       = ${website || null},
+          logo          = ${logo || null},
+          description   = ${description || null},
+          location      = ${location || null},
+          "updatedAt"   = NOW()
+        WHERE "userId" = ${user.id}
       `;
       return NextResponse.json({ success: true });
     }
 
-    const { 
-      bio, 
-      location, 
-      phone,
-      website,
-      githubUrl, 
-      linkedinUrl,
-      salaryMin,
-      salaryMax,
-      jobType,
-      workMode,
-      experienceLevel,
-      isAnonymous,
-      resumeUrl 
+    // ── Job Seeker PUT ──────────────────────────────────────────────────────
+    const {
+      bio, location, phone, website,
+      githubUrl, linkedinUrl,
+      salaryMin, salaryMax,
+      jobType, workMode, experienceLevel,
+      isAnonymous, resumeUrl,
     } = body;
 
-    // Recalculate completeness
-    const skillsCount = (await sql`SELECT COUNT(*)::int as c FROM user_skills WHERE user_id = ${user.id}`.catch(() => [{ c: 0 }]))[0].c;
-    const expCount = (await sql`SELECT COUNT(*)::int as c FROM work_experiences WHERE user_id = ${user.id}`)[0].c;
-    const eduCount = (await sql`SELECT COUNT(*)::int as c FROM education WHERE user_id = ${user.id}`)[0].c;
+    // Count related records for completeness score
+    const seekerProfile = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    const profileId = seekerProfile[0]?.id;
 
-    let points = 20; // 20% base for registration
-    if (bio && bio.trim()) points += 10;
-    if (location && location.trim()) points += 10;
-    if (phone && phone.trim()) points += 5;
-    if (resumeUrl && resumeUrl.trim()) points += 15;
+    let skillsCount = 0;
+    let expCount = 0;
+    if (profileId) {
+      const [sc, ec] = await Promise.all([
+        sql`SELECT COUNT(*)::int AS c FROM job_seeker_skills WHERE "jobSeekerId" = ${profileId}`.catch(() => [{ c: 0 }]),
+        sql`SELECT COUNT(*)::int AS c FROM work_experiences WHERE "jobSeekerId" = ${user.id}`.catch(() => [{ c: 0 }]),
+      ]);
+      skillsCount = Number((sc[0] as { c: number }).c ?? 0);
+      expCount    = Number((ec[0] as { c: number }).c ?? 0);
+    }
+
+    let points = 20;
+    if (bio?.trim())      points += 10;
+    if (location?.trim()) points += 10;
+    if (phone?.trim())    points += 5;
+    if (resumeUrl?.trim()) points += 15;
     if (githubUrl || linkedinUrl) points += 10;
     if (jobType || workMode || experienceLevel) points += 10;
-    if (skillsCount > 0) points += 10;
-    if (expCount > 0) points += 5;
-    if (eduCount > 0) points += 5;
+    if (skillsCount > 0)  points += 10;
+    if (expCount > 0)     points += 10;
     const completeness = Math.min(100, points);
 
-    // Check if profile exists
-    const existingProfile = await sql`
-      SELECT id FROM job_seeker_profiles WHERE user_id = ${user.id}
-    `;
-
-    if (existingProfile.length === 0) {
-      // Create profile if doesn't exist
+    if (!profileId) {
+      // Create profile (new user)
+      const { newId } = await import('@backend/lib/db/ids');
+      const id = newId('jsp');
       await sql`
         INSERT INTO job_seeker_profiles (
-          user_id, bio, location, phone, website, github_url, linkedin_url,
-          salary_min, salary_max, job_type, work_mode, experience_level,
-          is_anonymous, resume_url, profile_complete, created_at, updated_at
+          id, "userId", bio, location, phone, website,
+          "githubUrl", "linkedinUrl",
+          "salaryMin", "salaryMax",
+          "jobType", "workMode", "experienceLevel",
+          "isAnonymous", "resumeUrl", "profileComplete",
+          "createdAt", "updatedAt"
         ) VALUES (
-          ${user.id}, ${bio || null}, ${location || null}, ${phone || null},
-          ${website || null}, ${githubUrl || null}, ${linkedinUrl || null},
-          ${salaryMin != null ? parseFloat(salaryMin) : null},
-          ${salaryMax != null ? parseFloat(salaryMax) : null},
+          ${id}, ${user.id},
+          ${bio || null}, ${location || null}, ${phone || null}, ${website || null},
+          ${githubUrl || null}, ${linkedinUrl || null},
+          ${salaryMin != null ? Number(salaryMin) : null},
+          ${salaryMax != null ? Number(salaryMax) : null},
           ${jobType || null}, ${workMode || null}, ${experienceLevel || null},
-          ${isAnonymous === true}, ${resumeUrl || null}, ${completeness}, NOW(), NOW()
+          ${isAnonymous === true}, ${resumeUrl || null}, ${completeness},
+          NOW(), NOW()
         )
       `;
     } else {
-      // Update existing profile
       await sql`
-        UPDATE job_seeker_profiles
-        SET bio = ${bio || null},
-            location = ${location || null},
-            phone = ${phone || null},
-            website = ${website || null},
-            github_url = ${githubUrl || null},
-            linkedin_url = ${linkedinUrl || null},
-            salary_min = ${salaryMin != null ? parseFloat(salaryMin) : null},
-            salary_max = ${salaryMax != null ? parseFloat(salaryMax) : null},
-            job_type = ${jobType || null},
-            work_mode = ${workMode || null},
-            experience_level = ${experienceLevel || null},
-            is_anonymous = ${isAnonymous === true},
-            resume_url = ${resumeUrl || null},
-            profile_complete = ${completeness},
-            updated_at = NOW()
-        WHERE user_id = ${user.id}
+        UPDATE job_seeker_profiles SET
+          bio              = ${bio || null},
+          location         = ${location || null},
+          phone            = ${phone || null},
+          website          = ${website || null},
+          "githubUrl"      = ${githubUrl || null},
+          "linkedinUrl"    = ${linkedinUrl || null},
+          "salaryMin"      = ${salaryMin != null ? Number(salaryMin) : null},
+          "salaryMax"      = ${salaryMax != null ? Number(salaryMax) : null},
+          "jobType"        = ${jobType || null},
+          "workMode"       = ${workMode || null},
+          "experienceLevel"= ${experienceLevel || null},
+          "isAnonymous"    = ${isAnonymous === true},
+          "resumeUrl"      = ${resumeUrl || null},
+          "profileComplete"= ${completeness},
+          "updatedAt"      = NOW()
+        WHERE "userId" = ${user.id}
       `;
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, profileComplete: completeness });
   } catch (error) {
-    console.error('Profile update error:', error);
-    return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 });
+    console.error('Profile PUT error:', error);
+    return NextResponse.json({ error: 'Failed to update profile', details: String(error) }, { status: 500 });
   }
 }
