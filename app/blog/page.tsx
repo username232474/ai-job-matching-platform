@@ -15,6 +15,7 @@ import PsychologyIcon from "@mui/icons-material/Psychology";
 import CorporateFareIcon from "@mui/icons-material/CorporateFare";
 import UpdateIcon from "@mui/icons-material/Update";
 import { useRouter } from "next/navigation";
+import { PublicNavbar } from "@/components/layout/PublicNavbar";
 
 type BlogCategory = "all" | "career" | "industry" | "culture" | "product" | "ai";
 
@@ -210,6 +211,7 @@ export default function BlogPage() {
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "#fafafa" }}>
+      <PublicNavbar />
       {/* Hero */}
       <Box sx={{ background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%)", color: "white", py: { xs: 8, md: 10 }, textAlign: "center" }}>
         <Container maxWidth="md">

@@ -4,15 +4,23 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import {
-  Box, Typography, TextField, Button, Paper, Chip, Dialog, DialogTitle,
+  Box, Typography, TextField, Button, Chip, Dialog, DialogTitle,
   DialogContent, DialogActions, Alert, Tabs, Tab, Grid, Switch,
   FormControlLabel, Divider, MenuItem, LinearProgress, CircularProgress,
-  IconButton,
+  IconButton, InputAdornment, Paper,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SaveIcon from '@mui/icons-material/Save';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import PersonIcon from '@mui/icons-material/Person';
+import EmailIcon from '@mui/icons-material/Email';
+import PhoneIcon from '@mui/icons-material/Phone';
+import LinkIcon from '@mui/icons-material/Link';
+import GitHubIcon from '@mui/icons-material/GitHub';
+import LinkedInIcon from '@mui/icons-material/LinkedIn';
+import WorkIcon from '@mui/icons-material/Work';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
 import { AppShell } from '@/components/layout/AppShell';
 import ResumeUpload from '@/components/ResumeUpload';
 
@@ -91,6 +99,28 @@ function validateExperience(exp: {
   return null;
 }
 
+// ── Style constants ───────────────────────────────────────────────────────
+const TEAL_GRADIENT = 'linear-gradient(135deg, #14b8a6, #0d9488)';
+
+const cardSx = {
+  bgcolor: '#ffffff',
+  borderRadius: 3,
+  border: '1px solid #e2e8f0',
+  boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
+};
+
+const sectionTitleSx = {
+  fontWeight: 700,
+  color: '#0f172a',
+  mb: 0.5,
+};
+
+const proficiencyColor = (level: string) => {
+  if (level === 'expert') return '#22c55e';
+  if (level === 'intermediate') return '#f59e0b';
+  return '#3b82f6';
+};
+
 export default function ProfilePage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -119,10 +149,9 @@ export default function ProfilePage() {
     try {
       const res = await fetch('/api/profile');
       const data = await res.json();
-      // API now returns camelCase keys — use directly
       const profile: ProfileData = data.profile ?? {};
       setFormData(profile);
-      setOriginalData(JSON.parse(JSON.stringify(profile))); // deep copy
+      setOriginalData(JSON.parse(JSON.stringify(profile)));
       setSkills(data.skills || []);
       setExperiences(data.workExperience || []);
     } catch {
@@ -137,7 +166,6 @@ export default function ProfilePage() {
     if (user) loadProfile();
   }, [user, authLoading, router, loadProfile]);
 
-  // Save button is active when ANY field differs from what was loaded
   const hasChanges = JSON.stringify(formData) !== JSON.stringify(originalData);
 
   const handleFieldChange = useCallback((field: string, value: unknown) => {
@@ -157,7 +185,7 @@ export default function ProfilePage() {
         body: JSON.stringify(formData),
       });
       if (res.ok) {
-        await loadProfile(); // re-load so originalData syncs
+        await loadProfile();
         setSuccess('Profile saved successfully!');
         setTimeout(() => setSuccess(''), 3000);
       } else {
@@ -256,306 +284,671 @@ export default function ProfilePage() {
     return (
       <AppShell maxWidth="lg">
         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-          <CircularProgress />
+          <CircularProgress sx={{ color: '#14b8a6' }} />
         </Box>
       </AppShell>
     );
   }
 
   const isCandidate = user?.role === 'candidate' || user?.role === 'job_seeker';
+  const initials = (user?.name || 'U').split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
 
   return (
     <AppShell maxWidth="lg">
-      {/* Back button + header */}
-      <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <IconButton onClick={() => router.back()} size="small" sx={{ border: '1px solid #e2e8f0' }}>
-          <ArrowBackIcon fontSize="small" />
+      {/* ── Page header ── */}
+      <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <IconButton
+          onClick={() => router.back()}
+          size="small"
+          sx={{ border: '1px solid #e2e8f0', bgcolor: '#fff', '&:hover': { bgcolor: '#f1f5f9' } }}
+        >
+          <ArrowBackIcon fontSize="small" sx={{ color: '#475569' }} />
         </IconButton>
         <Box>
-          <Typography variant="h4" sx={{ fontWeight: 700 }}>My Profile</Typography>
-          <Typography variant="body2" color="text.secondary">Manage your information and preferences</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 700, color: '#0f172a' }}>My Profile</Typography>
+          <Typography variant="body2" sx={{ color: '#475569' }}>Manage your information and preferences</Typography>
         </Box>
       </Box>
 
-      {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
-      {success && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
+      {error && (
+        <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setError('')}>{error}</Alert>
+      )}
+      {success && (
+        <Alert severity="success" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setSuccess('')}>{success}</Alert>
+      )}
 
-      {/* Save bar — visible only on Basic Info tab, active when form has changes */}
-      {tab === 0 && (
-        <Paper sx={{ p: 2, mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderRadius: 2 }}>
-          <Typography variant="body2" color={hasChanges ? 'warning.main' : 'text.secondary'} sx={{ fontWeight: hasChanges ? 700 : 400 }}>
-            {hasChanges ? '● Unsaved changes' : 'No changes'}
-          </Typography>
+      {/* ── Two-column layout ── */}
+      <Box sx={{ display: 'flex', gap: 3, alignItems: 'flex-start', flexDirection: { xs: 'column', md: 'row' } }}>
+
+        {/* ── LEFT SIDEBAR ── */}
+        <Box sx={{ width: { xs: '100%', md: 280 }, flexShrink: 0 }}>
+          <Box sx={{ ...cardSx, p: 3, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
+            {/* Avatar */}
+            <Box sx={{
+              width: 64, height: 64, borderRadius: '50%',
+              background: TEAL_GRADIENT,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Typography sx={{ color: '#fff', fontWeight: 700, fontSize: 22 }}>{initials}</Typography>
+            </Box>
+
+            {/* Name & role */}
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
+                {user?.name || 'User'}
+              </Typography>
+              <Chip
+                label={isCandidate ? 'Job Seeker' : 'Employer'}
+                size="small"
+                sx={{ mt: 0.5, bgcolor: '#f0fdfa', color: '#0d9488', fontWeight: 600, fontSize: 11 }}
+              />
+            </Box>
+
+            {/* Profile completeness */}
+            {formData.profileComplete != null && (
+              <Box sx={{ width: '100%' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: '#475569', fontWeight: 600 }}>Profile Complete</Typography>
+                  <Typography variant="caption" sx={{ color: '#14b8a6', fontWeight: 700 }}>{formData.profileComplete}%</Typography>
+                </Box>
+                <LinearProgress
+                  variant="determinate"
+                  value={formData.profileComplete}
+                  sx={{
+                    height: 6, borderRadius: 3,
+                    bgcolor: '#e2e8f0',
+                    '& .MuiLinearProgress-bar': { background: TEAL_GRADIENT, borderRadius: 3 },
+                  }}
+                />
+              </Box>
+            )}
+
+            <Divider sx={{ width: '100%', my: 0.5 }} />
+
+            {/* Quick stats */}
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Chip
+                label={`${skills.length} skill${skills.length !== 1 ? 's' : ''}`}
+                size="small"
+                sx={{ bgcolor: '#f1f5f9', color: '#475569', fontSize: 11 }}
+              />
+              <Chip
+                label={`${experiences.length} exp${experiences.length !== 1 ? 's' : ''}`}
+                size="small"
+                sx={{ bgcolor: '#f1f5f9', color: '#475569', fontSize: 11 }}
+              />
+            </Box>
+          </Box>
+        </Box>
+
+        {/* ── RIGHT MAIN CONTENT ── */}
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+
+          {/* Tab bar */}
+          <Tabs
+            value={tab}
+            onChange={(_, v) => setTab(v)}
+            sx={{
+              borderBottom: 1, borderColor: 'divider', mb: 3,
+              '& .MuiTab-root': { fontWeight: 600, color: '#475569', textTransform: 'none', fontSize: 14 },
+              '& .Mui-selected': { color: '#14b8a6 !important' },
+              '& .MuiTabs-indicator': { bgcolor: '#14b8a6', height: 3, borderRadius: '3px 3px 0 0' },
+            }}
+          >
+            <Tab label="Basic Info" />
+            <Tab label="Skills" />
+            <Tab label="Work Experience" />
+          </Tabs>
+
+          {/* ══ TAB 0 — Basic Info ══ */}
+          {tab === 0 && (
+            <Box sx={{ ...cardSx, p: 4 }}>
+              {isCandidate ? (
+                <Grid container spacing={3}>
+                  {/* Anonymous toggle */}
+                  <Grid size={{ xs: 12 }}>
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          checked={!!formData.isAnonymous}
+                          onChange={(e) => handleFieldChange('isAnonymous', e.target.checked)}
+                          sx={{ '& .Mui-checked': { color: '#14b8a6' }, '& .Mui-checked + .MuiSwitch-track': { bgcolor: '#14b8a6' } }}
+                        />
+                      }
+                      label={
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#0f172a' }}>Anonymous Profile Mode</Typography>
+                          <Typography variant="caption" sx={{ color: '#475569' }}>Hides your identity until you apply</Typography>
+                        </Box>
+                      }
+                    />
+                  </Grid>
+
+                  {/* Personal section */}
+                  <Grid size={{ xs: 12 }}>
+                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#94a3b8' }}>
+                      Personal
+                    </Typography>
+                    <Divider sx={{ mb: 2 }} />
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth label="Full Name" value={user?.name || ''} disabled
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><PersonIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth label="Email" value={user?.email || ''} disabled
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><EmailIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      fullWidth label="Bio" multiline rows={3} value={formData.bio || ''}
+                      onChange={(e) => handleFieldChange('bio', e.target.value)}
+                      placeholder="Tell employers about yourself…"
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth label="Location" value={formData.location || ''}
+                      onChange={(e) => handleFieldChange('location', e.target.value)}
+                      placeholder="e.g., Addis Ababa, Ethiopia"
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LocationOnIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth label="Phone" value={formData.phone || ''}
+                      onChange={(e) => handleFieldChange('phone', e.target.value)}
+                      placeholder="+251 91 123 4567"
+                      error={!!formData.phone && !PHONE_RE.test(formData.phone)}
+                      helperText={formData.phone && !PHONE_RE.test(formData.phone) ? 'Invalid phone number' : ''}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><PhoneIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                    />
+                  </Grid>
+
+                  {/* Resume */}
+                  <Grid size={{ xs: 12 }}>
+                    <ResumeUpload
+                      currentResumeUrl={formData.resumeUrl || null}
+                      onUploadComplete={(url) => handleFieldChange('resumeUrl', url)}
+                      onDelete={() => handleFieldChange('resumeUrl', '')}
+                    />
+                  </Grid>
+
+                  {/* Contact Links section */}
+                  <Grid size={{ xs: 12 }}>
+                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#94a3b8', mt: 1 }}>
+                      Contact Links
+                    </Typography>
+                    <Divider sx={{ mb: 2 }} />
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth label="Website / Portfolio" value={formData.website || ''}
+                      onChange={(e) => handleFieldChange('website', e.target.value)}
+                      placeholder="https://yourportfolio.com"
+                      error={!!formData.website && !URL_RE.test(formData.website)}
+                      helperText={formData.website && !URL_RE.test(formData.website) ? 'Must start with https://' : ''}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LinkIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth label="GitHub URL" value={formData.githubUrl || ''}
+                      onChange={(e) => handleFieldChange('githubUrl', e.target.value)}
+                      placeholder="https://github.com/yourusername"
+                      error={!!formData.githubUrl && !URL_RE.test(formData.githubUrl)}
+                      helperText={formData.githubUrl && !URL_RE.test(formData.githubUrl) ? 'Must start with https://' : ''}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><GitHubIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      fullWidth label="LinkedIn URL" value={formData.linkedinUrl || ''}
+                      onChange={(e) => handleFieldChange('linkedinUrl', e.target.value)}
+                      placeholder="https://linkedin.com/in/yourusername"
+                      error={!!formData.linkedinUrl && !URL_RE.test(formData.linkedinUrl)}
+                      helperText={formData.linkedinUrl && !URL_RE.test(formData.linkedinUrl) ? 'Must start with https://' : ''}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LinkedInIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                    />
+                  </Grid>
+
+                  {/* Job Preferences section */}
+                  <Grid size={{ xs: 12 }}>
+                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#94a3b8', mt: 1 }}>
+                      Job Preferences
+                    </Typography>
+                    <Divider sx={{ mb: 2 }} />
+                  </Grid>
+
+                  <Grid size={{ xs: 6, sm: 3 }}>
+                    <TextField
+                      fullWidth type="number" label="Min Salary ($)" value={formData.salaryMin ?? ''}
+                      onChange={(e) => handleFieldChange('salaryMin', e.target.value ? parseFloat(e.target.value) : null)}
+                      slotProps={{ htmlInput: { min: 0 } }}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 6, sm: 3 }}>
+                    <TextField
+                      fullWidth type="number" label="Max Salary ($)" value={formData.salaryMax ?? ''}
+                      onChange={(e) => handleFieldChange('salaryMax', e.target.value ? parseFloat(e.target.value) : null)}
+                      slotProps={{ htmlInput: { min: 0 } }}
+                      error={!!(formData.salaryMin && formData.salaryMax && formData.salaryMin > formData.salaryMax)}
+                      helperText={formData.salaryMin && formData.salaryMax && formData.salaryMin > formData.salaryMax ? 'Must be ≥ min' : ''}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 3 }}>
+                    <TextField fullWidth select label="Job Type" value={formData.jobType || ''} onChange={(e) => handleFieldChange('jobType', e.target.value)}>
+                      <MenuItem value="">Not specified</MenuItem>
+                      <MenuItem value="full-time">Full-time</MenuItem>
+                      <MenuItem value="part-time">Part-time</MenuItem>
+                      <MenuItem value="contract">Contract</MenuItem>
+                      <MenuItem value="internship">Internship</MenuItem>
+                    </TextField>
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 3 }}>
+                    <TextField fullWidth select label="Work Mode" value={formData.workMode || ''} onChange={(e) => handleFieldChange('workMode', e.target.value)}>
+                      <MenuItem value="">Not specified</MenuItem>
+                      <MenuItem value="onsite">On-site</MenuItem>
+                      <MenuItem value="hybrid">Hybrid</MenuItem>
+                      <MenuItem value="remote">Remote</MenuItem>
+                    </TextField>
+                  </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField fullWidth select label="Experience Level" value={formData.experienceLevel || ''} onChange={(e) => handleFieldChange('experienceLevel', e.target.value)}>
+                      <MenuItem value="">Not specified</MenuItem>
+                      <MenuItem value="entry">Entry Level (0–2 years)</MenuItem>
+                      <MenuItem value="mid">Mid Level (3–5 years)</MenuItem>
+                      <MenuItem value="senior">Senior Level (6–9 years)</MenuItem>
+                      <MenuItem value="lead">Lead / Executive (10+ years)</MenuItem>
+                    </TextField>
+                  </Grid>
+                </Grid>
+
+              ) : (
+                /* Employer basic info */
+                <Grid container spacing={3}>
+                  <Grid size={{ xs: 12 }}>
+                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#94a3b8' }}>
+                      Company Details
+                    </Typography>
+                    <Divider sx={{ mb: 2 }} />
+                  </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      fullWidth label="Company Name" value={formData.companyName || ''}
+                      onChange={(e) => handleFieldChange('companyName', e.target.value)}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><WorkIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField fullWidth label="Company Size" value={formData.companySize || ''} onChange={(e) => handleFieldChange('companySize', e.target.value)} placeholder="e.g., 1-10, 51-200" />
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField fullWidth label="Industry" value={formData.industry || ''} onChange={(e) => handleFieldChange('industry', e.target.value)} />
+                  </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      fullWidth label="Website URL" value={formData.website || ''}
+                      onChange={(e) => handleFieldChange('website', e.target.value)}
+                      placeholder="https://yourcompany.com"
+                      error={!!formData.website && !URL_RE.test(formData.website)}
+                      helperText={formData.website && !URL_RE.test(formData.website) ? 'Must start with https://' : ''}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LinkIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      fullWidth label="Location" value={formData.location || ''}
+                      onChange={(e) => handleFieldChange('location', e.target.value)}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LocationOnIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField fullWidth multiline rows={4} label="Company Description" value={formData.description || ''} onChange={(e) => handleFieldChange('description', e.target.value)} />
+                  </Grid>
+                </Grid>
+              )}
+            </Box>
+          )}
+
+          {/* ══ TAB 1 — Skills ══ */}
+          {tab === 1 && (
+            <Box sx={{ ...cardSx, p: 4 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                <Typography variant="h5" sx={{ fontWeight: 700, color: '#0f172a' }}>My Skills</Typography>
+                <Button
+                  variant="contained"
+                  startIcon={<AddIcon />}
+                  onClick={() => setSkillDialogOpen(true)}
+                  sx={{ background: TEAL_GRADIENT, borderRadius: 2, textTransform: 'none', fontWeight: 600, boxShadow: 'none', '&:hover': { boxShadow: '0 4px 12px rgba(20,184,166,0.35)' } }}
+                >
+                  Add Skill
+                </Button>
+              </Box>
+
+              {skills.length === 0 ? (
+                <Box sx={{
+                  border: '2px dashed #e2e8f0', borderRadius: 3, py: 6,
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5,
+                }}>
+                  <Box sx={{
+                    width: 48, height: 48, borderRadius: '50%',
+                    bgcolor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <AddIcon sx={{ color: '#94a3b8', fontSize: 24 }} />
+                  </Box>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: '#475569' }}>Add your first skill</Typography>
+                  <Typography variant="body2" sx={{ color: '#94a3b8' }}>Showcase your expertise to employers</Typography>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={() => setSkillDialogOpen(true)}
+                    sx={{ mt: 0.5, borderColor: '#14b8a6', color: '#14b8a6', textTransform: 'none', borderRadius: 2 }}
+                  >
+                    Add Skill
+                  </Button>
+                </Box>
+              ) : (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  {skills.map((skill) => (
+                    <Box
+                      key={skill.id}
+                      sx={{
+                        display: 'flex', alignItems: 'center', gap: 2,
+                        p: 2, borderRadius: 2, border: '1px solid #e2e8f0',
+                        bgcolor: '#f8fafc', transition: 'box-shadow 0.15s',
+                        '&:hover': { boxShadow: '0 2px 8px rgba(0,0,0,0.08)', '& .skill-delete': { opacity: 1 } },
+                      }}
+                    >
+                      {/* Proficiency dot */}
+                      <Box sx={{
+                        width: 10, height: 10, borderRadius: '50%',
+                        bgcolor: proficiencyColor(skill.proficiency),
+                        flexShrink: 0,
+                      }} />
+
+                      {/* Skill name */}
+                      <Typography variant="body1" sx={{ fontWeight: 700, color: '#0f172a', flex: 1 }}>
+                        {skill.name}
+                      </Typography>
+
+                      {/* Proficiency badge */}
+                      <Chip
+                        label={skill.proficiency || 'beginner'}
+                        size="small"
+                        sx={{
+                          bgcolor: '#f1f5f9', color: '#475569',
+                          fontSize: 11, fontWeight: 600, textTransform: 'capitalize',
+                        }}
+                      />
+
+                      {/* Years tag */}
+                      {skill.years_of_experience > 0 && (
+                        <Chip
+                          label={`${skill.years_of_experience}yr${skill.years_of_experience !== 1 ? 's' : ''}`}
+                          size="small"
+                          sx={{ bgcolor: '#f0fdfa', color: '#0d9488', fontSize: 11, fontWeight: 600 }}
+                        />
+                      )}
+
+                      {/* Delete on hover */}
+                      <IconButton
+                        size="small"
+                        className="skill-delete"
+                        onClick={() => removeSkill(skill.id)}
+                        sx={{ opacity: 0, transition: 'opacity 0.15s', color: '#ef4444', '&:hover': { bgcolor: '#fee2e2' } }}
+                      >
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+            </Box>
+          )}
+
+          {/* ══ TAB 2 — Work Experience ══ */}
+          {tab === 2 && (
+            <Box sx={{ ...cardSx, p: 4 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                <Typography variant="h5" sx={{ fontWeight: 700, color: '#0f172a' }}>Work Experience</Typography>
+                <Button
+                  variant="contained"
+                  startIcon={<AddIcon />}
+                  onClick={() => setExpDialogOpen(true)}
+                  sx={{ background: TEAL_GRADIENT, borderRadius: 2, textTransform: 'none', fontWeight: 600, boxShadow: 'none', '&:hover': { boxShadow: '0 4px 12px rgba(20,184,166,0.35)' } }}
+                >
+                  Add Experience
+                </Button>
+              </Box>
+
+              {experiences.length === 0 ? (
+                <Box sx={{
+                  border: '2px dashed #e2e8f0', borderRadius: 3, py: 6,
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5,
+                }}>
+                  <Box sx={{
+                    width: 48, height: 48, borderRadius: '50%',
+                    bgcolor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <WorkIcon sx={{ color: '#94a3b8', fontSize: 24 }} />
+                  </Box>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: '#475569' }}>No work experience yet</Typography>
+                  <Typography variant="body2" sx={{ color: '#94a3b8' }}>Add your past positions to strengthen your profile</Typography>
+                </Box>
+              ) : (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  {experiences.map((exp) => (
+                    <Box
+                      key={exp.id}
+                      sx={{
+                        display: 'flex', gap: 2,
+                        p: 3, borderRadius: 2, bgcolor: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderLeft: '4px solid #14b8a6',
+                        position: 'relative',
+                        transition: 'box-shadow 0.15s',
+                        '&:hover': { boxShadow: '0 2px 8px rgba(0,0,0,0.08)' },
+                      }}
+                    >
+                      <Box sx={{ flex: 1, pr: 4 }}>
+                        <Typography variant="body1" sx={{ fontWeight: 700, color: '#0f172a', mb: 0.25 }}>
+                          {exp.position}
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#14b8a6', mb: 0.5 }}>
+                          {exp.company}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mb: exp.description ? 1 : 0 }}>
+                          {exp.startDate?.split('T')[0]} — {exp.isCurrent ? 'Present' : (exp.endDate?.split('T')[0] ?? '')}
+                        </Typography>
+                        {exp.description && (
+                          <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.6 }}>
+                            {exp.description}
+                          </Typography>
+                        )}
+                      </Box>
+                      <IconButton
+                        size="small"
+                        onClick={() => removeExperience(exp.id)}
+                        sx={{
+                          position: 'absolute', top: 12, right: 12,
+                          color: '#94a3b8', '&:hover': { color: '#ef4444', bgcolor: '#fee2e2' },
+                        }}
+                      >
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+            </Box>
+          )}
+
+        </Box>{/* end right column */}
+      </Box>{/* end two-column layout */}
+
+      {/* ── Sticky save bar (tab 0, has changes) ── */}
+      {tab === 0 && hasChanges && (
+        <Box sx={{
+          position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1200,
+          bgcolor: '#fff', borderTop: '1px solid #e2e8f0',
+          px: { xs: 2, md: 4 }, py: 1.5,
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          boxShadow: '0 -4px 16px rgba(0,0,0,0.08)',
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#f59e0b' }} />
+            <Typography variant="body2" sx={{ fontWeight: 600, color: '#92400e' }}>Unsaved changes</Typography>
+          </Box>
           <Button
             variant="contained"
             startIcon={saving ? <CircularProgress size={18} color="inherit" /> : <SaveIcon />}
             onClick={handleSaveAll}
-            disabled={saving || !hasChanges}
-            sx={{ background: hasChanges ? 'linear-gradient(135deg,#667eea,#764ba2)' : '#cbd5e1', minWidth: 140 }}
+            disabled={saving}
+            sx={{
+              background: TEAL_GRADIENT, borderRadius: 2, textTransform: 'none',
+              fontWeight: 600, minWidth: 140, boxShadow: 'none',
+              '&:hover': { boxShadow: '0 4px 12px rgba(20,184,166,0.35)' },
+              '&.Mui-disabled': { bgcolor: '#cbd5e1', background: '#cbd5e1', color: '#fff' },
+            }}
           >
             {saving ? 'Saving…' : 'Save Changes'}
           </Button>
-        </Paper>
+        </Box>
       )}
-
-      <Paper sx={{ width: '100%', mb: 3, borderRadius: 2 }}>
-        <Tabs value={tab} onChange={(_, v) => setTab(v)}>
-          <Tab label="Basic Info" />
-          <Tab label="Skills" />
-          <Tab label="Work Experience" />
-        </Tabs>
-      </Paper>
-
-      {/* TAB 0 — Basic Info */}
-      {tab === 0 && (
-        <Paper sx={{ p: 4, borderRadius: 2 }}>
-          {isCandidate ? (
-            <Grid container spacing={3}>
-              {formData.profileComplete != null && (
-                <Grid size={{ xs: 12 }}>
-                  <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                    Profile Completeness: {formData.profileComplete}%
-                  </Typography>
-                  <LinearProgress variant="determinate" value={formData.profileComplete} sx={{ height: 8, borderRadius: 4 }} />
-                </Grid>
-              )}
-              <Grid size={{ xs: 12 }}>
-                <FormControlLabel
-                  control={<Switch checked={!!formData.isAnonymous} onChange={(e) => handleFieldChange('isAnonymous', e.target.checked)} />}
-                  label="Anonymous Profile Mode (hides your identity until you apply)"
-                />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Full Name" value={user?.name || ''} disabled /></Grid>
-              <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Email" value={user?.email || ''} disabled /></Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField fullWidth label="Bio" multiline rows={3} value={formData.bio || ''}
-                  onChange={(e) => handleFieldChange('bio', e.target.value)}
-                  placeholder="Tell employers about yourself…" />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField fullWidth label="Location" value={formData.location || ''}
-                  onChange={(e) => handleFieldChange('location', e.target.value)} placeholder="e.g., Addis Ababa, Ethiopia" />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField fullWidth label="Phone" value={formData.phone || ''}
-                  onChange={(e) => handleFieldChange('phone', e.target.value)}
-                  placeholder="+251 91 123 4567"
-                  error={!!formData.phone && !PHONE_RE.test(formData.phone)}
-                  helperText={formData.phone && !PHONE_RE.test(formData.phone) ? 'Invalid phone number' : ''} />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField fullWidth label="Website / Portfolio" value={formData.website || ''}
-                  onChange={(e) => handleFieldChange('website', e.target.value)}
-                  placeholder="https://yourportfolio.com"
-                  error={!!formData.website && !URL_RE.test(formData.website)}
-                  helperText={formData.website && !URL_RE.test(formData.website) ? 'Must start with https://' : ''} />
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <ResumeUpload
-                  currentResumeUrl={formData.resumeUrl || null}
-                  onUploadComplete={(url) => handleFieldChange('resumeUrl', url)}
-                  onDelete={() => handleFieldChange('resumeUrl', '')}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField fullWidth label="GitHub URL" value={formData.githubUrl || ''}
-                  onChange={(e) => handleFieldChange('githubUrl', e.target.value)}
-                  placeholder="https://github.com/yourusername"
-                  error={!!formData.githubUrl && !URL_RE.test(formData.githubUrl)}
-                  helperText={formData.githubUrl && !URL_RE.test(formData.githubUrl) ? 'Must start with https://' : ''} />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField fullWidth label="LinkedIn URL" value={formData.linkedinUrl || ''}
-                  onChange={(e) => handleFieldChange('linkedinUrl', e.target.value)}
-                  placeholder="https://linkedin.com/in/yourusername"
-                  error={!!formData.linkedinUrl && !URL_RE.test(formData.linkedinUrl)}
-                  helperText={formData.linkedinUrl && !URL_RE.test(formData.linkedinUrl) ? 'Must start with https://' : ''} />
-              </Grid>
-              <Grid size={{ xs: 12 }}><Divider sx={{ my: 1 }} /><Typography variant="h6" gutterBottom>Job Preferences</Typography></Grid>
-              <Grid size={{ xs: 6, sm: 3 }}>
-                <TextField fullWidth type="number" label="Min Salary ($)" value={formData.salaryMin ?? ''}
-                  onChange={(e) => handleFieldChange('salaryMin', e.target.value ? parseFloat(e.target.value) : null)}
-                  slotProps={{ htmlInput: { min: 0 } }} />
-              </Grid>
-              <Grid size={{ xs: 6, sm: 3 }}>
-                <TextField fullWidth type="number" label="Max Salary ($)" value={formData.salaryMax ?? ''}
-                  onChange={(e) => handleFieldChange('salaryMax', e.target.value ? parseFloat(e.target.value) : null)}
-                  slotProps={{ htmlInput: { min: 0 } }}
-                  error={!!(formData.salaryMin && formData.salaryMax && formData.salaryMin > formData.salaryMax)}
-                  helperText={formData.salaryMin && formData.salaryMax && formData.salaryMin > formData.salaryMax ? 'Must be ≥ min' : ''} />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 3 }}>
-                <TextField fullWidth select label="Job Type" value={formData.jobType || ''} onChange={(e) => handleFieldChange('jobType', e.target.value)}>
-                  <MenuItem value="">Not specified</MenuItem>
-                  <MenuItem value="full-time">Full-time</MenuItem>
-                  <MenuItem value="part-time">Part-time</MenuItem>
-                  <MenuItem value="contract">Contract</MenuItem>
-                  <MenuItem value="internship">Internship</MenuItem>
-                </TextField>
-              </Grid>
-              <Grid size={{ xs: 12, sm: 3 }}>
-                <TextField fullWidth select label="Work Mode" value={formData.workMode || ''} onChange={(e) => handleFieldChange('workMode', e.target.value)}>
-                  <MenuItem value="">Not specified</MenuItem>
-                  <MenuItem value="onsite">On-site</MenuItem>
-                  <MenuItem value="hybrid">Hybrid</MenuItem>
-                  <MenuItem value="remote">Remote</MenuItem>
-                </TextField>
-              </Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField fullWidth select label="Experience Level" value={formData.experienceLevel || ''} onChange={(e) => handleFieldChange('experienceLevel', e.target.value)}>
-                  <MenuItem value="">Not specified</MenuItem>
-                  <MenuItem value="entry">Entry Level (0–2 years)</MenuItem>
-                  <MenuItem value="mid">Mid Level (3–5 years)</MenuItem>
-                  <MenuItem value="senior">Senior Level (6–9 years)</MenuItem>
-                  <MenuItem value="lead">Lead / Executive (10+ years)</MenuItem>
-                </TextField>
-              </Grid>
-            </Grid>
-          ) : (
-            <Grid container spacing={3}>
-              <Grid size={{ xs: 12 }}><TextField fullWidth label="Company Name" value={formData.companyName || ''} onChange={(e) => handleFieldChange('companyName', e.target.value)} /></Grid>
-              <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Company Size" value={formData.companySize || ''} onChange={(e) => handleFieldChange('companySize', e.target.value)} placeholder="e.g., 1-10, 51-200" /></Grid>
-              <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Industry" value={formData.industry || ''} onChange={(e) => handleFieldChange('industry', e.target.value)} /></Grid>
-              <Grid size={{ xs: 12 }}>
-                <TextField fullWidth label="Website URL" value={formData.website || ''} onChange={(e) => handleFieldChange('website', e.target.value)}
-                  placeholder="https://yourcompany.com"
-                  error={!!formData.website && !URL_RE.test(formData.website)}
-                  helperText={formData.website && !URL_RE.test(formData.website) ? 'Must start with https://' : ''} />
-              </Grid>
-              <Grid size={{ xs: 12 }}><TextField fullWidth label="Location" value={formData.location || ''} onChange={(e) => handleFieldChange('location', e.target.value)} /></Grid>
-              <Grid size={{ xs: 12 }}><TextField fullWidth multiline rows={4} label="Company Description" value={formData.description || ''} onChange={(e) => handleFieldChange('description', e.target.value)} /></Grid>
-            </Grid>
-          )}
-        </Paper>
-      )}
-
-      {/* TAB 1 — Skills */}
-      {tab === 1 && (
-        <Paper sx={{ p: 4, borderRadius: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>My Skills</Typography>
-            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setSkillDialogOpen(true)}
-              sx={{ background: 'linear-gradient(135deg,#667eea,#764ba2)' }}>
-              Add Skill
-            </Button>
-          </Box>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
-            {skills.map((skill) => (
-              <Chip key={skill.id}
-                label={`${skill.name}${skill.proficiency ? ` · ${skill.proficiency}` : ''}`}
-                onDelete={() => removeSkill(skill.id)}
-                deleteIcon={<DeleteIcon />}
-                color="primary" variant="outlined"
-                sx={{ borderRadius: 2, fontSize: '0.9rem', py: 0.5 }} />
-            ))}
-            {skills.length === 0 && (
-              <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center', width: '100%' }}>
-                No skills added yet. Click "Add Skill" to get started.
-              </Typography>
-            )}
-          </Box>
-        </Paper>
-      )}
-
-      {/* TAB 2 — Work Experience */}
-      {tab === 2 && (
-        <Paper sx={{ p: 4, borderRadius: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>Work Experience</Typography>
-            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setExpDialogOpen(true)}
-              sx={{ background: 'linear-gradient(135deg,#667eea,#764ba2)' }}>
-              Add Experience
-            </Button>
-          </Box>
-          {experiences.map((exp) => (
-            <Paper key={exp.id} sx={{ p: 3, mb: 2, bgcolor: '#f8fafc', borderRadius: 2, position: 'relative', '&:hover': { boxShadow: 2 } }}>
-              <IconButton size="small" sx={{ position: 'absolute', top: 8, right: 8 }} onClick={() => removeExperience(exp.id)}>
-                <DeleteIcon fontSize="small" />
-              </IconButton>
-              <Typography variant="h6" sx={{ fontWeight: 600, pr: 5, mb: 0.5 }}>{exp.position}</Typography>
-              <Typography sx={{ color: '#667eea', fontWeight: 500, mb: 0.5 }}>
-                {exp.company}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                {exp.startDate?.split('T')[0]} — {exp.isCurrent ? 'Present' : (exp.endDate?.split('T')[0] ?? '')}
-              </Typography>
-              {exp.description && <Typography variant="body2" sx={{ color: '#334155' }}>{exp.description}</Typography>}
-            </Paper>
-          ))}
-          {experiences.length === 0 && (
-            <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
-              No work experience added yet. Click "Add Experience" to get started.
-            </Typography>
-          )}
-        </Paper>
-      )}
+      {/* Bottom padding to avoid sticky bar overlap */}
+      {tab === 0 && hasChanges && <Box sx={{ height: 72 }} />}
 
       {/* ── Add Skill Dialog ── */}
-      <Dialog open={skillDialogOpen} onClose={() => { setSkillDialogOpen(false); setNewSkill({ name: '', proficiency: 'beginner', years: 0 }); }} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>Add New Skill</DialogTitle>
-        <DialogContent>
-          <TextField autoFocus fullWidth required label="Skill Name" value={newSkill.name}
+      <Dialog
+        open={skillDialogOpen}
+        onClose={() => { setSkillDialogOpen(false); setNewSkill({ name: '', proficiency: 'beginner', years: 0 }); }}
+        maxWidth="sm"
+        fullWidth
+        slotProps={{ paper: { sx: { borderRadius: 3, overflow: 'hidden' } } }}
+      >
+        {/* Gradient header */}
+        <Box sx={{ background: TEAL_GRADIENT, px: 3, py: 2.5 }}>
+          <Typography variant="h6" sx={{ color: '#fff', fontWeight: 700 }}>Add New Skill</Typography>
+          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>Showcase your expertise</Typography>
+        </Box>
+        <DialogContent sx={{ pt: 3 }}>
+          <TextField
+            autoFocus fullWidth required label="Skill Name" value={newSkill.name}
             onChange={(e) => setNewSkill({ ...newSkill, name: e.target.value })}
-            margin="normal" placeholder="e.g., React, Python, Project Management" />
-          <TextField fullWidth select label="Proficiency Level" value={newSkill.proficiency}
-            onChange={(e) => setNewSkill({ ...newSkill, proficiency: e.target.value })} margin="normal">
+            margin="normal" placeholder="e.g., React, Python, Project Management"
+          />
+          <TextField
+            fullWidth select label="Proficiency Level" value={newSkill.proficiency}
+            onChange={(e) => setNewSkill({ ...newSkill, proficiency: e.target.value })}
+            margin="normal"
+          >
             <MenuItem value="beginner">Beginner (Learning)</MenuItem>
             <MenuItem value="intermediate">Intermediate (Regular use)</MenuItem>
             <MenuItem value="expert">Expert (Advanced, can teach others)</MenuItem>
           </TextField>
-          <TextField fullWidth label="Years of Experience" type="number" value={newSkill.years}
+          <TextField
+            fullWidth label="Years of Experience" type="number" value={newSkill.years}
             onChange={(e) => setNewSkill({ ...newSkill, years: Math.max(0, Math.min(50, parseInt(e.target.value) || 0)) })}
             margin="normal" slotProps={{ htmlInput: { min: 0, max: 50 } }}
-            helperText="0–50 years" />
+            helperText="0–50 years"
+          />
         </DialogContent>
-        <DialogActions sx={{ p: 2.5 }}>
-          <Button onClick={() => setSkillDialogOpen(false)}>Cancel</Button>
-          <Button onClick={addSkill} variant="contained" disabled={addingSkill || !newSkill.name.trim()}
-            sx={{ background: 'linear-gradient(135deg,#667eea,#764ba2)' }}>
-            {addingSkill ? <CircularProgress size={22} /> : 'Add Skill'}
+        <DialogActions sx={{ p: 2.5, justifyContent: 'flex-end', gap: 1 }}>
+          <Button onClick={() => setSkillDialogOpen(false)} sx={{ color: '#475569', textTransform: 'none' }}>Cancel</Button>
+          <Button
+            onClick={addSkill}
+            variant="contained"
+            disabled={addingSkill || !newSkill.name.trim()}
+            sx={{ background: TEAL_GRADIENT, borderRadius: 2, textTransform: 'none', fontWeight: 600, boxShadow: 'none', minWidth: 100 }}
+          >
+            {addingSkill ? <CircularProgress size={22} color="inherit" /> : 'Add Skill'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* ── Add Experience Dialog ── */}
-      <Dialog open={expDialogOpen} onClose={() => { setExpDialogOpen(false); setNewExp({ company: '', position: '', location: '', startDate: '', endDate: '', current: false, description: '' }); }} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>Add Work Experience</DialogTitle>
-        <DialogContent>
-          <TextField autoFocus fullWidth required label="Company Name" value={newExp.company}
-            onChange={(e) => setNewExp({ ...newExp, company: e.target.value })} margin="normal"
-            placeholder="e.g., Google, Safaricom, Startup Inc." />
-          <TextField fullWidth required label="Position / Job Title" value={newExp.position}
-            onChange={(e) => setNewExp({ ...newExp, position: e.target.value })} margin="normal"
-            placeholder="e.g., Senior Frontend Developer" />
-          <TextField fullWidth label="Location" value={newExp.location}
-            onChange={(e) => setNewExp({ ...newExp, location: e.target.value })} margin="normal"
-            placeholder="e.g., Addis Ababa or Remote" />
-          <TextField fullWidth required label="Start Date" type="date" value={newExp.startDate}
-            onChange={(e) => setNewExp({ ...newExp, startDate: e.target.value })} margin="normal"
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today() } }} />
+      <Dialog
+        open={expDialogOpen}
+        onClose={() => { setExpDialogOpen(false); setNewExp({ company: '', position: '', location: '', startDate: '', endDate: '', current: false, description: '' }); }}
+        maxWidth="md"
+        fullWidth
+        slotProps={{ paper: { sx: { borderRadius: 3, overflow: 'hidden' } } }}
+      >
+        {/* Gradient header */}
+        <Box sx={{ background: TEAL_GRADIENT, px: 3, py: 2.5 }}>
+          <Typography variant="h6" sx={{ color: '#fff', fontWeight: 700 }}>Add Work Experience</Typography>
+          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>Build your professional timeline</Typography>
+        </Box>
+        <DialogContent sx={{ pt: 3 }}>
+          <TextField
+            autoFocus fullWidth required label="Company Name" value={newExp.company}
+            onChange={(e) => setNewExp({ ...newExp, company: e.target.value })}
+            margin="normal" placeholder="e.g., Google, Safaricom, Startup Inc."
+          />
+          <TextField
+            fullWidth required label="Position / Job Title" value={newExp.position}
+            onChange={(e) => setNewExp({ ...newExp, position: e.target.value })}
+            margin="normal" placeholder="e.g., Senior Frontend Developer"
+          />
+          <TextField
+            fullWidth label="Location" value={newExp.location}
+            onChange={(e) => setNewExp({ ...newExp, location: e.target.value })}
+            margin="normal" placeholder="e.g., Addis Ababa or Remote"
+          />
+          <TextField
+            fullWidth required label="Start Date" type="date" value={newExp.startDate}
+            onChange={(e) => setNewExp({ ...newExp, startDate: e.target.value })}
+            margin="normal"
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today() } }}
+          />
           {!newExp.current && (
-            <TextField fullWidth required label="End Date" type="date" value={newExp.endDate}
-              onChange={(e) => setNewExp({ ...newExp, endDate: e.target.value })} margin="normal"
+            <TextField
+              fullWidth required label="End Date" type="date" value={newExp.endDate}
+              onChange={(e) => setNewExp({ ...newExp, endDate: e.target.value })}
+              margin="normal"
               slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today(), min: newExp.startDate || undefined } }}
               error={!!(newExp.endDate && newExp.startDate && newExp.endDate < newExp.startDate)}
-              helperText={newExp.endDate && newExp.startDate && newExp.endDate < newExp.startDate ? 'End date must be after start date' : ''} />
+              helperText={newExp.endDate && newExp.startDate && newExp.endDate < newExp.startDate ? 'End date must be after start date' : ''}
+            />
           )}
-          <FormControlLabel sx={{ mt: 1 }}
-            control={<Switch checked={newExp.current} onChange={(e) => setNewExp({ ...newExp, current: e.target.checked, endDate: '' })} />}
-            label="I currently work here" />
-          <TextField fullWidth label="Description" multiline rows={3} value={newExp.description}
-            onChange={(e) => setNewExp({ ...newExp, description: e.target.value })} margin="normal"
-            placeholder="Describe your responsibilities, achievements, and technologies used…" />
+          <FormControlLabel
+            sx={{ mt: 1 }}
+            control={
+              <Switch
+                checked={newExp.current}
+                onChange={(e) => setNewExp({ ...newExp, current: e.target.checked, endDate: '' })}
+                sx={{ '& .Mui-checked': { color: '#14b8a6' }, '& .Mui-checked + .MuiSwitch-track': { bgcolor: '#14b8a6' } }}
+              />
+            }
+            label="I currently work here"
+          />
+          <TextField
+            fullWidth label="Description" multiline rows={3} value={newExp.description}
+            onChange={(e) => setNewExp({ ...newExp, description: e.target.value })}
+            margin="normal"
+            placeholder="Describe your responsibilities, achievements, and technologies used…"
+          />
         </DialogContent>
-        <DialogActions sx={{ p: 2.5 }}>
-          <Button onClick={() => setExpDialogOpen(false)}>Cancel</Button>
-          <Button onClick={addExperience} variant="contained"
+        <DialogActions sx={{ p: 2.5, justifyContent: 'flex-end', gap: 1 }}>
+          <Button onClick={() => setExpDialogOpen(false)} sx={{ color: '#475569', textTransform: 'none' }}>Cancel</Button>
+          <Button
+            onClick={addExperience}
+            variant="contained"
             disabled={addingExp || !newExp.company.trim() || !newExp.position.trim() || !newExp.startDate || (!newExp.current && !newExp.endDate)}
-            sx={{ background: 'linear-gradient(135deg,#667eea,#764ba2)' }}>
-            {addingExp ? <CircularProgress size={22} /> : 'Add Experience'}
+            sx={{ background: TEAL_GRADIENT, borderRadius: 2, textTransform: 'none', fontWeight: 600, boxShadow: 'none', minWidth: 130 }}
+          >
+            {addingExp ? <CircularProgress size={22} color="inherit" /> : 'Add Experience'}
           </Button>
         </DialogActions>
       </Dialog>
+
     </AppShell>
   );
 }

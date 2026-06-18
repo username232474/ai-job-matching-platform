@@ -5,10 +5,14 @@ import { neon } from '@neondatabase/serverless';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import { randomUUID } from 'crypto';
 import { createAuditLog } from '@/lib/services/auditLogService';
 import { sendAdminCreatedAccountEmail } from '@/lib/email/send';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = neon(process.env.DATABASE_URL!, {
+  fetchConnectionCache: true,
+  connectionTimeoutMillis: 30000,
+});
 const SECRET = process.env.JWT_SECRET || 'secret';
 
 async function getAdminUser() {
@@ -76,8 +80,8 @@ export async function POST(request: NextRequest) {
   const hashedPassword = await bcrypt.hash(tempPassword, 12);
 
   await sql`
-    INSERT INTO users (email, password_hash, name, role, is_active, "mustChangePassword", created_at, updated_at)
-    VALUES (${email}, ${hashedPassword}, ${name}, ${role}, true, true, NOW(), NOW())
+    INSERT INTO users (id, email, password, name, role, "isActive", "createdAt", "updatedAt")
+    VALUES (${randomUUID()}, ${email}, ${hashedPassword}, ${name}, ${role}, true, NOW(), NOW())
   `;
 
   const [newUser] = await sql`SELECT id FROM users WHERE email = ${email} LIMIT 1`;

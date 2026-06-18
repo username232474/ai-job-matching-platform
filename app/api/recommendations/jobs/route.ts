@@ -79,11 +79,11 @@ export async function GET() {
     }
 
     const rows = await sql`
-      SELECT j.*, ep.company_name as employer_company
+      SELECT j.*, ep."companyName" as employer_company
       FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-      WHERE j.is_active = true
-      ORDER BY j.created_at DESC
+      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+      WHERE j."isActive" = true
+      ORDER BY j."createdAt" DESC
       LIMIT 15
     `;
 

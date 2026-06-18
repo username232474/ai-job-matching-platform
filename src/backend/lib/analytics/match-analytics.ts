@@ -5,18 +5,36 @@ const sql = neon(process.env.DATABASE_URL!);
 export class MatchAnalyticsService {
   async getRecommendationAnalytics(userId?: string, days = 30) {
     try {
-      const stats = await sql`
-        SELECT
-          COUNT(*) as total,
-          COUNT(*) FILTER (WHERE event_type = 'click') as clicks,
-          COUNT(*) FILTER (WHERE event_type = 'save') as saves,
-          COUNT(*) FILTER (WHERE event_type = 'apply') as applies,
-          COUNT(*) FILTER (WHERE event_type = 'ignore') as ignores,
-          AVG(match_score) as avg_score
-        FROM recommendation_events
-        WHERE (${userId ?? null} IS NULL OR user_id = ${userId ? parseInt(userId, 10) : null})
-          AND (${days} = 0 OR created_at >= NOW() - (${days} || ' days')::interval)
-      `;
+      let stats;
+      const daysInterval = `${days} days`;
+      
+      if (userId) {
+        const parsedUserId = parseInt(userId, 10);
+        stats = await sql`
+          SELECT
+            COUNT(*) as total,
+            COUNT(*) FILTER (WHERE "eventType" = 'click') as clicks,
+            COUNT(*) FILTER (WHERE "eventType" = 'save') as saves,
+            COUNT(*) FILTER (WHERE "eventType" = 'apply') as applies,
+            COUNT(*) FILTER (WHERE "eventType" = 'ignore') as ignores,
+            AVG("matchScore") as avg_score
+          FROM recommendation_events
+          WHERE "userId" = ${parsedUserId}
+            AND "createdAt" >= NOW() - ${daysInterval}::interval
+        `;
+      } else {
+        stats = await sql`
+          SELECT
+            COUNT(*) as total,
+            COUNT(*) FILTER (WHERE "eventType" = 'click') as clicks,
+            COUNT(*) FILTER (WHERE "eventType" = 'save') as saves,
+            COUNT(*) FILTER (WHERE "eventType" = 'apply') as applies,
+            COUNT(*) FILTER (WHERE "eventType" = 'ignore') as ignores,
+            AVG("matchScore") as avg_score
+          FROM recommendation_events
+          WHERE "createdAt" >= NOW() - ${daysInterval}::interval
+        `;
+      }
       const row = stats[0];
       const total = Number(row?.total ?? 0);
       return {
@@ -38,12 +56,12 @@ export class MatchAnalyticsService {
       const [row] = await sql`
         SELECT
           COUNT(*) as total,
-          AVG(match_score) as avg_score,
-          STDDEV(match_score) as score_variance,
-          COUNT(*) FILTER (WHERE match_score > 0.8) as high_quality,
-          COUNT(*) FILTER (WHERE match_score BETWEEN 0.5 AND 0.8) as medium_quality,
-          COUNT(*) FILTER (WHERE match_score < 0.5) as low_quality
-        FROM recommendation_events WHERE event_type = 'click'
+          AVG("matchScore") as avg_score,
+          STDDEV("matchScore") as score_variance,
+          COUNT(*) FILTER (WHERE "matchScore" > 0.8) as high_quality,
+          COUNT(*) FILTER (WHERE "matchScore" BETWEEN 0.5 AND 0.8) as medium_quality,
+          COUNT(*) FILTER (WHERE "matchScore" < 0.5) as low_quality
+        FROM recommendation_events WHERE "eventType" = 'click'
       `;
       const total = Number(row?.total ?? 0);
       return {
@@ -65,10 +83,10 @@ export class MatchAnalyticsService {
   async getSkillDemandAnalytics() {
     try {
       return await sql`
-        SELECT s.name as skill, COUNT(js.skill_id) as demand, AVG(j.salary_min) as avg_salary,
-          COUNT(DISTINCT j.employer_id) as company_count
-        FROM job_skills js JOIN skills s ON s.id = js.skill_id JOIN jobs j ON j.id = js.job_id
-        WHERE j.is_active = true GROUP BY s.id, s.name ORDER BY demand DESC LIMIT 20
+        SELECT s.name as skill, COUNT(js."skillId") as demand, AVG(j."salaryMin") as avg_salary,
+          COUNT(DISTINCT j."employerId") as company_count
+        FROM job_skills js JOIN skills s ON s.id = js."skillId" JOIN jobs j ON j.id = js."jobId"
+        WHERE j."isActive" = true GROUP BY s.id, s.name ORDER BY demand DESC LIMIT 20
       `;
     } catch { return []; }
   }
@@ -77,12 +95,12 @@ export class MatchAnalyticsService {
     try {
       const [row] = await sql`
         SELECT
-          COUNT(*) FILTER (WHERE event_type = 'apply') as applies,
-          COUNT(*) FILTER (WHERE event_type = 'save') as saves,
-          COUNT(*) FILTER (WHERE event_type = 'click') as clicks,
-          COUNT(*) FILTER (WHERE event_type = 'ignore') as ignores
+          COUNT(*) FILTER (WHERE "eventType" = 'apply') as applies,
+          COUNT(*) FILTER (WHERE "eventType" = 'save') as saves,
+          COUNT(*) FILTER (WHERE "eventType" = 'click') as clicks,
+          COUNT(*) FILTER (WHERE "eventType" = 'ignore') as ignores
         FROM recommendation_events
-        WHERE user_id = ${parseInt(userId, 10)} AND created_at >= NOW() - INTERVAL '30 days'
+        WHERE "userId" = ${parseInt(userId, 10)} AND "createdAt" >= NOW() - INTERVAL '30 days'
       `;
       const total = Number(row.applies) + Number(row.saves) + Number(row.clicks) + Number(row.ignores);
       if (total === 0) return 0;

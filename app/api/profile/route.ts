@@ -62,22 +62,30 @@ export async function GET() {
       `;
     } catch { skills = []; }
 
-    // Work experience
+    // Work experience — jobSeekerId references the profile id, not user.id
     let workExperience: unknown[] = [];
     try {
-      workExperience = await sql`
-        SELECT * FROM work_experiences WHERE "jobSeekerId" = ${user.id}
-        ORDER BY "startDate" DESC
-      `;
+      const profileIdForExp = profileRows[0] ? await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}` : [];
+      const pid = (profileIdForExp as Array<{id: string}>)[0]?.id;
+      if (pid) {
+        workExperience = await sql`
+          SELECT * FROM work_experiences WHERE "jobSeekerId" = ${pid}
+          ORDER BY "startDate" DESC
+        `;
+      }
     } catch { workExperience = []; }
 
-    // Education
+    // Education — jobSeekerId also references the profile id
     let education: unknown[] = [];
     try {
-      education = await sql`
-        SELECT * FROM education WHERE "jobSeekerId" = ${user.id}
-        ORDER BY "startDate" DESC
-      `;
+      const profileIdForEdu = profileRows[0] ? await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}` : [];
+      const pid = (profileIdForEdu as Array<{id: string}>)[0]?.id;
+      if (pid) {
+        education = await sql`
+          SELECT * FROM education WHERE "jobSeekerId" = ${pid}
+          ORDER BY "startDate" DESC
+        `;
+      }
     } catch { education = []; }
 
     return NextResponse.json({
@@ -137,7 +145,7 @@ export async function PUT(request: Request) {
     if (profileId) {
       const [sc, ec] = await Promise.all([
         sql`SELECT COUNT(*)::int AS c FROM job_seeker_skills WHERE "jobSeekerId" = ${profileId}`.catch(() => [{ c: 0 }]),
-        sql`SELECT COUNT(*)::int AS c FROM work_experiences WHERE "jobSeekerId" = ${user.id}`.catch(() => [{ c: 0 }]),
+        sql`SELECT COUNT(*)::int AS c FROM work_experiences WHERE "jobSeekerId" = ${profileId}`.catch(() => [{ c: 0 }]),
       ]);
       skillsCount = Number((sc[0] as { c: number }).c ?? 0);
       expCount    = Number((ec[0] as { c: number }).c ?? 0);

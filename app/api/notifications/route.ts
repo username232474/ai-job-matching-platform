@@ -35,15 +35,15 @@ export async function GET() {
     const notifications = await sql`
       SELECT 
         id,
-        user_id AS "userId",
+        "userId",
         type,
         title,
         message,
-        is_read AS "isRead",
-        created_at AS "createdAt"
+        "isRead",
+        "createdAt"
       FROM notifications
-      WHERE user_id = ${user.id}
-      ORDER BY created_at DESC
+      WHERE "userId" = ${user.id}
+      ORDER BY "createdAt" DESC
       LIMIT 50
     `;
 

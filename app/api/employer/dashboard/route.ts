@@ -11,10 +11,10 @@ export async function GET() {
     const user = requireRole(await getCurrentUser(), ['employer', 'admin']);
     if (!user) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-    const [ep] = await sql`SELECT id, company_name FROM employer_profiles WHERE user_id = ${user.id}`;
+    const [ep] = await sql`SELECT id, "companyName" FROM employer_profiles WHERE "userId" = ${user.id}`;
     if (!ep) return NextResponse.json({ error: 'Employer profile not found' }, { status: 404 });
 
-    const jobs = await sql`SELECT id FROM jobs WHERE employer_id = ${ep.id}`;
+    const jobs = await sql`SELECT id FROM jobs WHERE "employerId" = ${ep.id}`;
     const jobIds = jobs.map(j => j.id);
 
     let totalApplications = 0, shortlisted = 0, hired = 0;
@@ -24,7 +24,7 @@ export async function GET() {
           COUNT(*)::int as total,
           COUNT(*) FILTER (WHERE status = 'shortlisted')::int as shortlisted,
           COUNT(*) FILTER (WHERE status = 'hired')::int as hired
-        FROM applications WHERE job_id = ANY(${jobIds})
+        FROM applications WHERE "jobId" = ANY(${jobIds})
       `;
       totalApplications = appStats.total;
       shortlisted = appStats.shortlisted;
@@ -32,15 +32,15 @@ export async function GET() {
     }
 
     const recentJobs = await sql`
-      SELECT j.id, j.title, j.is_active, j.created_at,
-        (SELECT COUNT(*)::int FROM applications WHERE job_id = j.id) as applicant_count
-      FROM jobs j WHERE j.employer_id = ${ep.id}
-      ORDER BY j.created_at DESC LIMIT 5
+      SELECT j.id, j.title, j."isActive", j."createdAt",
+        (SELECT COUNT(*)::int FROM applications WHERE "jobId" = j.id) as applicant_count
+      FROM jobs j WHERE j."employerId" = ${ep.id}
+      ORDER BY j."createdAt" DESC LIMIT 5
     `;
 
     return NextResponse.json({
       success: true,
-      company: ep.company_name,
+      company: ep.companyName,
       stats: {
         totalJobs: jobs.length,
         activeJobs: jobs.length,

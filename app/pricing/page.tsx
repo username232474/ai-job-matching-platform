@@ -12,6 +12,7 @@ import StarIcon from "@mui/icons-material/Star";
 import BusinessIcon from "@mui/icons-material/Business";
 import PersonIcon from "@mui/icons-material/Person";
 import { useRouter } from "next/navigation";
+import { PublicNavbar } from "@/components/layout/PublicNavbar";
 
 const SectionWrapper = ({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) => (
   <motion.div
@@ -133,6 +134,7 @@ export default function PricingPage() {
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "#fafafa" }}>
+      <PublicNavbar />
       {/* Hero */}
       <Box sx={{ background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%)", color: "white", py: { xs: 8, md: 10 }, textAlign: "center" }}>
         <Container maxWidth="md">

@@ -33,29 +33,29 @@ export async function GET(request: Request) {
     // Single job by ID
     if (id) {
       const result = await sql`
-        SELECT j.*, ep.company_name as company, ep.company_name as employer_company
+        SELECT j.*, ep."companyName" as company, ep."companyName" as employer_company
         FROM jobs j
-        LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+        LEFT JOIN employer_profiles ep ON ep."userId" = j."employerId"
         WHERE j.id = ${id}
       `;
       if (!result.length) return NextResponse.json({ error: 'Job not found' }, { status: 404 });
 
-      // Get job skills
+      // Get job skills — DB uses camelCase: "jobId", "skillId"
       const skills = await sql`
         SELECT s.id, s.name, js.importance FROM job_skills js
-        JOIN skills s ON s.id = js.skill_id
-        WHERE js.job_id = ${id}
+        JOIN skills s ON s.id = js."skillId"
+        WHERE js."jobId" = ${id}
       `;
       return NextResponse.json({ job: { ...result[0], skills } });
     }
 
     // Fetch all active jobs with company names
     let rows = await sql`
-      SELECT j.*, ep.company_name as company, ep.company_name as employer_company
+      SELECT j.*, ep."companyName" as company, ep."companyName" as employer_company
       FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-      WHERE j.is_active = true
-      ORDER BY j.created_at DESC
+      LEFT JOIN employer_profiles ep ON ep."userId" = j."employerId"
+      WHERE j."isActive" = true
+      ORDER BY j."createdAt" DESC
     `;
 
     let jobs = rows as Record<string, unknown>[];
@@ -74,14 +74,14 @@ export async function GET(request: Request) {
       jobs = jobs.filter(j => String(j.location ?? '').toLowerCase().includes(loc));
     }
     if (jobType) {
-      jobs = jobs.filter(j => String(j.job_type ?? '') === jobType);
+      jobs = jobs.filter(j => String(j.jobType ?? '') === jobType);
     }
     if (experienceLevel) {
-      jobs = jobs.filter(j => String(j.experience_level ?? '') === experienceLevel);
+      jobs = jobs.filter(j => String(j.experienceLevel ?? '') === experienceLevel);
     }
     if (salaryMin) {
       const min = parseInt(salaryMin, 10);
-      jobs = jobs.filter(j => Number(j.salary_min ?? 0) >= min);
+      jobs = jobs.filter(j => Number(j.salaryMin ?? 0) >= min);
     }
     if (limit) {
       jobs = jobs.slice(0, limit);
@@ -91,28 +91,28 @@ export async function GET(request: Request) {
     const totalPages = Math.ceil(total / pageSize);
     const paginated = jobs.slice((page - 1) * pageSize, page * pageSize);
 
-    // Map to consistent shape for frontend
+    // Map to consistent shape for frontend — DB columns are camelCase
     const mapped = paginated.map(j => ({
       id: j.id,
       title: j.title,
       companyName: j.company ?? j.employer_company ?? 'Company',
       company: j.company ?? j.employer_company ?? 'Company',
       location: j.location,
-      jobType: j.job_type,
-      job_type: j.job_type,
-      experienceLevel: j.experience_level,
-      experience_level: j.experience_level,
-      salaryMin: j.salary_min,
-      salaryMax: j.salary_max,
-      salary_min: j.salary_min,
-      salary_max: j.salary_max,
+      jobType: j.jobType,
+      job_type: j.jobType,
+      experienceLevel: j.experienceLevel,
+      experience_level: j.experienceLevel,
+      salaryMin: j.salaryMin,
+      salaryMax: j.salaryMax,
+      salary_min: j.salaryMin,
+      salary_max: j.salaryMax,
       description: j.description,
-      isActive: j.is_active,
-      is_active: j.is_active,
-      applicationDeadline: j.application_deadline,
-      createdAt: j.created_at,
-      created_at: j.created_at,
-      employerId: j.employer_id,
+      isActive: j.isActive,
+      is_active: j.isActive,
+      applicationDeadline: j.applicationDeadline,
+      createdAt: j.createdAt,
+      created_at: j.createdAt,
+      employerId: j.employerId,
     }));
 
     return NextResponse.json({ jobs: mapped, total, page, pageSize, totalPages });
@@ -131,19 +131,19 @@ export async function POST(request: Request) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'employer') return NextResponse.json({ error: 'Employers only' }, { status: 403 });
 
-    const emp = await sql`SELECT id FROM employer_profiles WHERE user_id = ${user.id} LIMIT 1`;
+    const emp = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
     if (!emp.length) return NextResponse.json({ error: 'Employer profile required' }, { status: 400 });
 
     const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, skills } = await request.json();
     if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 });
 
     const [inserted] = await sql`
-      INSERT INTO jobs (employer_id, title, description, location, salary_min, salary_max, job_type, experience_level, is_active, created_at, updated_at)
+      INSERT INTO jobs ("employerId", title, description, location, "salaryMin", "salaryMax", "jobType", "experienceLevel", "isActive", "createdAt", "updatedAt")
       VALUES (${emp[0].id}, ${title}, ${description ?? ''}, ${location ?? ''}, ${salaryMin ?? null}, ${salaryMax ?? null}, ${jobType ?? 'full-time'}, ${experienceLevel ?? 'mid'}, true, NOW(), NOW())
       RETURNING id
     `;
 
-    // Insert job skills if provided
+    // Insert job skills if provided — DB uses camelCase: "jobId", "skillId"
     if (Array.isArray(skills)) {
       for (const sk of skills) {
         if (!sk?.name?.trim()) continue;
@@ -152,7 +152,7 @@ export async function POST(request: Request) {
           [skill] = await sql`INSERT INTO skills (name) VALUES (${sk.name.trim()}) RETURNING id`;
         }
         await sql`
-          INSERT INTO job_skills (job_id, skill_id, importance)
+          INSERT INTO job_skills ("jobId", "skillId", importance)
           VALUES (${inserted.id}, ${skill.id}, ${sk.importance || 'must-have'})
           ON CONFLICT DO NOTHING
         `.catch(() => {});

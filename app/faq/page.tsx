@@ -14,6 +14,7 @@ import BuildIcon from "@mui/icons-material/Build";
 import SecurityIcon from "@mui/icons-material/Security";
 import PaymentIcon from "@mui/icons-material/Payment";
 import { useRouter } from "next/navigation";
+import { PublicNavbar } from "@/components/layout/PublicNavbar";
 
 type Category = "all" | "seekers" | "employers" | "technical" | "privacy" | "billing";
 
@@ -79,6 +80,7 @@ export default function FAQPage() {
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "#fafafa" }}>
+      <PublicNavbar />
       {/* Hero */}
       <Box sx={{ background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%)", color: "white", py: { xs: 8, md: 10 }, textAlign: "center" }}>
         <Container maxWidth="md">

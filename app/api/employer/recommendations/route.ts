@@ -29,20 +29,19 @@ export async function GET() {
   const applications = await sql`
     SELECT
       a.id as application_id,
-      a.match_score,
       j.id as job_id,
       j.title as job_title,
       j.location as job_location,
       a.status,
-      u.id as seeker_id,
+      a."jobSeekerId" as seeker_id,
       u.name as seeker_name,
       u.email as seeker_email
     FROM applications a
-    JOIN jobs j ON a.job_id = j.id
-    JOIN users u ON a.seeker_id = u.id
-    WHERE j.employer_id = ${user.id}
-      AND j.is_active = true
-    ORDER BY a.applied_at DESC
+    JOIN jobs j ON a."jobId" = j.id
+    JOIN users u ON a."jobSeekerId" = u.id
+    WHERE j."employerId" = ${user.id}
+      AND j."isActive" = true
+    ORDER BY a."appliedAt" DESC
     LIMIT 50
   `;
 
@@ -50,27 +49,27 @@ export async function GET() {
   const seekerIds = [...new Set(applications.map((row: any) => row.seeker_id))];
 
   const jobSkillsRows = jobIds.length > 0 ? await sql`
-    SELECT js.job_id, s.name
+    SELECT js."jobId", s.name
     FROM job_skills js
-    JOIN skills s ON js.skill_id = s.id
-    WHERE js.job_id = ANY(${jobIds})
+    JOIN skills s ON js."skillId" = s.id
+    WHERE js."jobId" = ANY(${jobIds})
   ` : [];
 
   const candidateSkillsRows = seekerIds.length > 0 ? await sql`
-    SELECT us.user_id, s.name
-    FROM user_skills us
-    JOIN skills s ON us.skill_id = s.id
-    WHERE us.user_id = ANY(${seekerIds})
+    SELECT jss."jobSeekerId", s.name
+    FROM job_seeker_skills jss
+    JOIN skills s ON jss."skillId" = s.id
+    WHERE jss."jobSeekerId" = ANY(${seekerIds})
   ` : [];
 
   const jobSkillsMap: Record<number, string[]> = {};
   jobSkillsRows.forEach((row: any) => {
-    jobSkillsMap[row.job_id] = [...(jobSkillsMap[row.job_id] || []), row.name];
+    jobSkillsMap[row.jobId] = [...(jobSkillsMap[row.jobId] || []), row.name];
   });
 
   const candidateSkillsMap: Record<number, string[]> = {};
   candidateSkillsRows.forEach((row: any) => {
-    candidateSkillsMap[row.user_id] = [...(candidateSkillsMap[row.user_id] || []), row.name];
+    candidateSkillsMap[row.jobSeekerId] = [...(candidateSkillsMap[row.jobSeekerId] || []), row.name];
   });
 
   const recommendations = await Promise.all(applications.map(async (entry: any) => {
@@ -82,7 +81,7 @@ export async function GET() {
       seeker_email: entry.seeker_email,
       job_title: entry.job_title,
       job_location: entry.job_location,
-      score: entry.match_score !== null ? Number(entry.match_score) : matchResult.score,
+      score: matchResult.score,
       matched_skills: matchResult.matched,
       missing_skills: matchResult.missing,
       status: entry.status,

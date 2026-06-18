@@ -16,22 +16,7 @@ async function getUser() {
   }
 }
 
-// Create talent pool table if not exists
-async function ensureTable() {
-  await sql`
-    CREATE TABLE IF NOT EXISTS talent_pool (
-      id SERIAL PRIMARY KEY,
-      employer_id INTEGER REFERENCES users(id),
-      candidate_id INTEGER REFERENCES users(id),
-      notes TEXT,
-      status VARCHAR(50) DEFAULT 'saved',
-      match_score DECIMAL(5,2),
-      created_at TIMESTAMP DEFAULT NOW(),
-      updated_at TIMESTAMP DEFAULT NOW(),
-      UNIQUE(employer_id, candidate_id)
-    )
-  `;
-}
+// Talent pool already exists in Drizzle schema
 
 export async function GET() {
   try {
@@ -40,28 +25,26 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    await ensureTable();
-
     const candidates = await sql`
       SELECT 
         tp.id,
         tp.notes,
         tp.status,
-        tp.match_score,
-        tp.created_at,
+        tp."matchScore",
+        tp."createdAt",
         u.id as user_id,
         u.name,
         u.email,
         p.bio,
         p.location,
-        p.resume_url,
-        p.github_url,
-        p.linkedin_url
+        p."resumeUrl",
+        p."githubUrl",
+        p."linkedinUrl"
       FROM talent_pool tp
-      JOIN users u ON tp.candidate_id = u.id
-      LEFT JOIN job_seeker_profiles p ON u.id = p.user_id
-      WHERE tp.employer_id = ${user.id}
-      ORDER BY tp.match_score DESC NULLS LAST, tp.created_at DESC
+      JOIN users u ON tp."candidateId" = u.id
+      LEFT JOIN job_seeker_profiles p ON u.id = p."userId"
+      WHERE tp."employerId" = ${user.id}
+      ORDER BY tp."matchScore" DESC NULLS LAST, tp."createdAt" DESC
     `;
 
     return NextResponse.json({ candidates });
@@ -78,8 +61,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    await ensureTable();
-
     const { candidateId, notes, matchScore } = await request.json();
 
     if (!candidateId) {
@@ -87,10 +68,10 @@ export async function POST(request: Request) {
     }
 
     const result = await sql`
-      INSERT INTO talent_pool (employer_id, candidate_id, notes, match_score)
+      INSERT INTO talent_pool ("employerId", "candidateId", notes, "matchScore")
       VALUES (${user.id}, ${candidateId}, ${notes || null}, ${matchScore || null})
-      ON CONFLICT (employer_id, candidate_id) 
-      DO UPDATE SET notes = EXCLUDED.notes, updated_at = NOW()
+      ON CONFLICT ("employerId", "candidateId") 
+      DO UPDATE SET notes = EXCLUDED.notes, "updatedAt" = NOW()
       RETURNING *
     `;
 
@@ -108,8 +89,6 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    await ensureTable();
-
     const { searchParams } = new URL(request.url);
     const candidateId = searchParams.get('candidateId');
 
@@ -119,7 +98,7 @@ export async function DELETE(request: Request) {
 
     await sql`
       DELETE FROM talent_pool
-      WHERE employer_id = ${user.id} AND candidate_id = ${candidateId}
+      WHERE "employerId" = ${user.id} AND "candidateId" = ${candidateId}
     `;
 
     return NextResponse.json({ success: true });

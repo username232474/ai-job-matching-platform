@@ -49,10 +49,20 @@ export async function POST(request: Request) {
     `;
     const skillId = String(skillRows[0].id);
 
-    // Get seeker profile id
-    const profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    // Get seeker profile id — auto-create if missing (handles legacy accounts)
+    let profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
     if (profileRows.length === 0) {
-      return NextResponse.json({ error: 'Profile not found. Complete onboarding first.' }, { status: 400 });
+      const { newId: newProfileId } = await import('@backend/lib/db/ids');
+      const pid = newProfileId('jsp');
+      await sql`
+        INSERT INTO job_seeker_profiles (id, "userId", "createdAt", "updatedAt")
+        VALUES (${pid}, ${user.id}, NOW(), NOW())
+        ON CONFLICT DO NOTHING
+      `;
+      profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    }
+    if (profileRows.length === 0) {
+      return NextResponse.json({ error: 'Could not create profile. Please complete onboarding.' }, { status: 400 });
     }
     const profileId = String(profileRows[0].id);
 

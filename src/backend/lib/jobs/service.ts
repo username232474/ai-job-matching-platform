@@ -71,19 +71,31 @@ export async function refreshUserProfileEmbedding(userId: string): Promise<numbe
 export async function getUserSkills(
   userId: string
 ): Promise<{ name: string; proficiency: string }[]> {
+  // Get job seeker profile first
+  const profile = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${userId} LIMIT 1`;
+  if (profile.length === 0) {
+    // No profile, try to extract from bio
+    const seekerBio = await sql`SELECT bio FROM job_seeker_profiles WHERE "userId" = ${userId}`;
+    const bio = String(seekerBio[0]?.bio ?? '').toLowerCase();
+    const allSkills = await sql`SELECT name FROM skills ORDER BY name`;
+    return allSkills
+      .filter((s) => bio.includes(String(s.name).toLowerCase()))
+      .map((s) => ({ name: String(s.name), proficiency: 'intermediate' }));
+  }
+
   const rows = await sql`
     SELECT s.name
-    FROM user_skills us
-    JOIN skills s ON s.id = us.skill_id
-    WHERE us.user_id = ${userId}
+    FROM job_seeker_skills jss
+    JOIN skills s ON s.id = jss."skillId"
+    WHERE jss."jobSeekerId" = ${profile[0].id}
   `.catch(() => []);
 
   if (rows.length > 0) {
     return rows.map((r) => ({ name: String(r.name), proficiency: 'intermediate' }));
   }
 
-  const profile = await sql`SELECT bio FROM job_seeker_profiles WHERE user_id = ${userId}`;
-  const bio = String(profile[0]?.bio ?? '').toLowerCase();
+  const seekerProfile = await sql`SELECT bio FROM job_seeker_profiles WHERE "userId" = ${userId}`;
+  const bio = String(seekerProfile[0]?.bio ?? '').toLowerCase();
   const allSkills = await sql`SELECT name FROM skills ORDER BY name`;
   return allSkills
     .filter((s) => bio.includes(String(s.name).toLowerCase()))
@@ -91,15 +103,15 @@ export async function getUserSkills(
 }
 
 export async function getJobEmbedding(jobId: string): Promise<number[] | null> {
-  const rows = await sql`SELECT job_embedding FROM jobs WHERE id = ${jobId}`;
-  return embeddingFromJson(rows[0]?.job_embedding as string | null);
+  const rows = await sql`SELECT "jobEmbedding" FROM jobs WHERE id = ${jobId}`;
+  return embeddingFromJson(rows[0]?.jobEmbedding as string | null);
 }
 
 export async function getProfileEmbedding(userId: string): Promise<number[] | null> {
   const rows = await sql`
-    SELECT profile_embedding FROM job_seeker_profiles WHERE user_id = ${userId}
+    SELECT "profileEmbedding" FROM job_seeker_profiles WHERE "userId" = ${userId}
   `;
-  return embeddingFromJson(rows[0]?.profile_embedding as string | null);
+  return embeddingFromJson(rows[0]?.profileEmbedding as string | null);
 }
 
 export async function upsertSkillByName(skillName: string): Promise<string> {

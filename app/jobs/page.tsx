@@ -7,11 +7,20 @@ import { AppShell } from '@/components/layout/AppShell';
 import {
   Container, Box, Typography, TextField, Button, Paper, Grid,
   FormControl, InputLabel, Select, MenuItem, Chip, CircularProgress,
-  InputAdornment, Card, CardContent, Alert, Pagination,
+  InputAdornment, Card, CardContent, Alert, Pagination, Tooltip,
+  IconButton, Divider,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import WorkIcon from '@mui/icons-material/Work';
+import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
+import BookmarkIcon from '@mui/icons-material/Bookmark';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutlined';
+import FilterListOffIcon from '@mui/icons-material/FilterListOff';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import HomeIcon from '@mui/icons-material/Home';
 
 const PAGE_SIZE = 9;
 
@@ -37,25 +46,146 @@ function normalizeJob(row: Record<string, unknown>): Job {
   };
 }
 
-const JobCard = ({ job, onClick }: { job: Job; onClick: () => void }) => (
-  <Card sx={{ height: '100%', cursor: 'pointer', borderRadius: 3, boxShadow: 2, '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 }, transition: 'all 0.3s' }} onClick={onClick}>
-    <CardContent sx={{ p: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
-        <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, color: '#1e293b' }}>{job.title}</Typography>
-        {job.matchScore != null && job.matchScore > 0 && (
-          <Chip label={`${Math.round(job.matchScore)}% match`} size="small" color={job.matchScore >= 70 ? 'success' : 'warning'} />
-        )}
-      </Box>
-      <Typography variant="body2" color="text.secondary" gutterBottom sx={{ mb: 2 }}>{job.company}</Typography>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>
-        <Chip label={job.location || 'Remote'} size="small" variant="outlined" sx={{ borderRadius: 1 }} />
-        <Chip label={job.job_type || 'Full-time'} size="small" variant="outlined" sx={{ borderRadius: 1 }} />
-        {job.salary_min && <Chip label={`$${job.salary_min.toLocaleString()}+`} size="small" color="primary" sx={{ borderRadius: 1 }} />}
-      </Box>
-    </CardContent>
-  </Card>
-);
+// ── Job Card ───────────────────────────────────────────────────────────────
+interface JobCardProps {
+  job: Job;
+  isSaved: boolean;
+  isJobSeeker: boolean;
+  isEmployer: boolean;
+  onViewDetails: () => void;
+  onSaveToggle: () => void;
+}
 
+const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveToggle }: JobCardProps) => {
+  const postedAgo = useMemo(() => {
+    if (!job.created_at) return '';
+    const diff = Math.floor((Date.now() - new Date(job.created_at).getTime()) / 86400000);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return '1 day ago';
+    if (diff < 30) return `${diff} days ago`;
+    return new Date(job.created_at).toLocaleDateString();
+  }, [job.created_at]);
+
+  return (
+    <Card
+      sx={{
+        height: '100%', display: 'flex', flexDirection: 'column',
+        borderRadius: 3, boxShadow: 2,
+        '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
+        transition: 'all 0.25s',
+        border: '1px solid #e2e8f0',
+      }}
+    >
+      <CardContent sx={{ p: 3, flex: 1, display: 'flex', flexDirection: 'column' }}>
+        {/* Header row */}
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+          <Typography
+            variant="h6"
+            sx={{ fontWeight: 700, color: '#1e293b', lineHeight: 1.3, cursor: 'pointer', '&:hover': { color: '#667eea' } }}
+            onClick={onViewDetails}
+          >
+            {job.title}
+          </Typography>
+
+          {/* Save button — job seekers only */}
+          {isJobSeeker && (
+            <Tooltip title={isSaved ? 'Remove from saved' : 'Save job'}>
+              <IconButton
+                size="small"
+                onClick={(e) => { e.stopPropagation(); onSaveToggle(); }}
+                sx={{ color: isSaved ? '#667eea' : '#94a3b8', flexShrink: 0, mt: -0.5 }}
+              >
+                {isSaved ? <BookmarkIcon fontSize="small" /> : <BookmarkBorderIcon fontSize="small" />}
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
+
+        {/* Company */}
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontWeight: 500 }}>
+          {job.company}
+        </Typography>
+
+        {/* Tags */}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 2 }}>
+          <Chip label={job.location || 'Remote'} size="small" variant="outlined" sx={{ borderRadius: 1, fontSize: '0.7rem' }} />
+          <Chip label={job.job_type || 'Full-time'} size="small" variant="outlined" sx={{ borderRadius: 1, fontSize: '0.7rem' }} />
+          {job.experience_level && (
+            <Chip label={job.experience_level} size="small" variant="outlined" sx={{ borderRadius: 1, fontSize: '0.7rem' }} />
+          )}
+          {job.salary_min ? (
+            <Chip label={`$${job.salary_min.toLocaleString()}+`} size="small" color="primary" variant="outlined" sx={{ borderRadius: 1, fontSize: '0.7rem' }} />
+          ) : null}
+        </Box>
+
+        {/* AI match badge */}
+        {job.matchScore != null && job.matchScore > 0 && (
+          <Box sx={{ mb: 2 }}>
+            <Chip
+              icon={<TrendingUpIcon sx={{ fontSize: '14px !important' }} />}
+              label={`${Math.round(job.matchScore)}% match`}
+              size="small"
+              color={job.matchScore >= 70 ? 'success' : 'warning'}
+              sx={{ fontSize: '0.7rem' }}
+            />
+          </Box>
+        )}
+
+        {/* Description preview */}
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ mb: 2, flex: 1, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', lineHeight: 1.5 }}
+        >
+          {job.description}
+        </Typography>
+
+        {/* Posted date */}
+        {postedAgo && (
+          <Typography variant="caption" color="text.disabled" sx={{ mb: 2 }}>
+            Posted {postedAgo}
+          </Typography>
+        )}
+
+        <Divider sx={{ mb: 2 }} />
+
+        {/* Action buttons */}
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button
+            variant="contained"
+            size="small"
+            fullWidth
+            onClick={onViewDetails}
+            endIcon={<OpenInNewIcon sx={{ fontSize: '14px !important' }} />}
+            sx={{
+              borderRadius: 2, fontWeight: 600, fontSize: '0.8rem',
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              '&:hover': { background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)' },
+            }}
+          >
+            {isJobSeeker ? 'View & Apply' : 'View Details'}
+          </Button>
+
+          {/* Employer: quick edit shortcut */}
+          {isEmployer && (
+            <Tooltip title="Post a similar job">
+              <Button
+                variant="outlined"
+                size="small"
+                sx={{ borderRadius: 2, fontWeight: 600, fontSize: '0.8rem', borderColor: '#667eea', color: '#667eea', minWidth: 40, px: 1 }}
+                onClick={(e) => { e.stopPropagation(); onViewDetails(); }}
+              >
+                View
+              </Button>
+            </Tooltip>
+          )}
+        </Box>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ── Main page ──────────────────────────────────────────────────────────────
 export default function JobsPage() {
   const router = useRouter();
   const { user } = useAuth();
@@ -68,26 +198,56 @@ export default function JobsPage() {
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [location, setLocation] = useState('');
   const [jobType, setJobType] = useState('');
+  const [experienceLevel, setExperienceLevel] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
 
+  // Saved jobs set — only for job seekers
+  const [savedJobIds, setSavedJobIds] = useState<Set<string>>(new Set());
+  const [savingId, setSavingId] = useState<string | null>(null);
+
+  const isJobSeeker = !!user && (user.role === 'job_seeker' || user.role.toLowerCase().includes('seeker'));
+  const isEmployer  = !!user && (user.role === 'employer'   || user.role.toLowerCase().includes('employer'));
+
+  // Debounce search
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearchTerm(searchTerm), 300);
     return () => clearTimeout(t);
   }, [searchTerm]);
 
-  // Reset to page 1 when filters change
-  useEffect(() => { setPage(1); }, [debouncedSearchTerm, location, jobType, aiSearch]);
+  // Reset page on filter change
+  useEffect(() => { setPage(1); }, [debouncedSearchTerm, location, jobType, experienceLevel, aiSearch]);
 
-  const isJobSeeker = !!user && (user.role === 'job_seeker' || user.role.toLowerCase().includes('seeker'));
+  // Load saved job IDs once (job seekers only)
+  useEffect(() => {
+    if (!isJobSeeker) return;
+    fetch('/api/saved-jobs', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : { savedJobs: [] }))
+      .then((d) => {
+        const ids = (d.savedJobs ?? []).map((s: { job?: { id: string }; jobId?: string }) =>
+          s.job?.id ?? s.jobId ?? ''
+        );
+        setSavedJobIds(new Set(ids.filter(Boolean)));
+      })
+      .catch(() => {});
+  }, [isJobSeeker]);
+
+  const hasActiveFilters = !!(debouncedSearchTerm || location || jobType || experienceLevel);
+
+  const clearFilters = useCallback(() => {
+    setSearchTerm('');
+    setLocation('');
+    setJobType('');
+    setExperienceLevel('');
+  }, []);
 
   const fetchJobs = useCallback(async (currentPage: number) => {
     setLoading(true);
     setError(null);
     try {
-      const useSemantic = isJobSeeker && aiSearch && debouncedSearchTerm.trim().length > 0;
-      if (useSemantic) {
+      // AI semantic search for job seekers
+      if (isJobSeeker && aiSearch && debouncedSearchTerm.trim().length > 0) {
         const params = new URLSearchParams({ q: debouncedSearchTerm.trim(), pageSize: String(PAGE_SIZE) });
         const res = await fetch(`/api/search/semantic?${params}`, { credentials: 'include' });
         const data = await res.json();
@@ -100,8 +260,9 @@ export default function JobsPage() {
 
       const params = new URLSearchParams({ page: String(currentPage), pageSize: String(PAGE_SIZE) });
       if (debouncedSearchTerm) params.append('search', debouncedSearchTerm);
-      if (location) params.append('location', location);
-      if (jobType) params.append('jobType', jobType);
+      if (location)         params.append('location', location);
+      if (jobType)          params.append('jobType', jobType);
+      if (experienceLevel)  params.append('experienceLevel', experienceLevel);
 
       const res = await fetch(`/api/jobs?${params}`);
       const data = await res.json();
@@ -117,7 +278,7 @@ export default function JobsPage() {
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearchTerm, location, jobType, aiSearch, isJobSeeker]);
+  }, [debouncedSearchTerm, location, jobType, experienceLevel, aiSearch, isJobSeeker]);
 
   const fetchFeaturedJobs = useCallback(async () => {
     try {
@@ -130,77 +291,183 @@ export default function JobsPage() {
   useEffect(() => { fetchJobs(page); }, [fetchJobs, page]);
   useEffect(() => { fetchFeaturedJobs(); }, [fetchFeaturedJobs]);
 
-  const handleJobClick = useCallback((jobId: string) => { router.push(`/jobs/${jobId}`); }, [router]);
+  const handleJobClick  = useCallback((jobId: string) => router.push(`/jobs/${jobId}`), [router]);
   const handlePageChange = useCallback((_: React.ChangeEvent<unknown>, value: number) => {
     setPage(value);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const memoizedJobCards = useMemo(() => jobs.map((job) => (
-    <Grid size={{ xs: 12, sm: 6, md: 4 }} key={job.id}>
-      <JobCard job={job} onClick={() => handleJobClick(job.id)} />
-    </Grid>
-  )), [jobs, handleJobClick]);
+  const handleSaveToggle = useCallback(async (jobId: string) => {
+    if (savingId) return;
+    setSavingId(jobId);
+    const isSaved = savedJobIds.has(jobId);
+    try {
+      if (isSaved) {
+        const res = await fetch(`/api/saved-jobs?jobId=${encodeURIComponent(jobId)}`, {
+          method: 'DELETE', credentials: 'include',
+        });
+        if (res.ok) setSavedJobIds((prev) => { const n = new Set(prev); n.delete(jobId); return n; });
+      } else {
+        const res = await fetch('/api/saved-jobs', {
+          method: 'POST', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jobId }),
+        });
+        if (res.ok) setSavedJobIds((prev) => new Set([...prev, jobId]));
+      }
+    } finally {
+      setSavingId(null);
+    }
+  }, [savedJobIds, savingId]);
 
+  // ── Featured cards ─────────────────────────────────────────────────────
   const memoizedFeaturedCards = useMemo(() => featuredJobs.slice(0, 4).map((job) => (
     <Grid size={{ xs: 12, sm: 6, md: 3 }} key={job.id}>
-      <Card sx={{ bgcolor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 2, cursor: 'pointer', transition: 'all 0.3s', '&:hover': { transform: 'translateY(-4px)', bgcolor: 'rgba(255,255,255,0.25)' } }} onClick={() => handleJobClick(job.id)}>
+      <Card
+        sx={{
+          bgcolor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)',
+          border: '1px solid rgba(255,255,255,0.2)', borderRadius: 2,
+          cursor: 'pointer', transition: 'all 0.3s',
+          '&:hover': { transform: 'translateY(-4px)', bgcolor: 'rgba(255,255,255,0.25)' },
+        }}
+        onClick={() => handleJobClick(job.id)}
+      >
         <CardContent sx={{ p: 2 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'white', mb: 1 }}>{job.title}</Typography>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'white', mb: 0.5 }}>{job.title}</Typography>
           <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.8)', display: 'block', mb: 1 }}>{job.company}</Typography>
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 1.5 }}>
             <Chip label={job.location || 'Remote'} size="small" sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white', fontSize: '0.7rem', height: 20 }} />
             <Chip label={job.job_type || 'Full-time'} size="small" sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white', fontSize: '0.7rem', height: 20 }} />
           </Box>
+          <Button
+            size="small" variant="outlined" fullWidth
+            onClick={(e) => { e.stopPropagation(); handleJobClick(job.id); }}
+            sx={{ borderColor: 'rgba(255,255,255,0.5)', color: 'white', borderRadius: 1.5, fontSize: '0.72rem', py: 0.3, '&:hover': { borderColor: 'white', bgcolor: 'rgba(255,255,255,0.15)' } }}
+          >
+            View Details
+          </Button>
         </CardContent>
       </Card>
     </Grid>
   )), [featuredJobs, handleJobClick]);
 
+  // ── Job cards grid ─────────────────────────────────────────────────────
+  const memoizedJobCards = useMemo(() => jobs.map((job) => (
+    <Grid size={{ xs: 12, sm: 6, md: 4 }} key={job.id}>
+      <JobCard
+        job={job}
+        isSaved={savedJobIds.has(job.id)}
+        isJobSeeker={isJobSeeker}
+        isEmployer={isEmployer}
+        onViewDetails={() => handleJobClick(job.id)}
+        onSaveToggle={() => handleSaveToggle(job.id)}
+      />
+    </Grid>
+  )), [jobs, savedJobIds, isJobSeeker, isEmployer, handleJobClick, handleSaveToggle]);
+
+  // ── Page body ──────────────────────────────────────────────────────────
   const pageBody = (
     <>
       {/* Featured Jobs Banner */}
-      {!searchTerm && !location && !jobType && featuredJobs.length > 0 && (
+      {!searchTerm && !location && !jobType && !experienceLevel && featuredJobs.length > 0 && (
         <Paper sx={{ p: 4, mb: 6, borderRadius: 3, boxShadow: 3, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', position: 'relative', overflow: 'hidden' }}>
           <Box sx={{ position: 'absolute', top: -50, right: -50, width: 200, height: 200, background: 'rgba(255,255,255,0.1)', borderRadius: '50%' }} />
           <Box sx={{ position: 'absolute', bottom: -30, left: -30, width: 150, height: 150, background: 'rgba(255,255,255,0.1)', borderRadius: '50%' }} />
           <Box sx={{ position: 'relative', zIndex: 1 }}>
-            <Typography variant="h5" sx={{ fontWeight: 800, mb: 2, color: 'white' }}>🔥 Featured Opportunities</Typography>
+            <Typography variant="h5" sx={{ fontWeight: 800, mb: 1, color: 'white' }}>🔥 Featured Opportunities</Typography>
             <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.9)', mb: 3 }}>Check out these latest positions from top companies</Typography>
             <Grid container spacing={2}>{memoizedFeaturedCards}</Grid>
           </Box>
         </Paper>
       )}
 
+      {/* Page header */}
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 2 }}>
-        <Box>
-          <Typography variant="h4" sx={{ fontWeight: 800, mb: 1, color: '#1e293b' }}>Find Your Dream Job</Typography>
-          <Typography variant="body1" color="text.secondary">
-            {total > 0 ? `${total} opportunit${total === 1 ? 'y' : 'ies'} available` : 'Discover opportunities that match your skills and career goals'}
-          </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+          {/* Back / Home buttons */}
+          <Box sx={{ display: 'flex', gap: 0.5, pt: 0.5 }}>
+            <Tooltip title="Go back">
+              <IconButton
+                size="small"
+                onClick={() => router.back()}
+                sx={{ border: '1px solid #e2e8f0', bgcolor: '#fff', '&:hover': { bgcolor: '#f1f5f9' } }}
+              >
+                <ArrowBackIcon fontSize="small" sx={{ color: '#475569' }} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Home">
+              <IconButton
+                size="small"
+                onClick={() => router.push('/dashboard')}
+                sx={{ border: '1px solid #e2e8f0', bgcolor: '#fff', '&:hover': { bgcolor: '#f1f5f9' } }}
+              >
+                <HomeIcon fontSize="small" sx={{ color: '#475569' }} />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          <Box>
+            <Typography variant="h4" sx={{ fontWeight: 800, mb: 0.5, color: '#1e293b' }}>Find Your Dream Job</Typography>
+            <Typography variant="body1" color="text.secondary">
+              {total > 0 ? `${total} opportunit${total === 1 ? 'y' : 'ies'} available` : 'Discover opportunities that match your skills'}
+            </Typography>
+          </Box>
         </Box>
-        {isJobSeeker && (
-          <Chip label={aiSearch ? '✦ AI search ON' : 'Keyword search'} color={aiSearch ? 'primary' : 'default'} onClick={() => setAiSearch((v) => !v)} sx={{ cursor: 'pointer' }} />
-        )}
+
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+          {/* AI search toggle — job seekers */}
+          {isJobSeeker && (
+            <Chip
+              label={aiSearch ? '✦ AI search ON' : 'Keyword search'}
+              color={aiSearch ? 'primary' : 'default'}
+              onClick={() => setAiSearch((v) => !v)}
+              sx={{ cursor: 'pointer' }}
+            />
+          )}
+          {/* Post a Job — employers */}
+          {isEmployer && (
+            <Button
+              variant="contained"
+              startIcon={<AddCircleOutlineIcon />}
+              onClick={() => router.push('/jobs/create')}
+              sx={{
+                borderRadius: 2, fontWeight: 700,
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                '&:hover': { background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)' },
+              }}
+            >
+              Post a Job
+            </Button>
+          )}
+        </Box>
       </Box>
 
-      <Paper sx={{ p: 4, mb: 6, borderRadius: 3, boxShadow: 3 }}>
-        <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 5 }}>
-            <TextField fullWidth label="Job title or keyword" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-              slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment>, sx: { borderRadius: 2 } } }}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }} />
-          </Grid>
+      {/* Search + filter bar */}
+      <Paper sx={{ p: 3, mb: 4, borderRadius: 3, boxShadow: 3 }}>
+        <Grid container spacing={2} sx={{ alignItems: 'center' }}>
           <Grid size={{ xs: 12, md: 4 }}>
-            <TextField fullWidth label="Location" value={location} onChange={(e) => setLocation(e.target.value)}
-              slotProps={{ input: { startAdornment: <InputAdornment position="start"><LocationOnIcon /></InputAdornment>, sx: { borderRadius: 2 } } }}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }} />
+            <TextField
+              fullWidth label="Job title or keyword" value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && fetchJobs(1)}
+              slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> } }}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+            />
           </Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <TextField
+              fullWidth label="Location" value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && fetchJobs(1)}
+              slotProps={{ input: { startAdornment: <InputAdornment position="start"><LocationOnIcon /></InputAdornment> } }}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+            />
+          </Grid>
+          <Grid size={{ xs: 6, sm: 3, md: 2 }}>
             <FormControl fullWidth>
               <InputLabel>Job Type</InputLabel>
               <Select value={jobType} onChange={(e) => setJobType(e.target.value)} label="Job Type" sx={{ borderRadius: 2 }}>
-                <MenuItem value="">All</MenuItem>
+                <MenuItem value="">All Types</MenuItem>
                 <MenuItem value="Full-time">Full-time</MenuItem>
                 <MenuItem value="Part-time">Part-time</MenuItem>
                 <MenuItem value="Contract">Contract</MenuItem>
@@ -208,13 +475,52 @@ export default function JobsPage() {
               </Select>
             </FormControl>
           </Grid>
+          <Grid size={{ xs: 6, sm: 3, md: 2 }}>
+            <FormControl fullWidth>
+              <InputLabel>Experience</InputLabel>
+              <Select value={experienceLevel} onChange={(e) => setExperienceLevel(e.target.value)} label="Experience" sx={{ borderRadius: 2 }}>
+                <MenuItem value="">All Levels</MenuItem>
+                <MenuItem value="entry">Entry</MenuItem>
+                <MenuItem value="mid">Mid</MenuItem>
+                <MenuItem value="senior">Senior</MenuItem>
+                <MenuItem value="lead">Lead</MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
           <Grid size={{ xs: 12, md: 1 }}>
-            <Button fullWidth variant="contained" onClick={() => fetchJobs(1)}
-              sx={{ height: '56px', borderRadius: 2, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', '&:hover': { background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)' } }}>
-              Search
-            </Button>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button
+                fullWidth variant="contained"
+                onClick={() => fetchJobs(1)}
+                sx={{
+                  height: 56, borderRadius: 2, fontWeight: 700, minWidth: 0,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  '&:hover': { background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)' },
+                }}
+              >
+                Search
+              </Button>
+            </Box>
           </Grid>
         </Grid>
+
+        {/* Active filter chips + clear button */}
+        {hasActiveFilters && (
+          <Box sx={{ mt: 2, display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+            <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>Active filters:</Typography>
+            {debouncedSearchTerm && <Chip size="small" label={`"${debouncedSearchTerm}"`} onDelete={() => setSearchTerm('')} />}
+            {location          && <Chip size="small" label={`📍 ${location}`}           onDelete={() => setLocation('')} />}
+            {jobType           && <Chip size="small" label={jobType}                     onDelete={() => setJobType('')} />}
+            {experienceLevel   && <Chip size="small" label={experienceLevel}             onDelete={() => setExperienceLevel('')} />}
+            <Button
+              size="small" variant="text" startIcon={<FilterListOffIcon />}
+              onClick={clearFilters}
+              sx={{ ml: 0.5, color: '#ef4444', fontWeight: 600, fontSize: '0.75rem' }}
+            >
+              Clear all
+            </Button>
+          </Box>
+        )}
       </Paper>
 
       {error && <Alert severity="error" sx={{ mb: 4 }}>{error}</Alert>}
@@ -224,9 +530,29 @@ export default function JobsPage() {
       ) : jobs.length === 0 ? (
         <Paper sx={{ p: 8, textAlign: 'center', borderRadius: 3, boxShadow: 3 }}>
           <WorkIcon sx={{ fontSize: 64, color: '#cbd5e1', mb: 3 }} />
-          <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>No jobs found</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>Try adjusting your search filters or check back later.</Typography>
-          <Button variant="outlined" onClick={() => { setSearchTerm(''); setLocation(''); setJobType(''); }} sx={{ borderRadius: 2, borderColor: '#667eea', color: '#667eea' }}>Clear Filters</Button>
+          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>No jobs found</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+            {hasActiveFilters ? 'Try adjusting your filters.' : 'No jobs posted yet. Check back later.'}
+          </Typography>
+          {hasActiveFilters && (
+            <Button
+              variant="outlined" onClick={clearFilters}
+              startIcon={<FilterListOffIcon />}
+              sx={{ borderRadius: 2, borderColor: '#667eea', color: '#667eea' }}
+            >
+              Clear Filters
+            </Button>
+          )}
+          {isEmployer && (
+            <Button
+              variant="contained"
+              startIcon={<AddCircleOutlineIcon />}
+              onClick={() => router.push('/jobs/create')}
+              sx={{ ml: 2, borderRadius: 2, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}
+            >
+              Post a Job
+            </Button>
+          )}
         </Paper>
       ) : (
         <>
@@ -236,13 +562,8 @@ export default function JobsPage() {
           {totalPages > 1 && (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 6, gap: 1 }}>
               <Pagination
-                count={totalPages}
-                page={page}
-                onChange={handlePageChange}
-                color="primary"
-                size="large"
-                showFirstButton
-                showLastButton
+                count={totalPages} page={page} onChange={handlePageChange}
+                color="primary" size="large" showFirstButton showLastButton
                 sx={{
                   '& .MuiPaginationItem-root': { borderRadius: 2 },
                   '& .Mui-selected': { background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' },

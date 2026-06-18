@@ -5,7 +5,10 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = neon(process.env.DATABASE_URL!, {
+  fetchConnectionCache: true,
+  connectionTimeoutMillis: 30000,
+});
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
 export async function POST() {
@@ -23,7 +26,7 @@ export async function POST() {
     if (accessToken) {
       try {
         const payload = jwt.verify(accessToken, JWT_SECRET) as { id: string };
-        await sql`DELETE FROM refresh_tokens WHERE user_id = ${payload.id}`;
+        await sql`DELETE FROM refresh_tokens WHERE "userId" = ${payload.id}`;
       } catch {
         // Token might be expired, that's okay
       }

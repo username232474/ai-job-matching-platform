@@ -6,7 +6,10 @@ import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = neon(process.env.DATABASE_URL!, {
+  fetchConnectionCache: true,
+  connectionTimeoutMillis: 30000,
+});
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
 export async function POST() {

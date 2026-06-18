@@ -29,41 +29,39 @@ export async function GET() {
     SELECT
       a.id as application_id,
       a.status,
-      a.match_score,
-      a.applied_at,
-      u.id as seeker_id,
+      a."appliedAt",
+      a."jobSeekerId" as seeker_id,
       u.name as seeker_name,
       u.email as seeker_email,
       j.id as job_id,
       j.title as job_title,
       j.location as job_location
     FROM applications a
-    JOIN jobs j ON a.job_id = j.id
-    JOIN users u ON a.seeker_id = u.id
-    WHERE j.employer_id = ${user.id}
-    ORDER BY a.match_score DESC NULLS LAST, a.applied_at DESC
+    JOIN jobs j ON a."jobId" = j.id
+    JOIN users u ON a."jobSeekerId" = u.id
+    WHERE j."employerId" = ${user.id}
+    ORDER BY a."appliedAt" DESC
     LIMIT 50
   `;
 
   const seekerIds = [...new Set(rawApplications.map((row: any) => row.seeker_id))];
 
   const skillsRows = seekerIds.length > 0 ? await sql`
-    SELECT us.user_id, s.name
-    FROM user_skills us
-    JOIN skills s ON us.skill_id = s.id
-    WHERE us.user_id = ANY(${seekerIds})
+    SELECT jss."jobSeekerId", s.name
+    FROM job_seeker_skills jss
+    JOIN skills s ON jss."skillId" = s.id
+    WHERE jss."jobSeekerId" = ANY(${seekerIds})
   ` : [];
 
   const skillMap: Record<number, string[]> = {};
   skillsRows.forEach((row: any) => {
-    skillMap[row.user_id] = [...(skillMap[row.user_id] || []), row.name];
+    skillMap[row.jobSeekerId] = [...(skillMap[row.jobSeekerId] || []), row.name];
   });
 
   const candidates = rawApplications.map((row: any) => ({
     application_id: row.application_id,
     status: row.status,
-    match_score: row.match_score !== null ? Number(row.match_score) : null,
-    applied_at: row.applied_at,
+    applied_at: row.appliedAt,
     seeker_id: row.seeker_id,
     seeker_name: row.seeker_name,
     seeker_email: row.seeker_email,

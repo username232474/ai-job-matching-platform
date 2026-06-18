@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
     // Get job requirements
     const job = await sql`
-      SELECT * FROM jobs WHERE id = ${jobId} AND employer_id = ${user.id}
+      SELECT * FROM jobs WHERE id = ${jobId} AND "employerId" = ${user.id}
     `;
 
     if (job.length === 0) {
@@ -42,38 +42,37 @@ export async function POST(request: Request) {
     const jobSkills = await sql`
       SELECT s.id, s.name, js.importance
       FROM job_skills js
-      JOIN skills s ON js.skill_id = s.id
-      WHERE js.job_id = ${jobId}
+      JOIN skills s ON js."skillId" = s.id
+      WHERE js."jobId" = ${jobId}
     `;
 
     // Get all applicants for this job
     const applicants = await sql`
       SELECT 
         a.id as application_id,
-        a.match_score,
         a.status,
-        a.applied_at,
-        u.id as user_id,
+        a."appliedAt",
+        a."jobSeekerId" as user_id,
         u.name,
         u.email,
         p.bio,
         p.location,
-        p.resume_url,
-        p.github_url,
-        p.linkedin_url
+        p."resumeUrl",
+        p."githubUrl",
+        p."linkedinUrl"
       FROM applications a
-      JOIN users u ON a.seeker_id = u.id
-      LEFT JOIN job_seeker_profiles p ON u.id = p.user_id
-      WHERE a.job_id = ${jobId}
+      JOIN users u ON a."jobSeekerId" = u.id
+      LEFT JOIN job_seeker_profiles p ON u.id = p."userId"
+      WHERE a."jobId" = ${jobId}
     `;
 
     // Get skills for each applicant
     const rankedCandidates = await Promise.all(applicants.map(async (applicant) => {
       const skills = await sql`
-        SELECT s.name, us.proficiency, us.years_of_experience
-        FROM user_skills us
-        JOIN skills s ON us.skill_id = s.id
-        WHERE us.user_id = ${applicant.user_id}
+        SELECT s.name, jss.proficiency, jss."yearsOfExperience"
+        FROM job_seeker_skills jss
+        JOIN skills s ON jss."skillId" = s.id
+        WHERE jss."jobSeekerId" = ${applicant.user_id}
       `;
 
       // Calculate skill match

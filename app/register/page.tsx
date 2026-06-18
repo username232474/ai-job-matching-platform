@@ -62,11 +62,11 @@ export default function RegisterPage() {
         throw new Error(data.error || 'Registration failed');
       }
 
-      // Redirect to dashboard on successful registration
-      router.push('/dashboard');
+      // Route through onboarding so the auth state re-hydrates via /api/auth/me
+      router.push('/onboarding');
       router.refresh();
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Registration failed';
+      const errorMessage = err instanceof Error ? err.message : 'Registration failed. Please try again.';
       setError(errorMessage);
       setLoading(false);
     }
