@@ -43,10 +43,16 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    if (profileRows.length === 0) {
+      return NextResponse.json({ education: [] });
+    }
+    const profileId = String(profileRows[0].id);
+
     const education = await sql`
       SELECT * FROM education 
-      WHERE user_id = ${user.id} 
-      ORDER BY start_date DESC
+      WHERE "jobSeekerId" = ${profileId}
+      ORDER BY "startDate" DESC
     `;
 
     return NextResponse.json({ education });
@@ -77,16 +83,39 @@ export async function POST(request: Request) {
       );
     }
 
+    // Get or create job seeker profile
+    let profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    let profileId: string;
+    
+    if (profileRows.length === 0) {
+      const pid = newId('jsp');
+      try {
+        await sql`
+          INSERT INTO job_seeker_profiles (id, "userId", "createdAt", "updatedAt")
+          VALUES (${pid}, ${user.id}, NOW(), NOW())
+        `;
+        profileId = pid;
+      } catch {
+        profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+        if (profileRows.length === 0) {
+          return NextResponse.json({ error: 'Could not create profile. Please complete onboarding.' }, { status: 400 });
+        }
+        profileId = String(profileRows[0].id);
+      }
+    } else {
+      profileId = String(profileRows[0].id);
+    }
+
     const eduId = newId('edu');
     const result = await sql`
       INSERT INTO education (
-        id, user_id, institution, degree, field, gpa,
-        start_date, end_date, description, created_at, updated_at
+        id, "jobSeekerId", institution, degree, field, gpa,
+        "startDate", "endDate", description, "createdAt", "updatedAt"
       )
       VALUES (
-        ${eduId}, ${user.id}, ${institution}, ${degree}, ${field || null},
+        ${eduId}, ${profileId}, ${institution}, ${degree}, ${field || null},
         ${gpa ? parseFloat(String(gpa)) : null},
-        ${new Date(startDate)}, ${endDate ? new Date(endDate) : null},
+        ${new Date(startDate).toISOString()}, ${endDate ? new Date(endDate).toISOString() : null},
         ${description || null}, NOW(), NOW()
       )
       RETURNING *
@@ -110,6 +139,12 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    if (profileRows.length === 0) {
+      return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
+    }
+    const profileId = String(profileRows[0].id);
+
     const body = await request.json();
     const { id, institution, degree, field, gpa, startDate, endDate, description } = body;
 
@@ -127,11 +162,11 @@ export async function PUT(request: Request) {
         degree = ${degree},
         field = ${field || null},
         gpa = ${gpa ? parseFloat(String(gpa)) : null},
-        start_date = ${new Date(startDate)},
-        end_date = ${endDate ? new Date(endDate) : null},
+        "startDate" = ${new Date(startDate).toISOString()},
+        "endDate" = ${endDate ? new Date(endDate).toISOString() : null},
         description = ${description || null},
-        updated_at = NOW()
-      WHERE id = ${id} AND user_id = ${user.id}
+        "updatedAt" = NOW()
+      WHERE id = ${id} AND "jobSeekerId" = ${profileId}
     `;
 
     return NextResponse.json({ success: true });
@@ -152,6 +187,12 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    if (profileRows.length === 0) {
+      return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
+    }
+    const profileId = String(profileRows[0].id);
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
@@ -161,7 +202,7 @@ export async function DELETE(request: Request) {
 
     await sql`
       DELETE FROM education
-      WHERE id = ${id} AND user_id = ${user.id}
+      WHERE id = ${id} AND "jobSeekerId" = ${profileId}
     `;
 
     return NextResponse.json({ success: true });

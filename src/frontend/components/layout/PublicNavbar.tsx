@@ -35,9 +35,8 @@ export function PublicNavbar() {
       position="sticky"
       elevation={0}
       sx={{
-        bgcolor: "rgba(255,255,255,0.98)",
-        backdropFilter: "blur(10px)",
-        borderBottom: "1px solid rgba(0,0,0,0.07)",
+        bgcolor: "white",
+        borderBottom: "1px solid #e2e8f0",
         color: "#1e293b",
       }}
     >
