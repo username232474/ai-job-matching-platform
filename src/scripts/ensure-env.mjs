@@ -1,6 +1,6 @@
 /**
  * Ensures .env.local has required variables.
- * Run: node scripts/ensure-env.mjs
+ * Run: npm run env:check
  */
 import { config } from 'dotenv';
 import fs from 'fs';
@@ -19,6 +19,17 @@ function ensureLine(key, value) {
   content += `${content.endsWith('\n') || content.length === 0 ? '' : '\n'}${key}=${value}\n`;
   changed = true;
   console.log(`✓ Added ${key} to .env.local`);
+}
+
+function setLine(key, value) {
+  const re = new RegExp(`^${key}=.*$`, 'm');
+  if (re.test(content)) {
+    content = content.replace(re, `${key}=${value}`);
+    changed = true;
+    console.log(`✓ Updated ${key} in .env.local`);
+    return;
+  }
+  ensureLine(key, value);
 }
 
 if (!process.env.DATABASE_URL) {
@@ -43,7 +54,12 @@ if (!/^NEXT_PUBLIC_APP_URL=/m.test(content)) {
 }
 
 if (!/^USE_TRANSFORMERS=/m.test(content)) {
-  ensureLine('USE_TRANSFORMERS', 'false');
+  ensureLine('USE_TRANSFORMERS', 'true');
+}
+
+// Recommend real embeddings for AI search quality (safe: hash fallback remains in code)
+if (process.env.USE_TRANSFORMERS === 'false') {
+  console.log('ℹ USE_TRANSFORMERS=false — semantic search uses fast hash embeddings. Set true for MiniLM quality.');
 }
 
 if (changed) {
@@ -51,11 +67,19 @@ if (changed) {
   config({ path: envPath, override: true });
 }
 
+const storageConfigured =
+  !!(process.env.R2_BUCKET && process.env.R2_ENDPOINT) ||
+  !!(process.env.AWS_S3_BUCKET && process.env.AWS_ACCESS_KEY_ID);
+
 console.log(`
 Environment check passed:
-  DATABASE_URL  ✓
-  JWT_SECRET    ✓
+  DATABASE_URL         ✓
+  JWT_SECRET           ✓
   NEXT_PUBLIC_APP_URL  ${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}
+  USE_TRANSFORMERS     ${process.env.USE_TRANSFORMERS ?? 'true'}
+  Cloud storage        ${storageConfigured ? '✓ configured' : '○ local uploads only (public/uploads/resumes)'}
+  Redis (queues)       ${process.env.REDIS_URL ? '✓' : '○ optional — sync fallback'}
+  RESEND (email)       ${process.env.RESEND_API_KEY ? '✓' : '○ optional'}
 
 Next: npm run setup:demo
 `);

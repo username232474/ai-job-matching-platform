@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
+import { getUserSkills } from '@backend/lib/skills/queries';
 
 const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';
@@ -35,12 +36,12 @@ export async function POST(request: Request) {
     `;
 
     // Get candidate skills
-    const candidateSkills = await sql`
-      SELECT s.name, us.proficiency, us.years_of_experience
-      FROM user_skills us
-      JOIN skills s ON us.skill_id = s.id
-      WHERE us.user_id = ${candidateId}
-    `;
+    const candidateSkillRows = await getUserSkills(candidateId);
+    const candidateSkills = candidateSkillRows.map((s) => ({
+      name: s.name,
+      proficiency: s.proficiency ?? 'intermediate',
+      years_of_experience: s.yearsOfExperience ?? 0,
+    }));
 
     // Calculate match explanation
     const matched = [];

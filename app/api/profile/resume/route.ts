@@ -155,14 +155,24 @@ export async function POST(request: Request) {
 
     const resumeJsonStr = structuredResume ? JSON.stringify(structuredResume) : null;
 
-    // Update resumeUrl and resumeJson in database
-    await sql`
-      UPDATE job_seeker_profiles
-      SET resume_url = ${resumeUrl},
-          resume_json = ${resumeJsonStr},
-          updated_at = NOW()
-      WHERE user_id = ${user.id}
-    `;
+    // Update resumeUrl and resumeJson — try Drizzle camelCase, then legacy snake_case
+    try {
+      await sql`
+        UPDATE job_seeker_profiles
+        SET "resumeUrl" = ${resumeUrl},
+            "resumeJson" = ${resumeJsonStr},
+            "updatedAt" = NOW()
+        WHERE "userId" = ${user.id}
+      `;
+    } catch {
+      await sql`
+        UPDATE job_seeker_profiles
+        SET resume_url = ${resumeUrl},
+            resume_json = ${resumeJsonStr},
+            updated_at = NOW()
+        WHERE user_id = ${user.id}
+      `;
+    }
 
     return NextResponse.json({ 
       resumeUrl,

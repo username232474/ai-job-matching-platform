@@ -1,71 +1,122 @@
 import { neon } from '@neondatabase/serverless';
-import { embeddings } from '../ai/embeddings';
+import { generateEmbedding, embeddingFromJson } from '@backend/lib/matching/embeddings';
 
 const sql = neon(process.env.DATABASE_URL!);
 
-interface SemanticSearchResult {
-  job: any;
+export interface SemanticSearchResult {
+  job: Record<string, unknown>;
   similarity: number;
 }
 
 export class SemanticSearchService {
+  /**
+   * Search jobs by embedding vector using pgvector cosine similarity.
+   * Falls back to keyword + recency sort if no embedding is provided.
+   */
   async searchJobs(
-    queryEmbedding: number[] | string,
+    queryEmbedding: number[] | string | null,
     limit = 10,
-    threshold = 0.5
+    threshold = 0.4
   ): Promise<SemanticSearchResult[]> {
-    try {
-      const embeddingArray = Array.isArray(queryEmbedding)
+    // pgvector path — requires profileEmbedding to be a real vector
+    if (queryEmbedding) {
+      const vectorStr = Array.isArray(queryEmbedding)
         ? `[${queryEmbedding.join(',')}]`
         : queryEmbedding;
-
-      // Fallback to keyword search if pgvector not available
       try {
-        const results = await sql`
-          SELECT j.*, ep.company_name as company
+        const rows = await sql`
+          SELECT j.*,
+                 ep."companyName" AS company,
+                 1 - ("jobEmbedding" <=> ${vectorStr}::vector) AS similarity
           FROM jobs j
-          LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-          WHERE j.is_active = true
-          ORDER BY j.created_at DESC
+          LEFT JOIN employer_profiles ep ON ep."userId" = j."employerId"
+          WHERE j."isActive" = true
+            AND j."jobEmbedding" IS NOT NULL
+            AND 1 - ("jobEmbedding" <=> ${vectorStr}::vector) >= ${threshold}
+          ORDER BY "jobEmbedding" <=> ${vectorStr}::vector
           LIMIT ${limit}
         `;
-        return results.map((row: any) => ({ job: row, similarity: 0.5 }));
+        if (rows.length > 0) {
+          return rows.map((row) => ({
+            job: row as Record<string, unknown>,
+            similarity: Math.min(1, Math.max(0, Number(row.similarity ?? 0.5))),
+          }));
+        }
       } catch (pgErr) {
-        console.warn('Semantic search pgvector error, falling back:', pgErr);
-        const results = await sql`
-          SELECT j.*, ep.company_name as company
-          FROM jobs j LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-          WHERE j.is_active = true ORDER BY j.created_at DESC LIMIT ${limit}
-        `;
-        return results.map((row: any) => ({ job: row, similarity: 0.5 }));
+        // pgvector not available or no vectors yet — fall through to keyword search
+        console.warn('pgvector search unavailable, falling back to keyword search:', (pgErr as Error).message);
       }
+    }
+
+    // Keyword / recency fallback
+    try {
+      const rows = await sql`
+        SELECT j.*, ep."companyName" AS company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep."userId" = j."employerId"
+        WHERE j."isActive" = true
+        ORDER BY j."createdAt" DESC
+        LIMIT ${limit}
+      `;
+      return rows.map((row) => ({
+        job: row as Record<string, unknown>,
+        similarity: 0.5,
+      }));
     } catch (error) {
-      console.error('Semantic search error:', error);
+      console.error('Semantic search fallback error:', error);
       return [];
     }
   }
 
+  /**
+   * Search candidates matching a job embedding.
+   */
   async searchCandidates(
-    jobEmbedding: number[] | string,
+    jobEmbedding: number[] | string | null,
     limit = 10,
-    threshold = 0.5
-  ): Promise<any[]> {
+    threshold = 0.4
+  ): Promise<Record<string, unknown>[]> {
+    if (jobEmbedding) {
+      const vectorStr = Array.isArray(jobEmbedding)
+        ? `[${jobEmbedding.join(',')}]`
+        : jobEmbedding;
+      try {
+        const rows = await sql`
+          SELECT p.*, u.name, u.email,
+                 1 - ("profileEmbedding" <=> ${vectorStr}::vector) AS similarity
+          FROM job_seeker_profiles p
+          JOIN users u ON u.id = p."userId"
+          WHERE p."profileEmbedding" IS NOT NULL
+            AND 1 - ("profileEmbedding" <=> ${vectorStr}::vector) >= ${threshold}
+          ORDER BY "profileEmbedding" <=> ${vectorStr}::vector
+          LIMIT ${limit}
+        `;
+        if (rows.length > 0) return rows as Record<string, unknown>[];
+      } catch {
+        // fall through
+      }
+    }
+
+    // Fallback: most recently updated profiles
     try {
-      const results = await sql`
+      const rows = await sql`
         SELECT p.*, u.name, u.email
         FROM job_seeker_profiles p
-        JOIN users u ON u.id = p.user_id
-        WHERE p.user_id IS NOT NULL
-        ORDER BY p.created_at DESC
+        JOIN users u ON u.id = p."userId"
+        ORDER BY p."updatedAt" DESC
         LIMIT ${limit}
       `;
-      return results;
+      return rows as Record<string, unknown>[];
     } catch (error) {
       console.error('Candidate search error:', error);
       return [];
     }
   }
 
+  /**
+   * Hybrid search: text query → embedding → pgvector + keyword filter.
+   * Final score = 0.65 × semantic + 0.25 × keyword + 0.10 × behavioral
+   */
   async hybridSearch(
     query: string,
     filters: {
@@ -73,30 +124,70 @@ export class SemanticSearchService {
       jobType?: string;
       experienceLevel?: string;
       salaryMin?: number;
-      salaryMax?: number;
+      userId?: string;
     } = {},
     limit = 10
   ): Promise<SemanticSearchResult[]> {
     try {
-      // Build conditions safely using tagged template
+      // Generate query embedding
+      const queryVector = await generateEmbedding(query).catch(() => null);
+
+      // Get behavioral boost if userId provided
+      const behavioralBoosts: Record<string, number> = {};
+      if (filters.userId) {
+        const { behavioralLearning } = await import('@backend/lib/ai/behavioral-learning');
+        const interacted = await behavioralLearning.getRecentlyInteractedJobIds(filters.userId);
+        // Jobs already applied/saved get slight boost
+        interacted.forEach((id) => { behavioralBoosts[id] = 0.05; });
+      }
+
+      const loc = filters.location ? `%${filters.location}%` : null;
+      const jt  = filters.jobType ?? null;
+      const el  = filters.experienceLevel ?? null;
+      const sm  = filters.salaryMin ?? null;
+
       const rows = await sql`
-        SELECT j.*, ep.company_name as company
+        SELECT j.*, ep."companyName" AS company
         FROM jobs j
-        LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-        WHERE j.is_active = true
+        LEFT JOIN employer_profiles ep ON ep."userId" = j."employerId"
+        WHERE j."isActive" = true
           AND (
-            j.title ILIKE ${'%' + query + '%'}
+            j.title       ILIKE ${'%' + query + '%'}
             OR j.description ILIKE ${'%' + query + '%'}
           )
-          AND (${filters.location ?? null} IS NULL OR j.location ILIKE ${'%' + (filters.location ?? '') + '%'})
-          AND (${filters.jobType ?? null} IS NULL OR j.job_type = ${filters.jobType ?? null})
-          AND (${filters.experienceLevel ?? null} IS NULL OR j.experience_level = ${filters.experienceLevel ?? null})
-          AND (${filters.salaryMin ?? null} IS NULL OR j.salary_min >= ${filters.salaryMin ?? null})
-          AND (${filters.salaryMax ?? null} IS NULL OR j.salary_max <= ${filters.salaryMax ?? null})
-        ORDER BY j.created_at DESC
-        LIMIT ${limit}
+          AND (${loc} IS NULL OR j.location ILIKE ${loc ?? ''})
+          AND (${jt}  IS NULL OR j."jobType"          = ${jt  ?? ''})
+          AND (${el}  IS NULL OR j."experienceLevel"  = ${el  ?? ''})
+          AND (${sm}  IS NULL OR j."salaryMin"        >= ${sm ?? 0})
+        ORDER BY j."createdAt" DESC
+        LIMIT ${limit * 2}
       `;
-      return rows.map((row: any) => ({ job: row, similarity: 0.7 }));
+
+      // Compute hybrid scores
+      const results: SemanticSearchResult[] = await Promise.all(
+        rows.map(async (row) => {
+          let semanticScore = 0.5;
+          if (queryVector && row.jobEmbedding) {
+            const jobVec = typeof row.jobEmbedding === 'string'
+              ? embeddingFromJson(row.jobEmbedding)
+              : null;
+            if (jobVec) {
+              const { cosineSimilarity } = await import('@backend/lib/matching/similarity');
+              semanticScore = cosineSimilarity(queryVector, jobVec);
+            }
+          }
+          // Keyword score: simple title match
+          const keywordScore = String(row.title ?? '').toLowerCase().includes(query.toLowerCase()) ? 1.0 : 0.5;
+          const behavioralScore = behavioralBoosts[String(row.id)] ?? 0;
+
+          const finalScore = 0.65 * semanticScore + 0.25 * keywordScore + 0.10 * behavioralScore;
+          return { job: row as Record<string, unknown>, similarity: Math.min(1, finalScore) };
+        })
+      );
+
+      return results
+        .sort((a, b) => b.similarity - a.similarity)
+        .slice(0, limit);
     } catch (error) {
       console.error('Hybrid search error:', error);
       return [];

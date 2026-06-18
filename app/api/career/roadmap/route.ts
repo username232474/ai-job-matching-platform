@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
+import { getUserSkills } from '@backend/lib/skills/queries';
 
 const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';
@@ -75,25 +76,21 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get user's skills and experience
-    const userSkills = await sql`
-      SELECT s.name, us.proficiency, us.years_of_experience
-      FROM user_skills us
-      JOIN skills s ON us.skill_id = s.id
-      WHERE us.user_id = ${user.id}
-    `;
+    const userSkillRows = await getUserSkills(user.id);
+    const userSkills = userSkillRows.map((s) => ({
+      name: s.name,
+      proficiency: s.proficiency ?? 'intermediate',
+      years_of_experience: s.yearsOfExperience ?? 0,
+    }));
 
-    // Calculate total experience
-    const experience = await sql`
-      SELECT COALESCE(SUM(years_of_experience), 0) as total_years
-      FROM user_skills
-      WHERE user_id = ${user.id}
-    `;
-    const totalYears = parseFloat(experience[0]?.total_years) || 0;
+    const totalYears = userSkillRows.reduce(
+      (sum, s) => sum + (s.yearsOfExperience ?? 0),
+      0
+    );
 
     // Detect career path based on skills
     let detectedPath = 'Software Engineer';
-    const skillNames = userSkills.map(s => s.name.toLowerCase());
+    const skillNames = userSkills.map((s) => s.name.toLowerCase());
     
     if (skillNames.some(s => ['python', 'machine learning', 'tensorflow', 'pytorch', 'data science'].includes(s))) {
       detectedPath = 'Data Scientist';

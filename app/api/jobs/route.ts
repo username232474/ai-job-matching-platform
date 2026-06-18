@@ -29,6 +29,7 @@ export async function GET(request: Request) {
     const limit = limitParam ? Math.min(100, Math.max(1, parseInt(limitParam, 10) || 20)) : null;
     const page = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10));
     const pageSize = Math.min(50, Math.max(1, parseInt(searchParams.get('pageSize') ?? '9', 10)));
+    const includeMatch = searchParams.get('includeMatch') === '1';
 
     // Single job by ID
     if (id) {
@@ -50,7 +51,7 @@ export async function GET(request: Request) {
     }
 
     // Fetch all active jobs with company names
-    let rows = await sql`
+    const rows = await sql`
       SELECT j.*, ep."companyName" as company, ep."companyName" as employer_company
       FROM jobs j
       LEFT JOIN employer_profiles ep ON ep."userId" = j."employerId"
@@ -92,7 +93,7 @@ export async function GET(request: Request) {
     const paginated = jobs.slice((page - 1) * pageSize, page * pageSize);
 
     // Map to consistent shape for frontend — DB columns are camelCase
-    const mapped = paginated.map(j => ({
+    let mapped = paginated.map(j => ({
       id: j.id,
       title: j.title,
       companyName: j.company ?? j.employer_company ?? 'Company',
@@ -113,7 +114,37 @@ export async function GET(request: Request) {
       createdAt: j.createdAt,
       created_at: j.createdAt,
       employerId: j.employerId,
-    }));
+      jobEmbedding: j.jobEmbedding,
+      job_embedding: j.jobEmbedding,
+    })) as Array<Record<string, unknown> & { matchScore?: number; matchExplanation?: unknown }>;
+
+    const user = await getUser();
+    const isJobSeeker =
+      includeMatch &&
+      user &&
+      (user.role === 'job_seeker' || user.role.toLowerCase().includes('seeker'));
+
+    if (isJobSeeker) {
+      const { explainJobMatch } = await import('@backend/lib/matching/explain');
+      mapped = await Promise.all(
+        mapped.map(async (job) => {
+          try {
+            const explanation = await explainJobMatch(user!.id, job as Record<string, unknown>);
+            if (!explanation) return job;
+            return {
+              ...job,
+              matchScore: explanation.matchScore,
+              matchExplanation: explanation,
+            };
+          } catch {
+            return job;
+          }
+        })
+      );
+      mapped.sort(
+        (a, b) => Number((b as { matchScore?: number }).matchScore ?? 0) - Number((a as { matchScore?: number }).matchScore ?? 0)
+      );
+    }
 
     return NextResponse.json({ jobs: mapped, total, page, pageSize, totalPages });
   } catch (error) {

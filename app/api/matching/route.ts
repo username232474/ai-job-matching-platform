@@ -4,6 +4,7 @@ import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
+import { getUserSkillNames } from '@backend/lib/skills/queries';
 
 const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';
@@ -23,25 +24,21 @@ export async function GET(req: Request) {
   const jobId = searchParams.get('jobId');
   if (!jobId) return NextResponse.json({ error: 'jobId required' }, { status: 400 });
 
-  // Job skills (from job_skills + skills tables)
+  // Get job skills — camelCase columns
   const jobSkillsRes = await sql`
     SELECT s.name FROM job_skills js
-    JOIN skills s ON js.skill_id = s.id
-    WHERE js.job_id = ${jobId}
-  `;
-
-  // User skills via user_skills join table (not job_seeker_skills)
-  const userSkillsRes = await sql`
-    SELECT s.name FROM user_skills us
-    JOIN skills s ON us.skill_id = s.id
-    WHERE us.user_id = ${user.id}
+    JOIN skills s ON s.id = js."skillId"
+    WHERE js."jobId" = ${jobId}
   `.catch(() => []);
 
-  const jobSkills = jobSkillsRes.map((r: any) => String(r.name).toLowerCase());
-  const userSkills = userSkillsRes.map((r: any) => String(r.name).toLowerCase());
+  const jobSkills = jobSkillsRes.map((r: { name: unknown }) => String(r.name).toLowerCase());
+  const userSkills = (await getUserSkillNames(user.id)).map((name) => name.toLowerCase());
 
-  const matched = jobSkills.filter(s => userSkills.includes(s));
-  const matchPct = jobSkills.length > 0
+  const matched   = jobSkills.filter((s) => userSkills.some(
+    (us) => us === s || us.includes(s) || s.includes(us)
+  ));
+  const missing   = jobSkills.filter((s) => !matched.includes(s));
+  const matchPct  = jobSkills.length > 0
     ? Math.round((matched.length / jobSkills.length) * 100)
     : 0;
 
@@ -49,7 +46,9 @@ export async function GET(req: Request) {
     match: {
       score: matchPct,
       matchingSkills: matched,
-      missingSkills: jobSkills.filter(s => !userSkills.includes(s)),
-    }
+      missingSkills: missing,
+      totalJobSkills: jobSkills.length,
+      totalUserSkills: userSkills.length,
+    },
   });
 }

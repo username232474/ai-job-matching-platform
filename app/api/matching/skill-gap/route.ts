@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
+import { getUserSkillNames } from '@backend/lib/skills/queries';
 
 const sql = neon(process.env.DATABASE_URL!);
 
@@ -39,18 +40,12 @@ async function analyzeGap(userId: string, jobId: string) {
       WHERE js.job_id = ${jobId}
     `;
 
-    const userSkillsRes = await sql`
-      SELECT s.name FROM user_skills us
-      JOIN skills s ON s.id = us.skill_id
-      WHERE us.user_id = ${userId}
-    `.catch(() => []);
-
-    const jobSkills = jobSkillsRes.map(r => String(r.name).toLowerCase());
-    const userSkills = userSkillsRes.map((r: any) => String(r.name).toLowerCase());
+    const userSkills = (await getUserSkillNames(userId)).map((name) => name.toLowerCase());
 
     const matched = jobSkillsRes.filter(js => userSkills.includes(String(js.name).toLowerCase())).map(js => js.name);
     const missing = jobSkillsRes.filter(js => !userSkills.includes(String(js.name).toLowerCase())).map(js => js.name);
-    const score = jobSkills.length > 0 ? Math.round((matched.length / jobSkills.length) * 100) : 0;
+    const jobSkillNames = jobSkillsRes.map((js) => String(js.name).toLowerCase());
+    const score = jobSkillNames.length > 0 ? Math.round((matched.length / jobSkillNames.length) * 100) : 0;
 
     const resources = (missing as string[]).slice(0, 5).map(skill => ({
       skill,

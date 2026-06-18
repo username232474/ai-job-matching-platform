@@ -21,6 +21,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import HomeIcon from '@mui/icons-material/Home';
+import { MatchExplanation, type MatchExplanationData } from '@/components/jobs/MatchExplanation';
 
 const PAGE_SIZE = 9;
 
@@ -28,6 +29,7 @@ interface Job {
   id: string; title: string; description: string; location: string;
   salary_min?: number; salary_max?: number; job_type: string;
   experience_level: string; company: string; created_at: string; matchScore?: number;
+  matchExplanation?: MatchExplanationData;
 }
 
 function normalizeJob(row: Record<string, unknown>): Job {
@@ -43,6 +45,7 @@ function normalizeJob(row: Record<string, unknown>): Job {
     company: String(row.company ?? row.companyName ?? row.employer_company ?? 'Company'),
     created_at: String(row.created_at ?? row.createdAt ?? ''),
     matchScore: row.matchScore != null ? Number(row.matchScore) : undefined,
+    matchExplanation: row.matchExplanation as MatchExplanationData | undefined,
   };
 }
 
@@ -118,8 +121,28 @@ const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveT
           ) : null}
         </Box>
 
-        {/* AI match badge */}
-        {job.matchScore != null && job.matchScore > 0 && (
+        {/* AI match explanation — job seekers with profile */}
+        {isJobSeeker && job.matchExplanation && (
+          <Box sx={{ mb: 2 }}>
+            <MatchExplanation data={job.matchExplanation} compact />
+          </Box>
+        )}
+
+        {/* Simple match badge fallback */}
+        {isJobSeeker && !job.matchExplanation && job.matchScore != null && job.matchScore > 0 && (
+          <Box sx={{ mb: 2 }}>
+            <Chip
+              icon={<TrendingUpIcon sx={{ fontSize: '14px !important' }} />}
+              label={`${Math.round(job.matchScore)}% match`}
+              size="small"
+              color={job.matchScore >= 70 ? 'success' : 'warning'}
+              sx={{ fontSize: '0.7rem' }}
+            />
+          </Box>
+        )}
+
+        {/* Legacy badge for non-seekers */}
+        {!isJobSeeker && job.matchScore != null && job.matchScore > 0 && (
           <Box sx={{ mb: 2 }}>
             <Chip
               icon={<TrendingUpIcon sx={{ fontSize: '14px !important' }} />}
@@ -259,12 +282,13 @@ export default function JobsPage() {
       }
 
       const params = new URLSearchParams({ page: String(currentPage), pageSize: String(PAGE_SIZE) });
+      if (isJobSeeker) params.append('includeMatch', '1');
       if (debouncedSearchTerm) params.append('search', debouncedSearchTerm);
       if (location)         params.append('location', location);
       if (jobType)          params.append('jobType', jobType);
       if (experienceLevel)  params.append('experienceLevel', experienceLevel);
 
-      const res = await fetch(`/api/jobs?${params}`);
+      const res = await fetch(`/api/jobs?${params}`, { credentials: 'include' });
       const data = await res.json();
       if (res.ok) {
         setJobs((data.jobs || []).map((j: Record<string, unknown>) => normalizeJob(j)));

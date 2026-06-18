@@ -5,6 +5,7 @@
  */
 
 import { neon } from '@neondatabase/serverless';
+import { getUserSkillNames } from '@backend/lib/skills/queries';
 
 const sql = neon(process.env.DATABASE_URL!);
 
@@ -52,14 +53,7 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
       return `Please [log in](/login) first so I can analyze your profile and skill gaps.`;
     }
     try {
-      // Get user's skills
-      const userSkills = await sql`
-        SELECT s.name FROM user_skills us
-        JOIN skills s ON s.id = us.skill_id
-        JOIN job_seeker_profiles jsp ON jsp.id = jss.seeker_id
-        WHERE jsp.user_id = ${user.id}
-      `;
-      const skillNames = userSkills.map((s) => s.name as string);
+      const skillNames = await getUserSkillNames(user.id);
 
       // Get top 3 missing skills from active jobs
       let missingSkills: Array<{ name: string; demand: number }> = [];
@@ -70,10 +64,7 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
           JOIN skills s ON s.id = js.skill_id
           JOIN jobs j ON j.id = js.job_id
           WHERE j.is_active = true
-          AND s.name NOT IN (SELECT s2.name FROM user_skills us2
-            JOIN skills s2 ON s2.id = us2.skill_id
-            JOIN job_seeker_profiles jsp2 ON jsp2.id = jss2.seeker_id
-            WHERE jsp2.user_id = ${user.id})
+          AND NOT (LOWER(s.name) = ANY(${skillNames.map((k) => k.toLowerCase())}))
           GROUP BY s.name ORDER BY demand DESC LIMIT 3
         ` as Array<{ name: string; demand: number }>;
       } else {
@@ -128,15 +119,7 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
       return `[Sign up or log in](/login) to get personalized AI job recommendations based on your skills and experience.`;
     }
     try {
-      // Get user skills for keyword matching
-      const userSkills = await sql`
-        SELECT s.name FROM user_skills us
-        JOIN skills s ON s.id = us.skill_id
-        JOIN job_seeker_profiles jsp ON jsp.id = jss.seeker_id
-        WHERE jsp.user_id = ${user.id}
-        LIMIT 3
-      `;
-      const skillKeywords = userSkills.map((s) => s.name as string);
+      const skillKeywords = await getUserSkillNames(user.id);
 
       let jobs: any[];
       if (skillKeywords.length > 0) {

@@ -67,14 +67,24 @@ export async function GET(request: Request) {
       return NextResponse.json({ jobs: [], total: 0, page, pageSize });
     }
 
-    // Fetch full job details for the matched IDs
-    const ids = similarJobs.map((j) => parseInt(j.id, 10));
-    const rows = await sql`
-      SELECT j.*, ep.company_name as employer_company
-      FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-      WHERE j.id = ANY(${ids})
-    `;
+    // Fetch full job details for the matched IDs (text or numeric)
+    const ids = similarJobs.map((j) => j.id);
+    let rows: Record<string, unknown>[] = [];
+    try {
+      rows = (await sql`
+        SELECT j.*, ep."companyName" as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j.id = ANY(${ids})
+      `) as Record<string, unknown>[];
+    } catch {
+      rows = (await sql`
+        SELECT j.*, ep.company_name as employer_company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+        WHERE j.id::text = ANY(${ids})
+      `) as Record<string, unknown>[];
+    }
 
     // Build a similarity map for ordering
     const simMap = new Map(similarJobs.map((j) => [j.id, j.similarity]));

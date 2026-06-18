@@ -42,12 +42,21 @@ export async function GET(request: NextRequest) {
 
     const topSkills = await sql`
       SELECT s.name, COUNT(*) as count
-      FROM user_skills us
-      JOIN skills s ON s.id = us.skill_id
+      FROM job_seeker_skills jss
+      JOIN skills s ON s.id = jss."skillId"
       GROUP BY s.name
       ORDER BY count DESC
       LIMIT 10
-    `;
+    `.catch(() =>
+      sql`
+        SELECT s.name, COUNT(*) as count
+        FROM user_skills us
+        JOIN skills s ON s.id = us.skill_id
+        GROUP BY s.name
+        ORDER BY count DESC
+        LIMIT 10
+      `
+    );
 
     const recentActivity = await sql`
       SELECT 'user' as type, name as label, created_at as time FROM users ORDER BY created_at DESC LIMIT 5

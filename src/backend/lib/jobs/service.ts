@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { generateEmbedding, embeddingToJson, embeddingFromJson } from '@backend/lib/matching/embeddings';
 import { newId } from '@backend/lib/db/ids';
 import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
+import { getUserSkills as fetchUserSkillsFromDb } from '@backend/lib/skills/queries';
 import { mapJobRow } from './serialize';
 import type { Job, JobSkill } from '@shared/types/jobs';
 
@@ -13,8 +14,8 @@ export async function getJobSkills(jobId: string): Promise<JobSkill[]> {
   const rows = await sql`
     SELECT s.id, s.name, js.importance
     FROM job_skills js
-    JOIN skills s ON s.id = js.skill_id
-    WHERE js.job_id = ${jobId}
+    JOIN skills s ON s.id = js."skillId"
+    WHERE js."jobId" = ${jobId}
   `;
   return rows.map((r) => ({
     id: String(r.id),
@@ -25,9 +26,9 @@ export async function getJobSkills(jobId: string): Promise<JobSkill[]> {
 
 export async function getJobById(jobId: string): Promise<Job | null> {
   const rows = await sql`
-    SELECT j.*, ep.company_name as employer_company
+    SELECT j.*, ep."companyName" AS employer_company
     FROM jobs j
-    LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+    LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
     WHERE j.id = ${jobId}
   `;
   if (rows.length === 0) return null;
@@ -42,28 +43,28 @@ export async function refreshJobEmbedding(jobId: string): Promise<void> {
   const text = `${job.title}. ${job.description}. Skills: ${skillText}`;
   const vector = await generateEmbedding(text);
   await sql`
-    UPDATE jobs SET job_embedding = ${embeddingToJson(vector)}, updated_at = NOW()
+    UPDATE jobs SET "jobEmbedding" = ${embeddingToJson(vector)}::vector, "updatedAt" = NOW()
     WHERE id = ${jobId}
   `;
 }
 
 export async function refreshUserProfileEmbedding(userId: string): Promise<number[]> {
   const profile = await sql`
-    SELECT bio, location FROM job_seeker_profiles WHERE user_id = ${userId}
+    SELECT bio, location FROM job_seeker_profiles WHERE "userId" = ${userId}
   `;
   const experiences = await sql`
-    SELECT position, company, description FROM work_experiences WHERE user_id = ${userId}
+    SELECT position, company, description FROM work_experiences WHERE "jobSeekerId" = ${userId}
   `;
-  const bio = profile[0]?.bio ?? '';
+  const bio = String(profile[0]?.bio ?? '');
   const expText = experiences
     .map((e) => `${e.position} at ${e.company}: ${e.description ?? ''}`)
     .join('. ');
-  const text = `Bio: ${bio}. Location: ${profile[0]?.location ?? ''}. Experience: ${expText}`;
+  const text = `Bio: ${bio}. Location: ${String(profile[0]?.location ?? '')}. Experience: ${expText}`;
   const vector = await generateEmbedding(text);
   await sql`
     UPDATE job_seeker_profiles
-    SET profile_embedding = ${embeddingToJson(vector)}, updated_at = NOW()
-    WHERE user_id = ${userId}
+    SET "profileEmbedding" = ${embeddingToJson(vector)}::vector, "updatedAt" = NOW()
+    WHERE "userId" = ${userId}
   `;
   return vector;
 }
@@ -71,27 +72,12 @@ export async function refreshUserProfileEmbedding(userId: string): Promise<numbe
 export async function getUserSkills(
   userId: string
 ): Promise<{ name: string; proficiency: string }[]> {
-  // Get job seeker profile first
-  const profile = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${userId} LIMIT 1`;
-  if (profile.length === 0) {
-    // No profile, try to extract from bio
-    const seekerBio = await sql`SELECT bio FROM job_seeker_profiles WHERE "userId" = ${userId}`;
-    const bio = String(seekerBio[0]?.bio ?? '').toLowerCase();
-    const allSkills = await sql`SELECT name FROM skills ORDER BY name`;
-    return allSkills
-      .filter((s) => bio.includes(String(s.name).toLowerCase()))
-      .map((s) => ({ name: String(s.name), proficiency: 'intermediate' }));
-  }
-
-  const rows = await sql`
-    SELECT s.name
-    FROM job_seeker_skills jss
-    JOIN skills s ON s.id = jss."skillId"
-    WHERE jss."jobSeekerId" = ${profile[0].id}
-  `.catch(() => []);
-
+  const rows = await fetchUserSkillsFromDb(userId);
   if (rows.length > 0) {
-    return rows.map((r) => ({ name: String(r.name), proficiency: 'intermediate' }));
+    return rows.map((r) => ({
+      name: r.name,
+      proficiency: r.proficiency ?? 'intermediate',
+    }));
   }
 
   const seekerProfile = await sql`SELECT bio FROM job_seeker_profiles WHERE "userId" = ${userId}`;

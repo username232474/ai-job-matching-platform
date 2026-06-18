@@ -1,14 +1,9 @@
 /**
- * Storage Service — stub implementation.
- *
- * AWS SDK is intentionally NOT imported here to avoid Turbopack bundling issues
- * with corrupted @smithy binary files.
- *
- * To enable real S3/R2 uploads, implement a server-side presign endpoint that
- * uses the AWS SDK in a standalone Node.js worker, not in the Next.js bundle.
+ * Storage Service — local disk fallback + S3/R2 when configured.
  */
 
 import { randomUUID } from 'crypto';
+import { getStorageConfig, putObject } from './s3-upload';
 
 export interface PresignedUploadUrl {
   uploadUrl: string | null;
@@ -19,6 +14,10 @@ export interface PresignedUploadUrl {
 }
 
 class StorageService {
+  isConfigured(): boolean {
+    return getStorageConfig() !== null;
+  }
+
   async generatePresignedUploadUrl(
     userId: string,
     fileName: string,
@@ -26,22 +25,37 @@ class StorageService {
   ): Promise<PresignedUploadUrl> {
     const ext = fileName.split('.').pop() || 'pdf';
     const key = `resumes/${userId}/${randomUUID()}.${ext}`;
+
+    if (!this.isConfigured()) {
+      return {
+        uploadUrl: null,
+        fileUrl: null,
+        key,
+        method: 'POST',
+        message:
+          'Cloud storage not configured — upload via POST /api/profile/resume (multipart form, field "resume").',
+      };
+    }
+
+    // Direct server upload path; client should POST file to /api/profile/resume
     return {
       uploadUrl: null,
       fileUrl: null,
       key,
-      method: 'PUT',
-      message: 'Storage not configured — paste your resume URL directly in the profile page.',
+      method: 'POST',
+      message: 'Upload resume via POST /api/profile/resume — file will be stored in S3/R2.',
     };
   }
 
   async uploadFile(
-    _userId: string,
-    _fileName: string,
-    _content: Buffer,
-    _contentType: string
+    userId: string,
+    fileName: string,
+    content: Buffer,
+    contentType: string
   ): Promise<{ fileUrl: string; key: string } | null> {
-    return null;
+    const ext = fileName.split('.').pop() || 'pdf';
+    const key = `resumes/${userId}/${randomUUID()}.${ext}`;
+    return putObject(key, content, contentType);
   }
 
   validateResumeFile(
@@ -69,10 +83,9 @@ class StorageService {
   }
 
   getPublicUrl(key: string): string {
-    const bucket = process.env.AWS_S3_BUCKET || process.env.S3_BUCKET;
-    const region = process.env.AWS_REGION || process.env.S3_REGION || 'us-east-1';
-    if (bucket) {
-      return `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+    const config = getStorageConfig();
+    if (config) {
+      return `${config.publicBaseUrl.replace(/\/$/, '')}/${key}`;
     }
     return `/uploads/${key}`;
   }

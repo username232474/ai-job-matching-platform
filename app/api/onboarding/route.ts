@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
+import { countUserSkills } from '@backend/lib/skills/queries';
 
 const sql = neon(process.env.DATABASE_URL!);
 
@@ -39,14 +40,8 @@ export async function GET() {
 
     const profile = profileRows[0] || {};
 
-    // Count skills via user_skills table
-    let skillsCount = 0;
-    try {
-      const skillsRows = await sql`
-        SELECT COUNT(*)::int AS c FROM user_skills WHERE user_id = ${user.id}
-      `;
-      skillsCount = Number(skillsRows[0]?.c ?? 0);
-    } catch { skillsCount = 0; }
+    // Count skills via canonical job_seeker_skills (legacy user_skills fallback inside helper)
+    const skillsCount = await countUserSkills(user.id);
 
     // Count experience
     const expRows = await sql`SELECT COUNT(*)::int as c FROM work_experiences WHERE user_id = ${user.id}`;

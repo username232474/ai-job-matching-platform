@@ -1,4 +1,5 @@
 import { neon } from '@neondatabase/serverless';
+import { getUserSkillNames } from '@backend/lib/skills/queries';
 
 const sql = neon(process.env.DATABASE_URL!);
 
@@ -9,85 +10,172 @@ export interface SkillGapResult {
   skillScores: Record<string, number>;
   overallMatchScore: number;
   recommendations: string[];
+  learningResources: Record<string, string[]>;
+}
+
+// Curated learning resources for common skills
+const LEARNING_RESOURCES: Record<string, string[]> = {
+  react:       ['react.dev', 'Scrimba React Course', 'Egghead.io'],
+  typescript:  ['TypeScript Handbook', 'Matt Pocock Total TypeScript', 'Execute Program'],
+  python:      ['Real Python', 'Python.org Tutorial', 'Codecademy Python'],
+  sql:         ['Mode Analytics SQL Tutorial', 'SQLZoo', 'PostgreSQL Tutorial'],
+  docker:      ['Docker Official Docs', 'KodeKloud Docker for Beginners'],
+  'node.js':   ['Node.js Official Docs', 'NodeSchool', 'Full Stack Open'],
+  'next.js':   ['Next.js Official Docs', 'Lee Rob YouTube Channel'],
+  git:         ['Pro Git Book (free)', 'Learn Git Branching', 'GitHub Skills'],
+  'system design': ['System Design Primer (GitHub)', 'Grokking System Design'],
+  testing:     ['Testing JavaScript', 'Vitest Docs', 'Testing Library Docs'],
+};
+
+function getResources(skill: string): string[] {
+  const key = skill.toLowerCase().replace(/[.\s]+/g, '');
+  for (const [k, v] of Object.entries(LEARNING_RESOURCES)) {
+    if (key.includes(k.replace(/[.\s]+/g, '')) || k.replace(/[.\s]+/g, '').includes(key)) {
+      return v;
+    }
+  }
+  return [`Search "${skill}" on Coursera, Udemy, or YouTube`];
 }
 
 export class SkillGapAnalysisService {
   async analyzeSkillGap(userId: string, jobId: string): Promise<SkillGapResult> {
-    // Get user skills from user_skills table
-    const userSkillsResult = await sql`
-      SELECT s.name FROM user_skills us
-      JOIN skills s ON s.id = us.skill_id
-      WHERE us.user_id = ${userId}
-    `.catch(() => []);
-    const userSkills = userSkillsResult.map((s: any) => ({ name: s.name as string, proficiency: 'intermediate', years: 0 }));
+    const userSkillNames = await getUserSkillNames(userId);
+    const userSkillsLower = userSkillNames.map((n) => n.toLowerCase());
 
-    // Get job required skills
-    const jobSkillsResult = await sql`
+    // Get job required skills (camelCase)
+    const jobSkillRows = await sql`
       SELECT s.name, js.importance FROM job_skills js
-      JOIN skills s ON s.id = js.skill_id
-      WHERE js.job_id = ${jobId}
+      JOIN skills s ON s.id = js."skillId"
+      WHERE js."jobId" = ${jobId}
     `.catch(() => []);
-    const jobSkills = jobSkillsResult.map((s: any) => ({ name: s.name as string, importance: s.importance || 'required' }));
+
+    const jobSkills = jobSkillRows.map((s) => ({
+      name: String(s.name),
+      importance: String(s.importance || 'required'),
+    }));
 
     const skillScores: Record<string, number> = {};
     const missingSkills: string[] = [];
     const partialSkills: string[] = [];
     const strongSkills: string[] = [];
+    const learningResources: Record<string, string[]> = {};
 
     for (const jobSkill of jobSkills) {
-      const userSkill = userSkills.find(us => us.name.toLowerCase() === jobSkill.name.toLowerCase());
-      if (!userSkill) { missingSkills.push(jobSkill.name); skillScores[jobSkill.name] = 0; }
-      else {
-        const score = Math.min(1, 0.8);
+      const nameLower = jobSkill.name.toLowerCase();
+      // Check exact match or synonym (e.g., "react.js" vs "react")
+      const matched = userSkillsLower.some(
+        (us) => us === nameLower || us.includes(nameLower) || nameLower.includes(us)
+      );
+
+      if (!matched) {
+        missingSkills.push(jobSkill.name);
+        skillScores[jobSkill.name] = 0;
+        learningResources[jobSkill.name] = getResources(jobSkill.name);
+      } else {
+        // Check proficiency depth — for now assume intermediate = 0.75
+        const score = 0.75;
         skillScores[jobSkill.name] = score;
-        if (score >= 0.8) strongSkills.push(jobSkill.name);
-        else if (score >= 0.5) partialSkills.push(jobSkill.name);
-        else missingSkills.push(jobSkill.name);
+        if (score >= 0.7) strongSkills.push(jobSkill.name);
+        else partialSkills.push(jobSkill.name);
       }
     }
 
     const totalSkills = jobSkills.length;
-    const matchedSkills = strongSkills.length + partialSkills.length * 0.5;
-    const overallMatchScore = totalSkills > 0 ? matchedSkills / totalSkills : 0;
-    const recommendations = this.generateRecommendations(missingSkills, partialSkills, overallMatchScore);
-    return { missingSkills, partialSkills, strongSkills, skillScores, overallMatchScore, recommendations };
+    const matchedWeight = strongSkills.length + partialSkills.length * 0.5;
+    const overallMatchScore = totalSkills > 0 ? matchedWeight / totalSkills : 0;
+    const recommendations = this.generateRecommendations(
+      missingSkills, partialSkills, overallMatchScore, userSkillNames.length
+    );
+
+    return {
+      missingSkills,
+      partialSkills,
+      strongSkills,
+      skillScores,
+      overallMatchScore,
+      recommendations,
+      learningResources,
+    };
   }
 
-  private generateRecommendations(missingSkills: string[], partialSkills: string[], overallScore: number): string[] {
+  private generateRecommendations(
+    missingSkills: string[],
+    partialSkills: string[],
+    overallScore: number,
+    totalUserSkills: number
+  ): string[] {
     const r: string[] = [];
-    if (missingSkills.length > 0) r.push(`Focus on learning: ${missingSkills.slice(0, 3).join(', ')}`);
-    if (partialSkills.length > 0) r.push(`Improve your proficiency in: ${partialSkills.slice(0, 3).join(', ')}`);
-    if (overallScore < 0.5) r.push('Consider gaining more experience in related roles');
-    else if (overallScore < 0.7) r.push('You have a good foundation, focus on advanced skills');
-    else r.push('You have strong matching skills, consider leadership roles');
+
+    if (missingSkills.length === 0 && partialSkills.length === 0) {
+      r.push('🎯 You meet all the requirements — apply with confidence!');
+      return r;
+    }
+
+    if (missingSkills.length > 0) {
+      const top = missingSkills.slice(0, 3);
+      r.push(`📚 Priority skills to learn: ${top.join(', ')}`);
+    }
+
+    if (partialSkills.length > 0) {
+      r.push(`⬆️ Deepen your knowledge in: ${partialSkills.slice(0, 3).join(', ')}`);
+    }
+
+    if (overallScore < 0.4) {
+      r.push('💡 Consider building portfolio projects to demonstrate your skills');
+      r.push('🎓 Look for internships or junior roles to build experience first');
+    } else if (overallScore < 0.7) {
+      r.push('✅ Good foundation — focus on the missing skills to close the gap');
+    } else {
+      r.push('🚀 Strong match! Highlight your matched skills in your cover letter');
+    }
+
+    if (totalUserSkills < 5) {
+      r.push('👤 Add more skills to your profile to improve your AI match score');
+    }
+
     return r;
   }
 
-  async getCareerPathRecommendations(userId: string): Promise<any[]> {
+  async getCareerPathRecommendations(userId: string): Promise<Array<{
+    job: Record<string, unknown>;
+    matchScore: number;
+  }>> {
     try {
-      const userProfile = await sql`
-        SELECT experience_level, job_type, work_mode
-        FROM job_seeker_profiles WHERE user_id = ${userId} LIMIT 1
+      const profileRows = await sql`
+        SELECT "experienceLevel", "jobType"
+        FROM job_seeker_profiles WHERE "userId" = ${userId} LIMIT 1
       `.catch(() => []);
-      if (!userProfile.length) return [];
-      const profile = userProfile[0];
-      const userSkills = await sql`
-        SELECT s.name FROM user_skills us JOIN skills s ON s.id = us.skill_id WHERE us.user_id = ${userId}
-      `.catch(() => []);
-      const skillNames = userSkills.map((s: any) => s.name as string);
+
+      if (!profileRows.length) return [];
+      const profile = profileRows[0];
+      const skillNames = await getUserSkillNames(userId);
+
+      // Find jobs at the next experience level
+      const currentLevel = String(profile.experienceLevel || 'entry');
+      const nextLevel = { entry: 'junior', junior: 'mid', mid: 'senior', senior: 'lead' }[currentLevel] ?? 'mid';
+
       const nextLevelJobs = await sql`
-        SELECT j.*, ep.company_name as company
-        FROM jobs j LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-        WHERE j.is_active = true AND j.experience_level != ${profile.experience_level}
+        SELECT j.*, ep."companyName" AS company
+        FROM jobs j
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j."experienceLevel" = ${nextLevel}
         LIMIT 10
       `.catch(() => []);
+
       return nextLevelJobs
-        .map((job: any) => ({
-          job,
-          matchScore: skillNames.filter(skill => job.description?.toLowerCase().includes(skill.toLowerCase())).length / Math.max(skillNames.length, 1),
-        }))
-        .filter((r: any) => r.matchScore > 0.3)
-        .sort((a: any, b: any) => b.matchScore - a.matchScore)
+        .map((job) => {
+          const desc = String(job.description || '').toLowerCase();
+          const skillMatches = skillNames.filter(
+            (s) => desc.includes(s.toLowerCase())
+          ).length;
+          return {
+            job: job as Record<string, unknown>,
+            matchScore: skillMatches / Math.max(skillNames.length, 1),
+          };
+        })
+        .filter((r) => r.matchScore > 0.2)
+        .sort((a, b) => b.matchScore - a.matchScore)
         .slice(0, 5);
     } catch (error) {
       console.error('Error getting career path recommendations:', error);
