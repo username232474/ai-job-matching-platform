@@ -39,12 +39,35 @@ export async function POST(request: Request) {
     const endDateObj = (!current && endDate) ? new Date(endDate) : null;
     const id = newId('exp');
 
+    // Get or create job seeker profile
+    let profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    let profileId: string;
+    
+    if (profileRows.length === 0) {
+      const pid = newId('jsp');
+      try {
+        await sql`
+          INSERT INTO job_seeker_profiles (id, "userId", "createdAt", "updatedAt")
+          VALUES (${pid}, ${user.id}, NOW(), NOW())
+        `;
+        profileId = pid;
+      } catch {
+        profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+        if (profileRows.length === 0) {
+          return NextResponse.json({ error: 'Could not create profile. Please complete onboarding.' }, { status: 400 });
+        }
+        profileId = String(profileRows[0].id);
+      }
+    } else {
+      profileId = String(profileRows[0].id);
+    }
+
     const result = await sql`
       INSERT INTO work_experiences (
         id, "jobSeekerId", company, position, description,
         "startDate", "endDate", "isCurrent", "createdAt", "updatedAt"
       ) VALUES (
-        ${id}, ${user.id}, ${company.trim()}, ${position.trim()},
+        ${id}, ${profileId}, ${company.trim()}, ${position.trim()},
         ${description?.trim() || null},
         ${startDateObj.toISOString()},
         ${endDateObj ? endDateObj.toISOString() : null},
@@ -66,8 +89,14 @@ export async function GET() {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+    const profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    if (profileRows.length === 0) {
+      return NextResponse.json({ experiences: [] });
+    }
+    const profileId = String(profileRows[0].id);
+
     const experiences = await sql`
-      SELECT * FROM work_experiences WHERE "jobSeekerId" = ${user.id} ORDER BY "startDate" DESC
+      SELECT * FROM work_experiences WHERE "jobSeekerId" = ${profileId} ORDER BY "startDate" DESC
     `;
     return NextResponse.json({ experiences });
   } catch (error) {
@@ -79,6 +108,12 @@ export async function PUT(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    if (profileRows.length === 0) {
+      return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
+    }
+    const profileId = String(profileRows[0].id);
 
     const { id, company, position, startDate, endDate, current, description } = await request.json();
     if (!id) return NextResponse.json({ error: 'ID is required' }, { status: 400 });
@@ -95,7 +130,7 @@ export async function PUT(request: Request) {
         "endDate"   = ${endObj ? endObj.toISOString() : null},
         "isCurrent" = ${current === true},
         "updatedAt" = NOW()
-      WHERE id = ${id} AND "jobSeekerId" = ${user.id}
+      WHERE id = ${id} AND "jobSeekerId" = ${profileId}
     `;
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -108,11 +143,17 @@ export async function DELETE(request: Request) {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+    const profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    if (profileRows.length === 0) {
+      return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
+    }
+    const profileId = String(profileRows[0].id);
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('experienceId') || searchParams.get('id');
     if (!id) return NextResponse.json({ error: 'Experience ID is required' }, { status: 400 });
 
-    await sql`DELETE FROM work_experiences WHERE id = ${id} AND "jobSeekerId" = ${user.id}`;
+    await sql`DELETE FROM work_experiences WHERE id = ${id} AND "jobSeekerId" = ${profileId}`;
     return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json({ error: 'Failed to delete experience', details: String(error) }, { status: 500 });

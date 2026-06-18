@@ -9,7 +9,6 @@ import {
   Paper,
   Button,
   LinearProgress,
-  Chip,
   Stack,
   Alert,
 } from '@mui/material';
@@ -27,7 +26,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { JobRecommendations } from './JobRecommendations';
 import { TrendingSkills } from './TrendingSkills';
 import { StatCard } from './StatCard';
-import { BRAND, brandGradient, brandGradientSoft } from '@/lib/theme/brand';
+import { BRAND, brandGradient } from '@/lib/theme/brand';
 
 interface SeekerStats {
   totalApplications: number;
@@ -40,7 +39,7 @@ interface SeekerStats {
 
 const ONBOARDING_BANNER_KEY = 'onboarding_banner_shown';
 
-export function CandidateHome({ userName }: { userName: string }) {
+export function JobSeekerHome({ userName }: { userName: string }) {
   const router = useRouter();
   const [stats, setStats] = useState<SeekerStats>({
     totalApplications: 0,
@@ -83,79 +82,60 @@ export function CandidateHome({ userName }: { userName: string }) {
   const isNewUser = profileComplete < 20;
 
   return (
-    <Box>
-      {/* ── Hero banner ──────────────────────────────────────────────────────── */}
+    <Box sx={{ bgcolor: '#f1f5f9', minHeight: '100vh' }}>
+      {/* ── Page header — clean, no gradient ─────────────────────────────────── */}
       <Box
         sx={{
-          background: brandGradient,
-          color: 'white',
-          px: { xs: 2, sm: 3 },
-          py: { xs: 4, sm: 5 },
-          borderRadius: { xs: 0, sm: '0 0 24px 24px' },
+          bgcolor: '#ffffff',
+          borderBottom: '1px solid #e2e8f0',
+          px: { xs: 2, sm: 4 },
+          py: { xs: 3, sm: 4 },
         }}
       >
-        <Chip
-          icon={<AutoAwesomeIcon sx={{ color: 'white !important' }} />}
-          label={BRAND.tagline}
-          size="small"
-          sx={{
-            mb: 2,
-            bgcolor: 'rgba(255,255,255,0.15)',
-            color: 'white',
-            fontWeight: 600,
-            border: '1px solid rgba(255,255,255,0.25)',
-          }}
-        />
-        <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
-          Welcome back, {userName.split(' ')[0]}
-        </Typography>
-        <Typography variant="body1" sx={{ opacity: 0.92, maxWidth: 560, mb: 3 }}>
-          Your profile powers hybrid AI matching — 65% semantic similarity, 25% keywords, 10%
-          behavior.
-        </Typography>
-
-        <Paper
-          sx={{
-            p: 2.5,
-            bgcolor: 'rgba(255,255,255,0.12)',
-            backdropFilter: 'blur(8px)',
-            border: '1px solid rgba(255,255,255,0.2)',
-            borderRadius: 2,
-            maxWidth: 480,
-          }}
-        >
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-              Profile strength
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
+          <Box>
+            <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 0.5 }}>
+              Welcome back, {userName.split(' ')[0]} 👋
             </Typography>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-              {profileComplete}%
+            <Typography variant="body2" sx={{ color: '#64748b' }}>
+              {BRAND.tagline} — {profileComplete}% profile strength
             </Typography>
           </Box>
-          <LinearProgress
-            variant="determinate"
-            value={profileComplete}
-            sx={{
-              height: 8,
-              borderRadius: 4,
-              bgcolor: 'rgba(255,255,255,0.2)',
-              '& .MuiLinearProgress-bar': { bgcolor: '#fbbf24', borderRadius: 4 },
-            }}
-          />
-          {profileComplete < 100 && (
-            <Button
-              size="small"
-              sx={{ mt: 1.5, color: 'white', borderColor: 'rgba(255,255,255,0.5)' }}
-              variant="outlined"
-              onClick={() => router.push('/profile')}
-            >
-              Complete profile for better matches
-            </Button>
-          )}
-        </Paper>
+          <Box sx={{ minWidth: 200 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: '#475569' }}>Profile strength</Typography>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: profileComplete >= 80 ? '#16a34a' : profileComplete >= 40 ? '#d97706' : '#dc2626' }}>
+                {profileComplete}%
+              </Typography>
+            </Box>
+            <LinearProgress
+              variant="determinate"
+              value={profileComplete}
+              sx={{
+                height: 6,
+                borderRadius: 4,
+                bgcolor: '#e2e8f0',
+                '& .MuiLinearProgress-bar': {
+                  borderRadius: 4,
+                  bgcolor: profileComplete >= 80 ? '#16a34a' : profileComplete >= 40 ? '#f59e0b' : '#ef4444',
+                },
+              }}
+            />
+            {profileComplete < 100 && (
+              <Button
+                size="small"
+                variant="text"
+                onClick={() => router.push('/profile')}
+                sx={{ mt: 0.5, p: 0, fontSize: 12, color: '#4f46e5', fontWeight: 600 }}
+              >
+                Complete profile →
+              </Button>
+            )}
+          </Box>
+        </Box>
       </Box>
 
-      <Box sx={{ px: { xs: 2, sm: 3 }, py: 4, bgcolor: brandGradientSoft }}>
+      <Box sx={{ px: { xs: 2, sm: 4 }, py: 3 }}>
         {/* ── Email verification banner ──────────────────────────────────── */}
         {!stats.emailVerified && (
           <Paper
@@ -163,8 +143,8 @@ export function CandidateHome({ userName }: { userName: string }) {
               p: 2,
               mb: 3,
               borderRadius: 2,
-              bgcolor: '#fffbeb',
-              border: '1px solid #fcd34d',
+              bgcolor: 'rgba(251, 191, 36, 0.1)',
+              border: '1px solid #fbbf24',
               display: 'flex',
               alignItems: 'center',
               gap: 2,

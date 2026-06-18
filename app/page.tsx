@@ -24,7 +24,6 @@ import {
   Toolbar,
   Menu,
   MenuItem,
-  Fab,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -58,7 +57,6 @@ import LogoutIcon from "@mui/icons-material/Logout";
 import LoginIcon from "@mui/icons-material/Login";
 import AppRegistrationIcon from "@mui/icons-material/AppRegistration";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import ChatIcon from "@mui/icons-material/Chat";
 import CloseIcon from "@mui/icons-material/Close";
 import SendIcon from "@mui/icons-material/Send";
 import SmartToyIcon from "@mui/icons-material/SmartToy";
@@ -66,108 +64,80 @@ import PlayCircleIcon from "@mui/icons-material/PlayCircle";
 import GoogleIcon from "@mui/icons-material/Google";
 import AppleIcon from "@mui/icons-material/Apple";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import VolumeOffIcon from "@mui/icons-material/VolumeOff";
-import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 
-// Hero Background — gradient always visible, video fades in when ready
-const HeroVideoBackground = () => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [isMuted, setIsMuted] = useState(true);
-  const [videoOpacity, setVideoOpacity] = useState(0);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    // 5-second timeout — if video hasn't started, keep gradient
-    const timeout = setTimeout(() => {
-      // silently give up on video, gradient stays
-    }, 5000);
-
-    const onCanPlay = () => {
-      clearTimeout(timeout);
-      video.play().catch(() => {});
-      setVideoOpacity(1);
-    };
-
-    video.addEventListener('canplay', onCanPlay);
-    video.load();
-
-    return () => {
-      clearTimeout(timeout);
-      video.removeEventListener('canplay', onCanPlay);
-    };
-  }, []);
-
-  const toggleMute = () => {
-    if (videoRef.current) {
-      videoRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
-    }
-  };
-
+// Hero Background — pure CSS animated gradient, no broken external video
+const HeroBackground = () => {
   return (
     <Box sx={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-
-      {/* Always-visible gradient background — shows immediately, no spinner */}
+      {/* Base dark gradient */}
       <Box
         sx={{
           position: "absolute",
           inset: 0,
-          background:
-            "linear-gradient(135deg, #0a0a2a 0%, #0f172a 30%, #1a1040 60%, #0d1b2a 100%)",
+          background: "linear-gradient(135deg, #020617 0%, #0f172a 40%, #1e1040 70%, #0c1a2e 100%)",
           zIndex: 0,
         }}
       />
-
-      {/* Animated geometric pattern overlay for visual depth */}
+      {/* Animated color orbs */}
+      <Box
+        component={motion.div}
+        animate={{ scale: [1, 1.15, 1], opacity: [0.18, 0.28, 0.18] }}
+        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        sx={{
+          position: "absolute",
+          top: "-10%",
+          left: "-5%",
+          width: "55%",
+          height: "70%",
+          borderRadius: "50%",
+          background: "radial-gradient(circle, rgba(37,99,235,0.55) 0%, transparent 70%)",
+          zIndex: 0,
+          filter: "blur(40px)",
+        }}
+      />
+      <Box
+        component={motion.div}
+        animate={{ scale: [1, 1.2, 1], opacity: [0.14, 0.22, 0.14] }}
+        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+        sx={{
+          position: "absolute",
+          top: "20%",
+          right: "-10%",
+          width: "45%",
+          height: "60%",
+          borderRadius: "50%",
+          background: "radial-gradient(circle, rgba(124,58,237,0.5) 0%, transparent 70%)",
+          zIndex: 0,
+          filter: "blur(50px)",
+        }}
+      />
+      <Box
+        component={motion.div}
+        animate={{ scale: [1, 1.1, 1], opacity: [0.12, 0.2, 0.12] }}
+        transition={{ duration: 11, repeat: Infinity, ease: "easeInOut", delay: 4 }}
+        sx={{
+          position: "absolute",
+          bottom: "-10%",
+          left: "30%",
+          width: "40%",
+          height: "50%",
+          borderRadius: "50%",
+          background: "radial-gradient(circle, rgba(16,185,129,0.4) 0%, transparent 70%)",
+          zIndex: 0,
+          filter: "blur(45px)",
+        }}
+      />
+      {/* Subtle grid overlay */}
       <Box
         sx={{
           position: "absolute",
           inset: 0,
-          backgroundImage: `
-            radial-gradient(ellipse at 20% 50%, rgba(37,99,235,0.15) 0%, transparent 60%),
-            radial-gradient(ellipse at 80% 20%, rgba(124,58,237,0.12) 0%, transparent 50%),
-            radial-gradient(ellipse at 60% 80%, rgba(16,185,129,0.10) 0%, transparent 50%)
-          `,
-          zIndex: 0,
-        }}
-      />
-
-      {/* Video — invisible until loaded, then fades in */}
-      <video
-        ref={videoRef}
-        loop
-        muted={isMuted}
-        playsInline
-        preload="auto"
-        style={{
-          position: "absolute",
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
+          backgroundImage: `linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)`,
+          backgroundSize: "60px 60px",
           zIndex: 1,
-          opacity: videoOpacity,
-          transition: "opacity 1.2s ease-in-out",
-        }}
-      >
-        <source
-          src="https://acquisition-ui-assets.static-upwork.com/brontes/canopy/hero-video-sm.mp4"
-          type="video/mp4"
-        />
-      </video>
-
-      {/* Dark overlay for text readability */}
-      <Box
-        sx={{
-          position: "absolute",
-          inset: 0,
-          background:
-            "linear-gradient(135deg, rgba(2,6,23,0.60) 0%, rgba(15,23,42,0.45) 50%, rgba(2,6,23,0.60) 100%)",
-          zIndex: 2,
         }}
       />
-
       {/* Ethiopian flag accent bar at bottom */}
       <Box
         sx={{
@@ -176,64 +146,14 @@ const HeroVideoBackground = () => {
           left: 0,
           right: 0,
           height: "4px",
-          background:
-            "linear-gradient(90deg, #10b981 0%, #fbbf24 50%, #ef4444 100%)",
+          background: "linear-gradient(90deg, #10b981 0%, #fbbf24 50%, #ef4444 100%)",
           zIndex: 3,
         }}
       />
-
-      {/* Mute toggle — only visible when video is actually playing */}
-      {videoOpacity === 1 && (
-        <IconButton
-          onClick={toggleMute}
-          sx={{
-            position: "absolute",
-            bottom: 24,
-            right: 24,
-            zIndex: 4,
-            bgcolor: "rgba(0,0,0,0.5)",
-            color: "white",
-            "&:hover": { bgcolor: "rgba(0,0,0,0.7)" },
-          }}
-        >
-          {isMuted ? <VolumeOffIcon /> : <VolumeUpIcon />}
-        </IconButton>
-      )}
     </Box>
   );
 };
 
-// Animated Counter Component
-const AnimatedCounter = ({
-  end,
-  duration = 2.5,
-  suffix = "",
-}: {
-  end: number;
-  duration?: number;
-  suffix?: string;
-}) => {
-  return (
-    <Typography
-      variant="h2"
-      sx={{
-        fontWeight: 900,
-        background: "linear-gradient(90deg, #60a5fa, #a78bfa)",
-        WebkitBackgroundClip: "text",
-        WebkitTextFillColor: "transparent",
-        letterSpacing: "-0.02em",
-      }}
-    >
-      <CountUp
-        end={end}
-        duration={duration}
-        suffix={suffix}
-        enableScrollSpy
-        scrollSpyOnce
-      />
-    </Typography>
-  );
-};
 
 // Section Animation Component
 const SectionWrapper = ({
@@ -435,6 +355,106 @@ const FeatureCard = ({
   );
 };
 
+// Animated AI Chat FAB
+const AIChatFab = ({ onClick }: { onClick: () => void }) => {
+  return (
+    <Box
+      sx={{
+        position: "fixed",
+        bottom: 28,
+        right: 28,
+        zIndex: 1000,
+        cursor: "pointer",
+      }}
+      onClick={onClick}
+      aria-label="Open AI chat"
+      role="button"
+    >
+      {/* Outer slow orbit ring */}
+      <motion.div
+        animate={{ rotate: 360 }}
+        transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
+        style={{
+          position: "absolute",
+          inset: -10,
+          borderRadius: "50%",
+          border: "2px dashed rgba(96,165,250,0.45)",
+        }}
+      />
+      {/* Middle ping ring */}
+      <motion.div
+        animate={{ scale: [1, 1.55, 1], opacity: [0.5, 0, 0.5] }}
+        transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+        style={{
+          position: "absolute",
+          inset: -6,
+          borderRadius: "50%",
+          background: "radial-gradient(circle, rgba(37,99,235,0.35) 0%, transparent 70%)",
+        }}
+      />
+      {/* Inner fast orbit dot */}
+      <motion.div
+        animate={{ rotate: -360 }}
+        transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+        style={{
+          position: "absolute",
+          inset: -5,
+          borderRadius: "50%",
+        }}
+      >
+        <Box
+          sx={{
+            position: "absolute",
+            top: "2px",
+            left: "50%",
+            transform: "translateX(-50%)",
+            width: 8,
+            height: 8,
+            borderRadius: "50%",
+            bgcolor: "#a78bfa",
+            boxShadow: "0 0 6px 2px rgba(167,139,250,0.7)",
+          }}
+        />
+      </motion.div>
+      {/* Main FAB button */}
+      <motion.div
+        whileHover={{ scale: 1.12 }}
+        whileTap={{ scale: 0.95 }}
+        transition={{ type: "spring", stiffness: 300 }}
+      >
+        <Box
+          sx={{
+            width: 58,
+            height: 58,
+            borderRadius: "50%",
+            background: "linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxShadow: "0 4px 20px rgba(37,99,235,0.55), 0 0 0 3px rgba(37,99,235,0.15)",
+            position: "relative",
+          }}
+        >
+          <SmartToyIcon sx={{ color: "white", fontSize: 26 }} />
+          {/* Unread dot */}
+          <Box
+            sx={{
+              position: "absolute",
+              top: 6,
+              right: 6,
+              width: 10,
+              height: 10,
+              borderRadius: "50%",
+              bgcolor: "#22c55e",
+              border: "2px solid white",
+            }}
+          />
+        </Box>
+      </motion.div>
+    </Box>
+  );
+};
+
 // Chat Popup Component
 const ChatPopup = () => {
   const [open, setOpen] = useState(false);
@@ -496,22 +516,7 @@ const ChatPopup = () => {
 
   return (
     <>
-      <Fab
-        color="primary"
-        aria-label="chat"
-        onClick={() => setOpen(true)}
-        sx={{
-          position: "fixed",
-          bottom: 24,
-          right: 24,
-          zIndex: 1000,
-          bgcolor: "#2563eb",
-          "&:hover": { bgcolor: "#1d4ed8", transform: "scale(1.1)" },
-          transition: "all 0.3s",
-        }}
-      >
-        <ChatIcon />
-      </Fab>
+      <AIChatFab onClick={() => setOpen(true)} />
 
       <Dialog
         open={open}
@@ -697,11 +702,6 @@ export default function LandingPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
-  useEffect(() => {
-    if (mounted && user) {
-      router.replace("/dashboard");
-    }
-  }, [mounted, user, router]);
 
   const handleMobileMenuOpen = useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
@@ -858,13 +858,6 @@ export default function LandingPage() {
       color: "#8b5cf6",
       illustrationType: "career",
     },
-  ];
-
-  const stats = [
-    { number: 500, label: "Active Users", suffix: "K+" },
-    { number: 95, label: "Match Accuracy", suffix: "%" },
-    { number: 10, label: "Partner Companies", suffix: "K+" },
-    { number: 3, label: "Faster Hiring", suffix: "x" },
   ];
 
   const pricingPlans = [
@@ -1384,7 +1377,7 @@ export default function LandingPage() {
           overflow: "hidden",
         }}
       >
-        <HeroVideoBackground />
+        <HeroBackground />
 
         <Container maxWidth="xl" sx={{ position: "relative", zIndex: 2 }}>
           <Grid container spacing={6}>
@@ -1532,14 +1525,158 @@ export default function LandingPage() {
                     </Box>
                   ))}
                 </Box>
+
+                {/* Stats row — moved from standalone section into hero */}
+                <Box
+                  sx={{
+                    mt: 5,
+                    pt: 4,
+                    borderTop: "1px solid rgba(255,255,255,0.1)",
+                    display: "grid",
+                    gridTemplateColumns: "repeat(4, 1fr)",
+                    gap: 2,
+                  }}
+                >
+                  {[
+                    { number: 500, suffix: "K+", label: "Active Users" },
+                    { number: 95, suffix: "%", label: "Match Accuracy" },
+                    { number: 10, suffix: "K+", label: "Partner Companies" },
+                    { number: 3, suffix: "×", label: "Faster Hiring" },
+                  ].map((stat) => (
+                    <Box key={stat.label} sx={{ textAlign: "center" }}>
+                      <Typography
+                        sx={{
+                          fontWeight: 900,
+                          fontSize: { xs: "1.6rem", md: "2rem" },
+                          background: "linear-gradient(90deg, #60a5fa, #a78bfa)",
+                          WebkitBackgroundClip: "text",
+                          WebkitTextFillColor: "transparent",
+                          letterSpacing: "-0.02em",
+                          lineHeight: 1.1,
+                        }}
+                      >
+                        <CountUp
+                          end={stat.number}
+                          duration={2.5}
+                          suffix={stat.suffix}
+                          enableScrollSpy
+                          scrollSpyOnce
+                        />
+                      </Typography>
+                      <Typography
+                        sx={{
+                          color: "rgba(255,255,255,0.5)",
+                          fontSize: "0.75rem",
+                          fontWeight: 500,
+                          mt: 0.3,
+                        }}
+                      >
+                        {stat.label}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
               </motion.div>
             </Grid>
 
             <Grid
               size={{ xs: 12, lg: 5 }}
-              sx={{ display: { xs: "none", lg: "block" } }}
+              sx={{ display: { xs: "none", lg: "flex" }, alignItems: "center", justifyContent: "center" }}
             >
-              {/* Match score cards - keep empty or add content */}
+              <motion.div
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.9, delay: 0.4 }}
+                style={{ width: "100%", maxWidth: 380 }}
+              >
+                {/* AI Match Score highlight card */}
+                <motion.div
+                  animate={{ y: [0, -8, 0] }}
+                  transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                >
+                  <Box
+                    sx={{
+                      bgcolor: "rgba(255,255,255,0.07)",
+                      backdropFilter: "blur(16px)",
+                      border: "1px solid rgba(255,255,255,0.13)",
+                      borderRadius: 3,
+                      p: 3,
+                      mb: 2,
+                    }}
+                  >
+                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+                      <Typography sx={{ color: "rgba(255,255,255,0.7)", fontSize: 13, fontWeight: 600 }}>
+                        🎯 Top AI Match
+                      </Typography>
+                      <Chip label="94% match" size="small" sx={{ bgcolor: "rgba(16,185,129,0.2)", color: "#4ade80", fontWeight: 700, border: "1px solid rgba(74,222,128,0.3)" }} />
+                    </Box>
+                    <Typography sx={{ color: "white", fontWeight: 700, fontSize: 16, mb: 0.5 }}>
+                      Senior React Developer
+                    </Typography>
+                    <Typography sx={{ color: "rgba(255,255,255,0.55)", fontSize: 13, mb: 2 }}>
+                      Ethiopian Airlines · Addis Ababa · Full-time
+                    </Typography>
+                    <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                      {["React", "TypeScript", "Node.js"].map(s => (
+                        <Chip key={s} label={s} size="small" sx={{ bgcolor: "rgba(37,99,235,0.25)", color: "#93c5fd", fontSize: 11, border: "1px solid rgba(147,197,253,0.2)" }} />
+                      ))}
+                    </Box>
+                  </Box>
+                </motion.div>
+
+                {/* Live stats row */}
+                <motion.div
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
+                >
+                  <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 1.5, mb: 2 }}>
+                    {[
+                      { val: "94%", label: "Match score", color: "#4ade80" },
+                      { val: "2.4k", label: "Jobs today", color: "#60a5fa" },
+                      { val: "3×", label: "Faster hired", color: "#a78bfa" },
+                    ].map(({ val, label, color }) => (
+                      <Box key={label} sx={{ bgcolor: "rgba(255,255,255,0.06)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 2, p: 1.5, textAlign: "center" }}>
+                        <Typography sx={{ color, fontWeight: 800, fontSize: 20 }}>{val}</Typography>
+                        <Typography sx={{ color: "rgba(255,255,255,0.5)", fontSize: 11 }}>{label}</Typography>
+                      </Box>
+                    ))}
+                  </Box>
+                </motion.div>
+
+                {/* Activity feed card */}
+                <motion.div
+                  animate={{ y: [0, -7, 0] }}
+                  transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
+                >
+                  <Box
+                    sx={{
+                      bgcolor: "rgba(255,255,255,0.06)",
+                      backdropFilter: "blur(16px)",
+                      border: "1px solid rgba(255,255,255,0.1)",
+                      borderRadius: 3,
+                      p: 2,
+                    }}
+                  >
+                    <Typography sx={{ color: "rgba(255,255,255,0.5)", fontSize: 11, fontWeight: 600, mb: 1.5, textTransform: "uppercase", letterSpacing: 1 }}>
+                      Live activity
+                    </Typography>
+                    {[
+                      { icon: "✅", text: "Aisha matched Backend Engineer at Safaricom", time: "2m ago" },
+                      { icon: "📨", text: "New application viewed by Dashen Bank", time: "5m ago" },
+                      { icon: "🚀", text: "Yonas got interview at iCog Labs", time: "12m ago" },
+                    ].map((item, i) => (
+                      <Box key={i} sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: i < 2 ? 1.2 : 0 }}>
+                        <Typography sx={{ color: "rgba(255,255,255,0.7)", fontSize: 12, flex: 1 }}>
+                          {item.icon} {item.text}
+                        </Typography>
+                        <Typography sx={{ color: "rgba(255,255,255,0.3)", fontSize: 11, ml: 1, flexShrink: 0 }}>
+                          {item.time}
+                        </Typography>
+                      </Box>
+                    ))}
+                  </Box>
+                </motion.div>
+              </motion.div>
             </Grid>
           </Grid>
         </Container>
@@ -1547,43 +1684,6 @@ export default function LandingPage() {
 
       {/* Scrolling Trusted Companies */}
       <ScrollingCompanies />
-
-      {/* Stats Section */}
-      <Box
-        sx={{
-          position: "relative",
-          py: 8,
-          overflow: "hidden",
-          background:
-            "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%)",
-          borderTop: "1px solid rgba(255,255,255,0.06)",
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
-        }}
-      >
-        <Container>
-          <Grid container spacing={4}>
-            {stats.map((stat, index) => (
-              <Grid
-                size={{ xs: 12, sm: 6, md: 3 }}
-                key={index}
-                sx={{ textAlign: "center" }}
-              >
-                <AnimatedCounter end={stat.number} suffix={stat.suffix} />
-                <Typography
-                  variant="body1"
-                  sx={{
-                    color: "rgba(255,255,255,0.6)",
-                    mt: 0.5,
-                    fontWeight: 500,
-                  }}
-                >
-                  {stat.label}
-                </Typography>
-              </Grid>
-            ))}
-          </Grid>
-        </Container>
-      </Box>
 
       {/* How It Works */}
       <SectionWrapper>

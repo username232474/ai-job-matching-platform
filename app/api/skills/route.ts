@@ -41,30 +41,45 @@ export async function POST(request: Request) {
 
     const canonical = canonicalizeSkillName(skillName);
 
-    // Upsert skill — skills.id is TEXT from Drizzle schema
-    const skillRows = await sql`
-      INSERT INTO skills (id, name) VALUES (${newId('sk')}, ${canonical})
-      ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
-      RETURNING id
-    `;
-    const skillId = String(skillRows[0].id);
+    // Check if skill already exists (case-insensitive via canonical name)
+    let skillRows = await sql`SELECT id FROM skills WHERE name = ${canonical}`;
+    let skillId: string;
+
+    if (skillRows.length === 0) {
+      // Insert new skill — ON CONFLICT handles race conditions
+      const newSkillRows = await sql`
+        INSERT INTO skills (id, name) VALUES (${newId('sk')}, ${canonical})
+        ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+        RETURNING id
+      `;
+      skillId = String(newSkillRows[0].id);
+    } else {
+      skillId = String(skillRows[0].id);
+    }
 
     // Get seeker profile id — auto-create if missing (handles legacy accounts)
     let profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+    let profileId: string;
+    
     if (profileRows.length === 0) {
-      const { newId: newProfileId } = await import('@backend/lib/db/ids');
-      const pid = newProfileId('jsp');
-      await sql`
-        INSERT INTO job_seeker_profiles (id, "userId", "createdAt", "updatedAt")
-        VALUES (${pid}, ${user.id}, NOW(), NOW())
-        ON CONFLICT DO NOTHING
-      `;
-      profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+      const pid = newId('jsp');
+      try {
+        await sql`
+          INSERT INTO job_seeker_profiles (id, "userId", "createdAt", "updatedAt")
+          VALUES (${pid}, ${user.id}, NOW(), NOW())
+        `;
+        profileId = pid;
+      } catch {
+        // If insert fails (duplicate), fetch it
+        profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
+        if (profileRows.length === 0) {
+          return NextResponse.json({ error: 'Could not create profile. Please complete onboarding.' }, { status: 400 });
+        }
+        profileId = String(profileRows[0].id);
+      }
+    } else {
+      profileId = String(profileRows[0].id);
     }
-    if (profileRows.length === 0) {
-      return NextResponse.json({ error: 'Could not create profile. Please complete onboarding.' }, { status: 400 });
-    }
-    const profileId = String(profileRows[0].id);
 
     // Check if already added
     const existing = await sql`

@@ -26,7 +26,7 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import PeopleIcon from '@mui/icons-material/People';
 import AddIcon from '@mui/icons-material/Add';
 import { AppShell } from '@/components/layout/AppShell';
-import { CandidateHome } from '@/components/dashboard/CandidateHome';
+import { JobSeekerHome } from '@/components/dashboard/JobSeekerHome';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { brandGradient } from '@frontend/lib/theme/brand';
 
@@ -246,7 +246,7 @@ export default function DashboardPage() {
   // JOB SEEKER DASHBOARD
   return (
     <AppShell maxWidth="lg" noPadding>
-      <CandidateHome userName={user.name} />
+      <JobSeekerHome userName={user.name} />
     </AppShell>
   );
 }
