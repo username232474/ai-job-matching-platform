@@ -1,9 +1,9 @@
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import { semanticSearch } from '../search/semantic-search';
 import { behavioralLearning } from './behavioral-learning';
 import { embeddingFromJson } from '@backend/lib/matching/embeddings';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 export interface RecommendationResult {
   job: Record<string, unknown>;

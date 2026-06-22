@@ -1,10 +1,10 @@
 import { Worker, Job } from 'bullmq';
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import { embeddings } from '../ai/embeddings';
 import { embeddingToJson } from '../matching/embeddings';
 import { QUEUE_NAMES, type EmbeddingJob } from '../queues';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 export async function createEmbeddingWorker() {
   const connection = {

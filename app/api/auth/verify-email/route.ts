@@ -1,12 +1,11 @@
 export const runtime = 'nodejs';
 
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { randomUUID } from 'crypto';
 import { sendEmailVerification } from '@/lib/email/send';
 
-const sql = getDb();
 
 // GET ?token=xxx  — verify from email link
 // GET (no token)  — check current user's status

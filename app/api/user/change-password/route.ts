@@ -1,12 +1,11 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import bcrypt from 'bcryptjs';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { createAuditLog } from '@/lib/services/auditLogService';
 
-const sql = getDb();
 
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();

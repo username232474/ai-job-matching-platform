@@ -1,7 +1,7 @@
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import { getUserSkillNames } from '@backend/lib/skills/queries';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 export interface SkillGapResult {
   missingSkills: string[];

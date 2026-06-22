@@ -1,6 +1,6 @@
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 export class MatchAnalyticsService {
   async getRecommendationAnalytics(userId?: string, days = 30) {

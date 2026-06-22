@@ -3,11 +3,10 @@
  * All column names match the Drizzle schema (camelCase, quoted by Neon driver).
  * Live DB was created with drizzle-kit push — uses "userId", "githubUrl" etc.
  */
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
 
-const sql = getDb();
 
 // GET — fetch user profile
 export async function GET() {

@@ -1,11 +1,10 @@
 export const runtime = 'nodejs';
 
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
 import { mapApplicantView } from '@backend/lib/applications/serialize';
 
-const sql = getDb();
 
 type RouteParams = { params: Promise<{ jobId: string }> };
 

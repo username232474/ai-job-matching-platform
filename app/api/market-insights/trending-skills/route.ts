@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 
 export const runtime = 'nodejs';
 
-const sql = getDb();
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);

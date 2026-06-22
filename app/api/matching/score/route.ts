@@ -12,9 +12,8 @@ import {
 } from '@backend/lib/jobs/service';
 import { cosineSimilarity, toMatchScore } from '@backend/lib/matching/similarity';
 import { generateEmbedding, embeddingToJson } from '@backend/lib/matching/embeddings';
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 
-const sql = getDb();
 
 export async function GET(request: Request) {
   try {

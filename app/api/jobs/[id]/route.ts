@@ -1,6 +1,6 @@
 export const runtime = 'nodejs';
 
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
 import { getJobById, upsertSkillByName } from '@backend/lib/jobs/service';
@@ -8,7 +8,6 @@ import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
 import { checkJobAccess } from '@backend/lib/jobs/employer-access';
 import { newId } from '@backend/lib/db/ids';
 
-const sql = getDb();
 
 type RouteParams = { params: Promise<{ id: string }> };
 

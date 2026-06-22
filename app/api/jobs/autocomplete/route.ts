@@ -1,9 +1,8 @@
 export const runtime = 'nodejs';
 
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 
-const sql = getDb();
 
 /**
  * GET /api/jobs/autocomplete?q=<query>

@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import { generateEmbedding, embeddingToJson, embeddingFromJson } from '@backend/lib/matching/embeddings';
 import { newId } from '@backend/lib/db/ids';
 import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
@@ -6,7 +6,7 @@ import { getUserSkills as fetchUserSkillsFromDb } from '@backend/lib/skills/quer
 import { mapJobRow } from './serialize';
 import type { Job, JobSkill } from '@shared/types/jobs';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 // ============ EXISTING FUNCTIONS (KEEP AS IS) ============
 

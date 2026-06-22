@@ -1,13 +1,12 @@
 export const runtime = 'nodejs';
 
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
 import { newId } from '@backend/lib/db/ids';
 import { getJobSkills } from '@backend/lib/jobs/service';
 import { mapJobRow } from '@backend/lib/jobs/serialize';
 
-const sql = getDb();
 
 /**
  * GET /api/saved-jobs

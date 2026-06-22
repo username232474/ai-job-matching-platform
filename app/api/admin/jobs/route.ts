@@ -1,12 +1,11 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import { createAuditLog } from '@/lib/services/auditLogService';
 
-const sql = getDb();
 const SECRET = process.env.JWT_SECRET || 'secret';
 
 async function getAdminUser() {

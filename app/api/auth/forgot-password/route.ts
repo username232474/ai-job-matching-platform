@@ -1,11 +1,10 @@
 export const runtime = 'nodejs';
 
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { sendPasswordResetEmail } from '@/lib/email/send';
 
-const sql = getDb();
 
 export async function POST(request: Request) {
   try {

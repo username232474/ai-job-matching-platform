@@ -1,7 +1,7 @@
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import { getNotificationQueue, type NotificationJob } from '../queues';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 export class NotificationService {
   async createNotification(data: {

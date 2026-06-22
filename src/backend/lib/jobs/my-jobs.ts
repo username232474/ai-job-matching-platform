@@ -1,9 +1,9 @@
 // my-jobs.ts - FIXED
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import type { AuthUser } from '@backend/lib/auth/get-user';
 import { getOrCreateEmployerProfileId } from '@backend/lib/jobs/employer';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 export async function getEmployerJobsWithStats(user: AuthUser): Promise<{
   jobs: Record<string, unknown>[];

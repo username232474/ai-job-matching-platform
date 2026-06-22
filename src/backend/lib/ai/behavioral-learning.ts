@@ -1,6 +1,6 @@
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 export class BehavioralLearningService {
   async trackRecommendationEvent(data: {

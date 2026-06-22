@@ -1,11 +1,10 @@
 export const runtime = 'nodejs';
 
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { countUserSkills } from '@backend/lib/skills/queries';
 
-const sql = getDb();
 
 // Derive the current onboarding step from the profile data
 function deriveCurrentStep(

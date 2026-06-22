@@ -1,9 +1,9 @@
 import { Worker } from 'bullmq';
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import { getRedisConnectionConfig } from '@/lib/queues/redis';
 import { createAuditLog } from '@/lib/services/auditLogService';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 export function createFraudDetectionWorker() {
   if (!process.env.REDIS_URL) {

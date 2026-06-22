@@ -1,6 +1,6 @@
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 /**
  * Compute a behavioral boost score (0–1) for a given user/job pair.

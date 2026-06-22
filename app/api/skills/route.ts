@@ -8,13 +8,12 @@ export const runtime = 'nodejs';
  *                      proficiency TEXT, "yearsOfExperience" INTEGER
  *   job_seeker_profiles: id TEXT, "userId" TEXT
  */
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
 import { newId } from '@backend/lib/db/ids';
 import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
 
-const sql = getDb();
 
 // GET — all skills for autocomplete
 export async function GET() {

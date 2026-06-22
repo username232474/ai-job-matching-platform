@@ -1,7 +1,7 @@
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import { generateEmbedding, embeddingFromJson } from '@backend/lib/matching/embeddings';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 export interface SemanticSearchResult {
   job: Record<string, unknown>;

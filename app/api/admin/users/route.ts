@@ -1,7 +1,7 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
@@ -9,7 +9,6 @@ import { randomUUID } from 'crypto';
 import { createAuditLog } from '@/lib/services/auditLogService';
 import { sendAdminCreatedAccountEmail } from '@/lib/email/send';
 
-const sql = getDb(); // options merged in central client
 const SECRET = process.env.JWT_SECRET || 'secret';
 
 async function getAdminUser() {

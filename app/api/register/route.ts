@@ -1,6 +1,6 @@
 export const runtime = 'nodejs';
 
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
@@ -9,7 +9,6 @@ import { randomUUID } from 'crypto';
 import { protectAPI } from '@/lib/middleware/api-protection';
 import { sendWelcomeEmail, sendEmailVerification } from '@/lib/email/send';
 
-const sql = getDb(); // options merged in central client
 const JWT_SECRET =
   process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-this-to-something-secure-32-chars';
 

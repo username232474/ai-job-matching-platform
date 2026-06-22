@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 
-const sql = getDb();
 const SECRET = process.env.JWT_SECRET || 'secret';
 
 async function getAdminUser() {

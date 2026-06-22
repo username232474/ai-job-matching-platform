@@ -5,7 +5,7 @@
  * Tools return structured data + a human-readable summary string.
  */
 
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import { semanticSearch } from '@backend/lib/search/semantic-search';
 import { embeddings } from '@backend/lib/ai/embeddings';
 import { getProfileEmbedding, getUserSkills, getJobById, getJobSkills } from '@backend/lib/jobs/service';
@@ -16,7 +16,7 @@ import { getBehavioralScore } from '@backend/lib/search/behavioral';
 import { toMatchScore } from '@backend/lib/matching/similarity';
 import type { ParsedIntent } from './intent-parser';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 export interface ToolResult {
   /** Rendered markdown reply for the user */

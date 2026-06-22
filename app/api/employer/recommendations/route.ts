@@ -1,10 +1,9 @@
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
 import { calculateMatch } from '@backend/lib/ai/matching';
 
-const sql = getDb();
 const SECRET = process.env.JWT_SECRET || 'secret';
 
 async function getUser() {

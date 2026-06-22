@@ -2,9 +2,9 @@
  * Canonical user skill queries — job_seeker_skills via profile.
  * Falls back to legacy user_skills when present (older migrations / seed data).
  */
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 
-const sql = neon(process.env.DATABASE_URL!);
+
 
 export interface UserSkillRow {
   name: string;

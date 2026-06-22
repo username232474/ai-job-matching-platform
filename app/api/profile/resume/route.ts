@@ -1,6 +1,6 @@
 export const runtime = 'nodejs';
 
-import { getDb } from '@backend/lib/db/client';
+import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
 import { writeFile, mkdir } from 'fs/promises';
@@ -9,7 +9,6 @@ import { randomUUID } from 'crypto';
 import pdf from 'pdf-parse';
 import { storageService } from '@backend/lib/storage';
 
-const sql = getDb();
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads', 'resumes');
