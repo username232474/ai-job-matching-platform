@@ -10,8 +10,6 @@ import {
   Button,
   Paper,
   Grid,
-  Card,
-  CardContent,
   CircularProgress,
   Chip,
   Table,
@@ -26,7 +24,7 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import PeopleIcon from '@mui/icons-material/People';
 import AddIcon from '@mui/icons-material/Add';
 import { AppShell } from '@/components/layout/AppShell';
-import { JobSeekerHome } from '@/components/dashboard/JobSeekerHome';
+import { JobSeekerHome } from '@/src/frontend/components/dashboard/JobSeekerHome';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { brandGradient } from '@frontend/lib/theme/brand';
 
@@ -128,7 +126,10 @@ export default function DashboardPage() {
         if (user.role === 'employer') {
           promises.push(fetchMyJobs());
         }
-        promises.push(fetchStats());
+        // job seekers: JobSeekerHome handles its own data — no loading needed here
+        if (user.role !== 'job_seeker' && user.role !== 'candidate') {
+          promises.push(fetchStats());
+        }
 
         await Promise.all(promises);
         setLoading(false);
@@ -138,7 +139,8 @@ export default function DashboardPage() {
     }
   }, [user, authLoading, fetchMyJobs, fetchStats, router]);
 
-  if (loading || authLoading) {
+  // While auth is resolving, show nothing (avoids flash of wrong content)
+  if (authLoading) {
     return (
       <AppShell>
         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '40vh' }}>
@@ -149,6 +151,26 @@ export default function DashboardPage() {
   }
 
   if (!user) return null;
+
+  // Job seekers render immediately — JobSeekerHome handles its own loading state
+  if (user.role === 'job_seeker' || user.role === 'candidate') {
+    return (
+      <AppShell maxWidth="lg" noPadding>
+        <JobSeekerHome userName={user.name} />
+      </AppShell>
+    );
+  }
+
+  // Employer / other roles wait for data
+  if (loading) {
+    return (
+      <AppShell>
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '40vh' }}>
+          <CircularProgress />
+        </Box>
+      </AppShell>
+    );
+  }
 
   // EMPLOYER DASHBOARD
   if (user.role === 'employer') {
@@ -242,11 +264,4 @@ export default function DashboardPage() {
       </AppShell>
     );
   }
-
-  // JOB SEEKER DASHBOARD
-  return (
-    <AppShell maxWidth="lg" noPadding>
-      <JobSeekerHome userName={user.name} />
-    </AppShell>
-  );
 }
