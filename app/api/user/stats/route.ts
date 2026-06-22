@@ -1,11 +1,10 @@
 export const runtime = 'nodejs';
 
-import { neon } from '@neondatabase/serverless';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
+import { sql } from '@backend/lib/db/client';
 
-const sql = neon(process.env.DATABASE_URL!);
 const SECRET = process.env.JWT_SECRET || 'secret';
 
 async function getUser() {
@@ -53,19 +52,7 @@ export async function GET() {
   `;
   const profile = profileRows[0];
 
-  // Use stored profileComplete if available, otherwise compute it
-  let profileComplete = profile?.profileComplete
-    ? Number(profile.profileComplete)
-    : 20;
-
-  if (!profile?.profileComplete) {
-    if (profile?.bio)       profileComplete += 20;
-    if (profile?.location)  profileComplete += 15;
-    if (profile?.resumeUrl) profileComplete += 25;
-    profileComplete = Math.min(100, profileComplete);
-  }
-
-  // Skills count from join
+  // Skills count via profile join
   let skillsCount = 0;
   try {
     const jsp = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1`;
@@ -75,6 +62,30 @@ export async function GET() {
     }
   } catch { skillsCount = 0; }
 
+  // Experience count
+  let expCount = 0;
+  try {
+    const jsp = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+    if (jsp[0]) {
+      const [ec] = await sql`SELECT COUNT(*)::int as count FROM work_experiences WHERE "jobSeekerId" = ${jsp[0].id}`;
+      expCount = Number(ec?.count ?? 0);
+    }
+  } catch { expCount = 0; }
+
+  // Always recompute profileComplete from live data so it reflects skills added in onboarding
+  let profileComplete = 20; // base for registration
+  if (profile?.bio)        profileComplete += 15;
+  if (profile?.location)   profileComplete += 10;
+  if (profile?.resumeUrl)  profileComplete += 15;
+  if (skillsCount >= 1)    profileComplete += 10;
+  if (skillsCount >= 3)    profileComplete += 15;
+  if (expCount > 0)        profileComplete += 15;
+  profileComplete = Math.min(100, profileComplete);
+
+  // Persist the computed value so the stored column stays in sync
+  if (profile && profile.profileComplete !== profileComplete) {
+    sql`UPDATE job_seeker_profiles SET "profileComplete" = ${profileComplete}, "updatedAt" = NOW() WHERE "userId" = ${user.id}`.catch(() => {});
+  }
   return NextResponse.json({
     success: true,
     stats: {

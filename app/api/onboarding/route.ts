@@ -8,18 +8,14 @@ import { countUserSkills } from '@backend/lib/skills/queries';
 const sql = neon(process.env.DATABASE_URL!);
 
 // Derive the current onboarding step from the profile data
-function deriveCurrentStep(profile: {
-  bio?: string | null;
-  location?: string | null;
-  jobType?: string | null;
-}, skillsCount: number): number {
-  // Step 0 = no bio and no location
+function deriveCurrentStep(
+  profile: { bio?: string | null; location?: string | null; jobType?: string | null },
+  skillsCount: number,
+  hasExperience: boolean,
+): number {
   if (!profile.bio && !profile.location) return 0;
-  // Step 1 = has bio/location but no skills
   if (skillsCount === 0) return 1;
-  // Step 2 = has skills but no jobType preference
-  if (!profile.jobType) return 2;
-  // Step 3 = completed all steps
+  if (!hasExperience) return 2;
   return 3;
 }
 
@@ -31,32 +27,45 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // ── Correct column name: "userId" not user_id ──────────────────────────
     const profileRows = await sql`
-      SELECT bio, location
+      SELECT bio, location, "jobType", "profileComplete"
       FROM job_seeker_profiles
-      WHERE user_id = ${user.id}
+      WHERE "userId" = ${user.id}
       LIMIT 1
     `;
+    const profile = profileRows[0] ?? {};
 
-    const profile = profileRows[0] || {};
-
-    // Count skills via canonical job_seeker_skills (legacy user_skills fallback inside helper)
+    // Skills via canonical helper
     const skillsCount = await countUserSkills(user.id);
 
-    // Count experience
-    const expRows = await sql`SELECT COUNT(*)::int as c FROM work_experiences WHERE user_id = ${user.id}`;
-    const hasExperience = Number(expRows[0]?.c ?? 0) > 0;
+    // Experience — "jobSeekerId" references profile.id, not user.id
+    let hasExperience = false;
+    try {
+      const profRow = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+      if (profRow[0]) {
+        const expRows = await sql`
+          SELECT COUNT(*)::int AS c FROM work_experiences WHERE "jobSeekerId" = ${profRow[0].id}
+        `;
+        hasExperience = Number(expRows[0]?.c ?? 0) > 0;
+      }
+    } catch { hasExperience = false; }
 
-    // Compute completeness score
-    let profileCompletion = 20; // base for registration
-    if (profile?.bio) profileCompletion += 20;
-    if (profile?.location) profileCompletion += 15;
-    if (skillsCount >= 3) profileCompletion += 25;
-    if (hasExperience) profileCompletion += 20;
-    profileCompletion = Math.min(100, profileCompletion);
+    // Use stored profileComplete if available, otherwise compute
+    let profileCompletion: number;
+    if (profile.profileComplete != null && Number(profile.profileComplete) > 0) {
+      profileCompletion = Number(profile.profileComplete);
+    } else {
+      profileCompletion = 20; // base for registration
+      if (profile.bio)        profileCompletion += 20;
+      if (profile.location)   profileCompletion += 15;
+      if (skillsCount >= 3)   profileCompletion += 25;
+      if (hasExperience)      profileCompletion += 20;
+      profileCompletion = Math.min(100, profileCompletion);
+    }
 
     const onboardingCompleted = profileCompletion >= 60;
-    const currentStep = !profile?.bio ? 0 : skillsCount === 0 ? 1 : !hasExperience ? 2 : 3;
+    const currentStep = deriveCurrentStep(profile, skillsCount, hasExperience);
 
     return NextResponse.json({
       onboardingCompleted,
@@ -81,11 +90,11 @@ export async function POST(request: Request) {
     const { completed } = body as { step?: number; completed?: boolean };
 
     if (completed === true) {
-      // Just mark the profile as having a bio if missing, to indicate onboarding done
+      // Touch updatedAt — correct column name "userId"
       await sql`
         UPDATE job_seeker_profiles
-        SET updated_at = NOW()
-        WHERE user_id = ${user.id}
+        SET "updatedAt" = NOW()
+        WHERE "userId" = ${user.id}
       `.catch(() => {});
     }
 
