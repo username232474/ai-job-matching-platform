@@ -66,16 +66,11 @@ export async function PUT(request: Request) {
 
     if (ids && Array.isArray(ids) && ids.length > 0) {
       await sql`
-        UPDATE notifications
-        SET is_read = true
-        WHERE user_id = ${user.id} AND id = ANY(${ids}::integer[])
+        UPDATE notifications SET "isRead" = true
+        WHERE "userId" = ${user.id} AND id = ANY(${ids})
       `;
     } else {
-      await sql`
-        UPDATE notifications
-        SET is_read = true
-        WHERE user_id = ${user.id}
-      `;
+      await sql`UPDATE notifications SET "isRead" = true WHERE "userId" = ${user.id}`;
     }
 
     return NextResponse.json({ success: true });
@@ -93,10 +88,7 @@ export async function DELETE() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    await sql`
-      DELETE FROM notifications
-      WHERE user_id = ${user.id}
-    `;
+    await sql`DELETE FROM notifications WHERE "userId" = ${user.id}`;
 
     return NextResponse.json({ success: true });
   } catch (error) {

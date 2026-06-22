@@ -1,4 +1,11 @@
-import { neon } from '@neondatabase/serverless';
+/**
+ * Employer Analytics API
+ * DB column names (camelCase — Drizzle schema):
+ *   jobs: id, title, "isActive", "employerId", "createdAt"
+ *   applications: id, "jobId", "jobSeekerId", status, "appliedAt", "updatedAt"
+ *   employer_profiles: id, "userId"
+ */
+import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
@@ -8,102 +15,83 @@ const SECRET = process.env.JWT_SECRET || 'secret';
 async function getUser() {
   const token = (await cookies()).get('auth_token')?.value;
   if (!token) return null;
-  try {
-    return jwt.verify(token, SECRET) as any;
-  } catch {
-    return null;
-  }
+  try { return jwt.verify(token, SECRET) as { id: string; role: string; name: string; email: string }; }
+  catch { return null; }
 }
 
-export async function GET() {
-  // Initialize inside handler — avoids cold-start fetch failed errors
-  const sql = neon(process.env.DATABASE_URL!);
+const EMPTY = {
+  activeJobs: 0, totalApplications: 0, averageMatch: 0,
+  avgTimeToHireDays: 0,
+  pipeline: { applied: 0, reviewed: 0, shortlisted: 0, hired: 0, rejected: 0 },
+  topJobs: [],
+};
 
+export async function GET() {
   try {
     const user = await getUser();
     if (!user || user.role !== 'employer') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get employer profile id
-    const empProfileRows = await sql`
-      SELECT id FROM employer_profiles WHERE "userId" = ${user.id}
-    `;
-    const employerId = user.id; // jobs use employer_id = user id directly
-
-    // Get all jobs for this employer
+    // Jobs use "employerId" = user.id directly
     const jobs = await sql`
-      SELECT id, title, created_at, is_active
+      SELECT id, title, "isActive"
       FROM jobs
-      WHERE employer_id = ${employerId}
+      WHERE "employerId" = ${user.id}
     `;
 
     if (jobs.length === 0) {
-      return NextResponse.json({
-        success: true,
-        analytics: {
-          activeJobs: 0,
-          totalApplications: 0,
-          averageMatch: 0,
-          avgTimeToHireDays: 0,
-          pipeline: { applied: 0, reviewed: 0, shortlisted: 0, hired: 0, rejected: 0 },
-          topJobs: [],
-        },
-      });
+      return NextResponse.json({ success: true, analytics: EMPTY });
     }
 
-    const jobIds = jobs.map((j) => j.id);
+    const jobIds = jobs.map((j) => j.id as string);
 
-    // Get all applications for these jobs
+    // Applications — join on "jobId", no match_score column
     const applications = await sql`
-      SELECT a.id, a.job_id, a.status, a.match_score, a.applied_at, a.updated_at, j.title as job_title
+      SELECT a.id, a."jobId", a.status, a."appliedAt", a."updatedAt", j.title AS job_title
       FROM applications a
-      JOIN jobs j ON a.job_id = j.id
-      WHERE j.employer_id = ${employerId}
+      JOIN jobs j ON a."jobId" = j.id
+      WHERE j."employerId" = ${user.id}
     `;
 
-    const activeJobs = jobs.filter((j) => j.is_active).length;
+    const activeJobs = jobs.filter((j) => j.isActive).length;
     const totalApplications = applications.length;
 
-    const avgMatchScore =
-      applications.length > 0
-        ? applications.reduce((sum, a) => sum + (parseFloat(String(a.match_score)) || 0), 0) /
-          applications.length
-        : 0;
-
     const pipeline = {
-      applied: applications.filter((a) => a.status === 'applied').length,
-      reviewed: applications.filter((a) => a.status === 'reviewed').length,
+      applied:     applications.filter((a) => a.status === 'applied').length,
+      reviewed:    applications.filter((a) => a.status === 'reviewed').length,
       shortlisted: applications.filter((a) => a.status === 'shortlisted').length,
-      hired: applications.filter((a) => a.status === 'hired').length,
-      rejected: applications.filter((a) => a.status === 'rejected').length,
+      hired:       applications.filter((a) => a.status === 'hired').length,
+      rejected:    applications.filter((a) => a.status === 'rejected').length,
     };
 
+    // Time to hire (days from appliedAt to updatedAt for hired apps)
     const hiredApps = applications.filter((a) => a.status === 'hired');
     const avgTimeToHireDays =
       hiredApps.length > 0
-        ? hiredApps.reduce((sum, a) => {
-            const days = Math.ceil(
-              (new Date(a.updated_at).getTime() - new Date(a.applied_at).getTime()) /
-                (1000 * 60 * 60 * 24),
-            );
-            return sum + Math.max(0, days);
-          }, 0) / hiredApps.length
+        ? Math.round(
+            hiredApps.reduce((sum, a) => {
+              const days = Math.max(
+                0,
+                Math.ceil(
+                  (new Date(a.updatedAt).getTime() - new Date(a.appliedAt).getTime()) /
+                    86400000,
+                ),
+              );
+              return sum + days;
+            }, 0) / hiredApps.length,
+          )
         : 0;
 
+    // Top jobs by application count
     const topJobs = jobs
       .map((job) => {
-        const jobApps = applications.filter((a) => a.job_id === job.id);
-        const avgMatch =
-          jobApps.length > 0
-            ? jobApps.reduce((s, a) => s + (parseFloat(String(a.match_score)) || 0), 0) /
-              jobApps.length
-            : null;
+        const jobApps = applications.filter((a) => a.jobId === job.id);
         return {
           id: job.id,
           title: job.title,
           application_count: jobApps.length,
-          avg_match: avgMatch,
+          avg_match: null, // no match_score column in applications
         };
       })
       .sort((a, b) => b.application_count - a.application_count)
@@ -114,8 +102,8 @@ export async function GET() {
       analytics: {
         activeJobs,
         totalApplications,
-        averageMatch: Math.round(avgMatchScore),
-        avgTimeToHireDays: Math.round(avgTimeToHireDays * 10) / 10,
+        averageMatch: 0, // no match_score column — requires separate AI computation
+        avgTimeToHireDays,
         pipeline,
         topJobs,
       },

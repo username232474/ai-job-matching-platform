@@ -37,18 +37,18 @@ export async function GET(request: NextRequest) {
     // Build filters in JS to avoid Neon null type inference issues
     let users = await sql`
       SELECT
-        u.id, u.email, u.name, u.role, u.is_active, u.created_at,
+        u.id, u.email, u.name, u.role, u."isActive", u."createdAt",
         CASE WHEN u.role = 'employer'
-          THEN (SELECT company_name FROM employer_profiles WHERE user_id = u.id LIMIT 1)
+          THEN (SELECT "companyName" FROM employer_profiles WHERE "userId" = u.id LIMIT 1)
           ELSE NULL END as company_name
       FROM users u
-      ORDER BY u.created_at DESC
+      ORDER BY u."createdAt" DESC
     `;
 
     // Filter in JS
     if (role) users = users.filter(u => u.role === role);
     if (search) users = users.filter(u => String(u.name).toLowerCase().includes(search.toLowerCase()) || String(u.email).toLowerCase().includes(search.toLowerCase()));
-    if (isActiveParam !== null) users = users.filter(u => u.is_active === (isActiveParam === 'true'));
+    if (isActiveParam !== null) users = users.filter(u => u.isActive === (isActiveParam === 'true'));
 
     const total = users.length;
     const paged = users.slice(offset, offset + limit);
@@ -85,8 +85,8 @@ export async function POST(request: NextRequest) {
 
   if (role === 'employer') {
     await sql`
-      INSERT INTO employer_profiles (user_id, company_name, created_at, updated_at)
-      VALUES (${newUser.id}, ${companyName ?? name}, NOW(), NOW())
+      INSERT INTO employer_profiles (id, "userId", "companyName", "createdAt", "updatedAt")
+      VALUES (${randomUUID()}, ${newUser.id}, ${companyName ?? name}, NOW(), NOW())
     `;
   }
 
@@ -111,19 +111,19 @@ export async function PATCH(request: NextRequest) {
   let auditAction = 'ADMIN_UPDATE_USER';
 
   if (action === 'activate') {
-    await sql`UPDATE users SET is_active = true, updated_at = NOW() WHERE id = ${userId}`;
+    await sql`UPDATE users SET "isActive" = true, "updatedAt" = NOW() WHERE id = ${userId}`;
     auditAction = 'ADMIN_ACTIVATE_USER';
   } else if (action === 'deactivate') {
     if (String(userId) === String(admin.id)) return NextResponse.json({ error: 'Cannot deactivate your own account' }, { status: 400 });
-    await sql`UPDATE users SET is_active = false, updated_at = NOW() WHERE id = ${userId}`;
-    await sql`DELETE FROM refresh_tokens WHERE user_id = ${userId}`;
+    await sql`UPDATE users SET "isActive" = false, "updatedAt" = NOW() WHERE id = ${userId}`;
+    await sql`DELETE FROM refresh_tokens WHERE "userId" = ${userId}`;
     auditAction = 'ADMIN_DEACTIVATE_USER';
   } else if (action === 'changeRole') {
     if (!role) return NextResponse.json({ error: 'role is required' }, { status: 400 });
-    await sql`UPDATE users SET role = ${role}, updated_at = NOW() WHERE id = ${userId}`;
+    await sql`UPDATE users SET role = ${role}, "updatedAt" = NOW() WHERE id = ${userId}`;
     auditAction = 'ADMIN_CHANGE_ROLE';
   } else if (name) {
-    await sql`UPDATE users SET name = ${name}, updated_at = NOW() WHERE id = ${userId}`;
+    await sql`UPDATE users SET name = ${name}, "updatedAt" = NOW() WHERE id = ${userId}`;
   }
 
   await createAuditLog({ userId: admin.id, action: auditAction, entityType: 'user', entityId: String(userId), newValues: { action, name, role } });
@@ -144,17 +144,16 @@ export async function DELETE(request: NextRequest) {
 
   await createAuditLog({ userId: admin.id, action: 'ADMIN_DELETE_USER', entityType: 'user', entityId: userId, oldValues: { email: userRows[0].email, role: userRows[0].role } });
 
-  await sql`DELETE FROM recommendation_events WHERE user_id = ${userId}`;
-  await sql`DELETE FROM notifications WHERE user_id = ${userId}`;
-  await sql`DELETE FROM saved_jobs WHERE user_id = ${userId}`;
-  await sql`DELETE FROM saved_searches WHERE user_id = ${userId}`;
-  await sql`DELETE FROM applications WHERE seeker_id = ${userId}`;
-  await sql`DELETE FROM refresh_tokens WHERE user_id = ${userId}`;
-  await sql`DELETE FROM password_reset_tokens WHERE user_id = ${userId}`;
-  await sql`DELETE FROM work_experiences WHERE user_id = ${userId}`;
-  await sql`DELETE FROM education WHERE user_id = ${userId}`;
-  await sql`DELETE FROM job_seeker_profiles WHERE user_id = ${userId}`;
-  await sql`DELETE FROM employer_profiles WHERE user_id = ${userId}`;
+  await sql`DELETE FROM notifications WHERE "userId" = ${userId}`;
+  await sql`DELETE FROM saved_jobs WHERE "jobSeekerId" = ${userId}`;
+  await sql`DELETE FROM saved_searches WHERE "userId" = ${userId}`;
+  await sql`DELETE FROM applications WHERE "jobSeekerId" = ${userId}`;
+  await sql`DELETE FROM refresh_tokens WHERE "userId" = ${userId}`;
+  await sql`DELETE FROM password_reset_tokens WHERE "userId" = ${userId}`;
+  await sql`DELETE FROM work_experiences WHERE "jobSeekerId" = ${userId}`;
+  await sql`DELETE FROM education WHERE "jobSeekerId" = ${userId}`;
+  await sql`DELETE FROM job_seeker_profiles WHERE "userId" = ${userId}`;
+  await sql`DELETE FROM employer_profiles WHERE "userId" = ${userId}`;
   await sql`DELETE FROM users WHERE id = ${userId}`;
 
   return NextResponse.json({ success: true });
