@@ -102,6 +102,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       mustChangePassword: !!user.mustChangePassword,
+      emailVerified: user.emailVerified === true,
       user: {
         id: String(user.id),
         email: user.email,

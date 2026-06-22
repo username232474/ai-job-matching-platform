@@ -61,11 +61,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setUser(data.user);
+
     // mustChangePassword takes priority (admin-created employer accounts)
     if (data.mustChangePassword) {
       router.push('/change-password');
       return;
     }
+
+    // Email must be verified before accessing the app
+    if (!data.emailVerified) {
+      router.push('/verify-email');
+      return;
+    }
+
     // Role-based redirect after login
     const role = data.user?.role ?? '';
     if (role === 'admin') {
@@ -96,8 +104,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setUser(data.user);
-    // Route new users through onboarding to collect AI training data
-    router.push('/onboarding');
+    // Send to verify-email first — must verify before onboarding/dashboard
+    router.push('/verify-email');
   };
 
   const logout = async () => {
