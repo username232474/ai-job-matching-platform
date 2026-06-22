@@ -62,14 +62,11 @@ export async function GET() {
     }
   } catch { skillsCount = 0; }
 
-  // Experience count
+  // Experience count — work_experiences.jobSeekerId = user.id directly
   let expCount = 0;
   try {
-    const jsp = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1`;
-    if (jsp[0]) {
-      const [ec] = await sql`SELECT COUNT(*)::int as count FROM work_experiences WHERE "jobSeekerId" = ${jsp[0].id}`;
-      expCount = Number(ec?.count ?? 0);
-    }
+    const [ec] = await sql`SELECT COUNT(*)::int as count FROM work_experiences WHERE "jobSeekerId" = ${user.id}`;
+    expCount = Number(ec?.count ?? 0);
   } catch { expCount = 0; }
 
   // Always recompute profileComplete from live data so it reflects skills added in onboarding

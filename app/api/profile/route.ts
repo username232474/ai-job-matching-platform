@@ -61,17 +61,13 @@ export async function GET() {
       `;
     } catch { skills = []; }
 
-    // Work experience — jobSeekerId references the profile id, not user.id
+    // Work experience — jobSeekerId stores user.id directly
     let workExperience: unknown[] = [];
     try {
-      const profileIdForExp = profileRows[0] ? await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}` : [];
-      const pid = (profileIdForExp as Array<{id: string}>)[0]?.id;
-      if (pid) {
-        workExperience = await sql`
-          SELECT * FROM work_experiences WHERE "jobSeekerId" = ${pid}
-          ORDER BY "startDate" DESC
-        `;
-      }
+      workExperience = await sql`
+        SELECT * FROM work_experiences WHERE "jobSeekerId" = ${user.id}
+        ORDER BY "startDate" DESC
+      `;
     } catch { workExperience = []; }
 
     // Education — jobSeekerId also references the profile id

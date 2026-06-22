@@ -80,25 +80,15 @@ export async function POST(request: Request) {
       profileId = String(profileRows[0].id);
     }
 
-    // Check if already added
-    const existing = await sql`
-      SELECT id FROM job_seeker_skills WHERE "jobSeekerId" = ${profileId} AND "skillId" = ${skillId}
-    `;
-
-    if (existing.length > 0) {
-      // Update proficiency/years instead of duplicating
-      await sql`
-        UPDATE job_seeker_skills
-        SET proficiency = ${proficiency}, "yearsOfExperience" = ${yearsOfExperience}, "updatedAt" = NOW()
-        WHERE "jobSeekerId" = ${profileId} AND "skillId" = ${skillId}
-      `;
-      return NextResponse.json({ success: true, skillId, updated: true });
-    }
-
+    // Upsert into job_seeker_skills — ON CONFLICT handles duplicates atomically
     const id = newId('jss');
     await sql`
       INSERT INTO job_seeker_skills (id, "jobSeekerId", "skillId", proficiency, "yearsOfExperience", "createdAt", "updatedAt")
       VALUES (${id}, ${profileId}, ${skillId}, ${proficiency}, ${yearsOfExperience}, NOW(), NOW())
+      ON CONFLICT ("jobSeekerId", "skillId") DO UPDATE SET
+        proficiency = EXCLUDED.proficiency,
+        "yearsOfExperience" = EXCLUDED."yearsOfExperience",
+        "updatedAt" = NOW()
     `;
 
     return NextResponse.json({ success: true, skillId });

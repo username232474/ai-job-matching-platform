@@ -38,16 +38,13 @@ export async function GET() {
     // Skills via canonical helper
     const skillsCount = await countUserSkills(user.id);
 
-    // Experience — "jobSeekerId" references profile.id, not user.id
+    // Experience — work_experiences.jobSeekerId = user.id directly
     let hasExperience = false;
     try {
-      const profRow = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1`;
-      if (profRow[0]) {
-        const expRows = await sql`
-          SELECT COUNT(*)::int AS c FROM work_experiences WHERE "jobSeekerId" = ${profRow[0].id}
-        `;
-        hasExperience = Number(expRows[0]?.c ?? 0) > 0;
-      }
+      const expRows = await sql`
+        SELECT COUNT(*)::int AS c FROM work_experiences WHERE "jobSeekerId" = ${user.id}
+      `;
+      hasExperience = Number(expRows[0]?.c ?? 0) > 0;
     } catch { hasExperience = false; }
 
     // Use stored profileComplete if available, otherwise compute
