@@ -4,10 +4,11 @@ import { type ReactNode, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { Box, Container, AppBar, Toolbar, Button, Typography, CircularProgress } from '@mui/material';
+import { Box, Container, AppBar, Toolbar, Button, Typography, CircularProgress, Divider } from '@mui/material';
+import LogoutIcon from '@mui/icons-material/Logout';
 
 export default function EmployerLayout({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -17,6 +18,11 @@ export default function EmployerLayout({ children }: { children: ReactNode }) {
       router.push('/dashboard');
     }
   }, [user, loading, router]);
+
+  const handleLogout = async () => {
+    await logout();
+    router.push('/');
+  };
 
   if (loading) {
     return (
@@ -36,26 +42,24 @@ export default function EmployerLayout({ children }: { children: ReactNode }) {
             <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 700 }}>
               Employer Studio
             </Typography>
-            <Button color="inherit" component={Link} href="/employer/dashboard">
-              Dashboard
-            </Button>
-            <Button color="inherit" component={Link} href="/employer/pipeline">
-              Pipeline
-            </Button>
-            <Button color="inherit" component={Link} href="/employer/insights">
-              Insights
-            </Button>
-            <Button color="inherit" component={Link} href="/employer/compare">
-              Compare
-            </Button>
-            <Button color="inherit" component={Link} href="/employer/talent-pool">
-              Talent Pool
-            </Button>
-            <Button color="inherit" component={Link} href="/employer/interviews">
-              Interviews
-            </Button>
-            <Button color="inherit" component={Link} href="/employer/jobs">
-              Jobs
+            <Button color="inherit" component={Link} href="/employer/dashboard">Dashboard</Button>
+            <Button color="inherit" component={Link} href="/employer/pipeline">Pipeline</Button>
+            <Button color="inherit" component={Link} href="/employer/insights">Insights</Button>
+            <Button color="inherit" component={Link} href="/employer/compare">Compare</Button>
+            <Button color="inherit" component={Link} href="/employer/talent-pool">Talent Pool</Button>
+            <Button color="inherit" component={Link} href="/employer/interviews">Interviews</Button>
+            <Button color="inherit" component={Link} href="/employer/jobs">Jobs</Button>
+            <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.3)', mx: 0.5 }} />
+            <Button
+              color="inherit"
+              onClick={handleLogout}
+              startIcon={<LogoutIcon />}
+              sx={{
+                opacity: 0.85,
+                '&:hover': { opacity: 1, bgcolor: 'rgba(255,255,255,0.12)' },
+              }}
+            >
+              Logout
             </Button>
           </Toolbar>
         </Container>
