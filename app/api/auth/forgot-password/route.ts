@@ -5,7 +5,6 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { sendPasswordResetEmail } from '@/lib/email/send';
 
-
 export async function POST(request: Request) {
   try {
     const { email } = await request.json();
@@ -20,10 +19,11 @@ export async function POST(request: Request) {
     const token = randomUUID();
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
-    await sql`DELETE FROM password_reset_tokens WHERE user_id = ${user.id} AND used_at IS NULL`;
+    // Correct camelCase columns: userId, usedAt, expiresAt
+    await sql`DELETE FROM password_reset_tokens WHERE "userId" = ${user.id} AND "usedAt" IS NULL`;
     await sql`
-      INSERT INTO password_reset_tokens (user_id, token, expires_at)
-      VALUES (${user.id}, ${token}, ${expiresAt.toISOString()})
+      INSERT INTO password_reset_tokens (id, "userId", token, "expiresAt", "createdAt")
+      VALUES (${randomUUID()}, ${user.id}, ${token}, ${expiresAt.toISOString()}, NOW())
     `;
 
     await sendPasswordResetEmail(email, String(user.name), token);
