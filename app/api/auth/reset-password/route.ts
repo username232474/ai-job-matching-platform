@@ -1,16 +1,12 @@
 export const runtime = 'nodejs';
 
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-
-const sql = neon(process.env.DATABASE_URL!);
 
 /**
  * POST /api/auth/reset-password
  * Body: { token: string, newPassword: string }
- *
- * Validates the reset token, updates the user's password, and marks the token used.
  */
 export async function POST(request: Request) {
   try {
@@ -19,45 +15,33 @@ export async function POST(request: Request) {
     if (!token || !newPassword) {
       return NextResponse.json({ error: 'Token and new password are required' }, { status: 400 });
     }
-
     if (newPassword.length < 8) {
       return NextResponse.json({ error: 'Password must be at least 8 characters' }, { status: 400 });
     }
 
-    // Find valid, unused, non-expired token
+    // camelCase columns: userId, usedAt, expiresAt
     const rows = await sql`
-      SELECT id, user_id AS "userId", token, expires_at AS "expiresAt", used_at AS "usedAt", created_at
+      SELECT "userId", token
       FROM password_reset_tokens
       WHERE token = ${token}
-        AND used_at IS NULL
-        AND expires_at > NOW()
+        AND "usedAt" IS NULL
+        AND "expiresAt" > NOW()
     `;
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'Invalid or expired reset token' }, { status: 400 });
+      return NextResponse.json({ error: 'Invalid or expired reset link. Please request a new one.' }, { status: 400 });
     }
 
-    const record = rows[0];
-    const userId = String(record.userId);
-
-    // Hash new password
+    const userId = String(rows[0].userId);
     const passwordHash = await bcrypt.hash(newPassword, 12);
 
-    // Update password
-    await sql`
-      UPDATE users
-      SET password = ${passwordHash}, updated_at = NOW()
-      WHERE id = ${userId}
-    `;
+    await sql`UPDATE users SET password = ${passwordHash}, "updatedAt" = NOW() WHERE id = ${userId}`;
+    await sql`UPDATE password_reset_tokens SET "usedAt" = NOW() WHERE token = ${token}`;
 
-    // Mark token as used
-    await sql`
-      UPDATE password_reset_tokens
-      SET used_at = NOW()
-      WHERE token = ${token}
-    `;
+    // Invalidate all sessions
+    await sql`DELETE FROM refresh_tokens WHERE "userId" = ${userId}`;
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, message: 'Password updated successfully. You can now log in.' });
   } catch (error) {
     console.error('Reset password error:', error);
     return NextResponse.json({ error: 'Failed to reset password' }, { status: 500 });
