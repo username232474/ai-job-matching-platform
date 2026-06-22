@@ -65,12 +65,12 @@ export function TrendingSkills() {
         Market insights
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {activeJobs} active jobs · trending skills in demand
+        {activeJobs > 0 ? `${activeJobs} active jobs · trending skills in demand` : 'No active jobs yet'}
       </Typography>
       <List dense>
         {skills.length === 0 ? (
           <Typography variant="body2" color="text.secondary">
-            Post jobs to see trending skills.
+            Trending skills will appear here once employers start posting jobs.
           </Typography>
         ) : (
           skills.map((s) => (

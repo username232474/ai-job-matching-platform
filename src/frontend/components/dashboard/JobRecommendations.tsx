@@ -10,6 +10,7 @@ import {
   Card,
   CardActionArea,
   CardContent,
+  Button,
 } from '@mui/material';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { useRouter } from 'next/navigation';
@@ -111,9 +112,23 @@ export function JobRecommendations() {
         ))}
       </Box>
       {top.length === 0 && (
-        <Typography color="text.secondary">
-          Run <strong>npm run setup:demo</strong> or add skills to your profile, then refresh.
-        </Typography>
+        <Box sx={{ textAlign: 'center', py: 4 }}>
+          <Typography variant="body1" sx={{ fontWeight: 600, color: '#475569', mb: 1 }}>
+            No job matches yet
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Employers haven't posted jobs yet, or your profile needs more skills for AI to match you.
+            Check back soon, or browse all open positions.
+          </Typography>
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => router.push('/jobs')}
+            sx={{ borderRadius: 2 }}
+          >
+            Browse all jobs
+          </Button>
+        </Box>
       )}
     </Paper>
   );

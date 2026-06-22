@@ -57,12 +57,17 @@ export function JobSeekerHome({ userName }: { userName: string }) {
       .then((d) => {
         if (d.stats) {
           setStats(d.stats);
-
-          // Show "Profile complete" banner once after onboarding (profileComplete >= 60)
+          // Show "Profile complete" banner once — auto-mark as shown so it
+          // doesn't reappear on every page load, only on first load after completing
           if (d.stats.profileComplete >= 60) {
             const alreadyShown = localStorage.getItem(ONBOARDING_BANNER_KEY);
             if (!alreadyShown) {
               setShowOnboardingBanner(true);
+              // Auto-dismiss after 6 seconds
+              setTimeout(() => {
+                localStorage.setItem(ONBOARDING_BANNER_KEY, 'true');
+                setShowOnboardingBanner(false);
+              }, 6000);
             }
           }
         }
