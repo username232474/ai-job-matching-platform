@@ -1,37 +1,30 @@
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 
 /**
- * Lazy Neon client — initialized on first use, not at module load time.
- * This prevents "TypeError: fetch failed" on cold starts where env vars
- * may not yet be injected (especially in Edge/serverless environments).
+ * Returns a Neon SQL client, creating it on first call.
+ * DATABASE_URL is read at call time — never at module load time —
+ * so this is safe during Next.js cold starts and Turbopack builds.
  */
-let _sql: NeonQueryFunction<false, false> | null = null;
-
 export function getDb(): NeonQueryFunction<false, false> {
-  if (!_sql) {
-    const url = process.env.DATABASE_URL;
-    if (!url) {
-      throw new Error('DATABASE_URL is not set. Check your environment variables.');
-    }
-    _sql = neon(url, {
-      fetchConnectionCache: true,
-      connectionTimeoutMillis: 45000,
-    });
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error('DATABASE_URL is not set. Check your environment variables.');
   }
-  return _sql;
+  // neon() is idempotent for the same URL — safe to call on every request
+  return neon(url, {
+    fetchConnectionCache: true,
+    connectionTimeoutMillis: 45000,
+  });
 }
 
 /**
- * Direct sql tag — kept for backward compatibility with files that import
- * `sql` directly. Uses the lazy getter internally.
+ * Tagged-template sql helper. Usage: sql`SELECT 1`
+ * Works as a direct function call — no Proxy, no module-level init.
+ * Turbopack and webpack both handle this correctly.
  */
-export const sql = new Proxy({} as NeonQueryFunction<false, false>, {
-  get(_target, prop) {
-    const db = getDb();
-    const val = (db as any)[prop];
-    return typeof val === 'function' ? val.bind(db) : val;
-  },
-  apply(_target, _thisArg, args) {
-    return (getDb() as any)(...args);
-  },
-});
+export function sql(
+  strings: TemplateStringsArray,
+  ...values: unknown[]
+): ReturnType<NeonQueryFunction<false, false>> {
+  return getDb()(strings, ...values);
+}
