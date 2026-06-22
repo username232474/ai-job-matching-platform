@@ -65,8 +65,17 @@ export async function POST() {
       VALUES (${randomUUID()}, ${user.id}, ${token}, ${expiresAt.toISOString()}, NOW())
     `;
 
-    await sendEmailVerification(String(userRows[0].email), String(userRows[0].name), token);
-    return NextResponse.json({ success: true, message: 'Verification email sent!' });
+    const result = await sendEmailVerification(String(userRows[0].email), String(userRows[0].name), token);
+
+    if (!result.success) {
+      return NextResponse.json({
+        error: result.error?.includes('RESEND_API_KEY')
+          ? 'Email service is not configured. Contact the administrator.'
+          : 'Failed to send email. Please try again.',
+      }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true, message: 'Verification email sent! Check your inbox.' });
   } catch (error) {
     console.error('Resend verify error:', error);
     return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });

@@ -12,6 +12,29 @@ import { sendWelcomeEmail, sendEmailVerification } from '@/lib/email/send';
 const JWT_SECRET =
   process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-this-to-something-secure-32-chars';
 
+/** Retry wrapper for transient Neon connection errors on cold start */
+async function dbRetry<T>(fn: () => Promise<T>, attempts = 3, delayMs = 1000): Promise<T> {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const isTransient =
+        msg.includes('fetch failed') ||
+        msg.includes('ETIMEDOUT') ||
+        msg.includes('ECONNREFUSED') ||
+        msg.includes('timeout') ||
+        msg.includes('connecting');
+      if (isTransient && i < attempts - 1) {
+        await new Promise((r) => setTimeout(r, delayMs * (i + 1)));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error('Unreachable');
+}
+
 export async function POST(request: Request) {
   const protection = await protectAPI(request as any, { rateLimitType: 'auth' });
   if (!protection.authorized) return protection.response;

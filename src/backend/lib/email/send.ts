@@ -34,9 +34,11 @@ export interface EmailResult {
 
 async function send(to: string, subject: string, html: string): Promise<EmailResult> {
   if (!resend) {
-    // Dev fallback: log to console
-    console.log(`[EMAIL DEV] To: ${to} | Subject: ${subject}`);
-    return { success: true };
+    // In development without a key, log to console
+    console.log(`[EMAIL - NO KEY] To: ${to} | Subject: ${subject}`);
+    console.warn('[EMAIL] Set RESEND_API_KEY in .env.local to send real emails');
+    // Return failure so callers know the email was NOT sent
+    return { success: false, error: 'RESEND_API_KEY is not configured' };
   }
 
   try {
