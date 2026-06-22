@@ -1,9 +1,9 @@
 export const runtime = 'nodejs';
 
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 
 /**
  * GET /api/jobs/autocomplete?q=<query>

@@ -1,6 +1,6 @@
 export const runtime = 'nodejs';
 
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
@@ -8,10 +8,7 @@ import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
 import { protectAPI } from '@/lib/middleware/api-protection';
 
-const sql = neon(process.env.DATABASE_URL!, {
-  fetchConnectionCache: true,
-  connectionTimeoutMillis: 30000,
-});
+const sql = getDb(); // options merged in central client
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
 function quoteIdentifier(identifier: string) {

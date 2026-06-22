@@ -1,12 +1,12 @@
 export const runtime = 'nodejs';
 
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { randomUUID } from 'crypto';
 import { sendEmailVerification } from '@/lib/email/send';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 
 // GET ?token=xxx  — verify from email link
 // GET (no token)  — check current user's status

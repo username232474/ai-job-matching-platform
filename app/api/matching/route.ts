@@ -1,12 +1,12 @@
 export const runtime = 'nodejs';
 
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import { getUserSkillNames } from '@backend/lib/skills/queries';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 const SECRET = process.env.JWT_SECRET || 'secret';
 
 async function getUser() {

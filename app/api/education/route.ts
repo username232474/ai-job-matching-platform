@@ -1,10 +1,10 @@
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import { newId } from '@backend/lib/db/ids';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
 interface JWTPayload {

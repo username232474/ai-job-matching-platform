@@ -1,12 +1,12 @@
 export const runtime = 'nodejs';
 
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
 import { newId } from '@backend/lib/db/ids';
 import { mapApplicationRow, mapApplicationWithJob } from '@backend/lib/applications/serialize';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 
 // GET — seeker: list applications or check ?jobId= ; employer: list for a job via ?jobId=
 export async function GET(request: Request) {

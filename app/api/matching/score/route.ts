@@ -12,9 +12,9 @@ import {
 } from '@backend/lib/jobs/service';
 import { cosineSimilarity, toMatchScore } from '@backend/lib/matching/similarity';
 import { generateEmbedding, embeddingToJson } from '@backend/lib/matching/embeddings';
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 
 export async function GET(request: Request) {
   try {

@@ -1,14 +1,11 @@
 export const runtime = 'nodejs';
 
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 
-const sql = neon(process.env.DATABASE_URL!, {
-  fetchConnectionCache: true,
-  connectionTimeoutMillis: 30000,
-});
+const sql = getDb(); // options merged in central client
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
 export async function POST() {

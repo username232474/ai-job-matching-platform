@@ -1,12 +1,12 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import { getCurrentUser } from '@/lib/auth/get-user';
 import { createAuditLog } from '@/lib/services/auditLogService';
 import { cookies } from 'next/headers';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 
 // GET /api/user/gdpr — export all personal data for the current user (GDPR Article 20)
 export async function GET(request: NextRequest) {

@@ -1,8 +1,8 @@
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 
 export async function GET() {
   try {

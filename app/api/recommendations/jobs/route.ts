@@ -1,6 +1,6 @@
 export const runtime = 'nodejs';
 
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
 import { mapJobRow } from '@backend/lib/jobs/serialize';
@@ -10,7 +10,7 @@ import { cosineSimilarity, toMatchScore } from '@backend/lib/matching/similarity
 import { getBehavioralScore } from '@backend/lib/search/behavioral';
 import type { JobRecommendation } from '@shared/types/jobs';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 
 /**
  * Generate detailed explanation for recommendation

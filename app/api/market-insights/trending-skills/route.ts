@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 
 export const runtime = 'nodejs';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);

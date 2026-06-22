@@ -6,12 +6,12 @@
  *                     "createdAt", "updatedAt"
  * Note: No "location" column in the Drizzle schema for work_experiences.
  */
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
 import { newId } from '@backend/lib/db/ids';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 
 export async function POST(request: Request) {
   try {

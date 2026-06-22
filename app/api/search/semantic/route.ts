@@ -1,6 +1,6 @@
 export const runtime = 'nodejs';
 
-import { neon } from '@neondatabase/serverless';
+import { getDb } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
 import { generateEmbedding } from '@backend/lib/matching/embeddings';
@@ -13,7 +13,7 @@ import { getBehavioralScore } from '@backend/lib/search/behavioral';
 import { expandQuery } from '@backend/lib/search/synonyms';
 import { logSearchEvent } from '@backend/lib/search/analytics';
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = getDb();
 
 /**
  * GET /api/search/semantic?q=<query>&page=1&pageSize=20
