@@ -19,7 +19,7 @@ async function getUser() {
 export async function POST(request: Request) {
   try {
     const user = await getUser();
-    if (!user || user.role !== 'employer') {
+    if (!user || (user.role !== 'employer' && user.role !== 'admin')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

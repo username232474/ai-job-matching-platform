@@ -32,26 +32,27 @@ export default function AIJobGenerator() {
   const [loading, setLoading] = useState(false);
   const [generated, setGenerated] = useState<GeneratedJob | null>(null);
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState('');
 
   const handleGenerate = async () => {
     if (!jobTitle) return;
-    
     setLoading(true);
+    setError('');
     const keySkills = skillsInput.split(',').map(s => s.trim()).filter(s => s);
-    
     try {
       const response = await fetch('/api/employer/generate-job', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: jobTitle, industry, experienceLevel, keySkills }),
       });
-      
       const data = await response.json();
       if (data.success) {
         setGenerated(data.generated);
+      } else {
+        setError(data.error || 'Failed to generate job description');
       }
-    } catch (error) {
-      console.error('Error generating job:', error);
+    } catch {
+      setError('Network error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -119,13 +120,15 @@ export default function AIJobGenerator() {
         
         <Button
           variant="contained"
-          startIcon={loading ? <CircularProgress size={20} /> : <AutoAwesomeIcon />}
+          startIcon={loading ? <CircularProgress size={20} color="inherit" /> : <AutoAwesomeIcon />}
           onClick={handleGenerate}
           disabled={loading || !jobTitle}
           sx={{ mt: 3, bgcolor: '#2563eb' }}
         >
           {loading ? 'Generating...' : 'Generate Job Description'}
         </Button>
+
+        {error && <Alert severity="error" sx={{ mt: 2 }} onClose={() => setError('')}>{error}</Alert>}
       </Paper>
 
       {generated && (
