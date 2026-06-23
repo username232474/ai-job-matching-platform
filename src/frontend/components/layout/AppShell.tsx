@@ -144,19 +144,18 @@ export function AppShell({
           {user.role === 'job_seeker' && nav('/profile', 'Profile')}
 
           {/* Employer nav */}
-          {user.role === 'employer' && nav('/dashboard', 'Dashboard')}
+          {user.role === 'employer' && nav('/employer/dashboard', 'Dashboard')}
           {user.role === 'employer' && nav('/employer/jobs', 'Manage jobs')}
           {user.role === 'employer' && nav('/jobs/create', 'Post job')}
-          {user.role === 'employer' && nav('/jobs', 'Browse jobs')}
           {user.role === 'employer' && nav('/profile', 'Profile')}
 
           {/* Admin nav */}
           {user.role === 'admin' && nav('/admin', 'Admin')}
+          {user.role === 'admin' && nav('/admin/users', 'Users')}
+          {user.role === 'admin' && nav('/admin/jobs', 'Jobs')}
           {user.role === 'admin' && nav('/admin/ai', 'AI Engine')}
+          {user.role === 'admin' && nav('/admin/audit', 'Audit')}
           {user.role === 'admin' && nav('/admin/settings', 'Settings')}
-          {user.role === 'admin' && nav('/search-analytics', 'Search analytics')}
-          {user.role === 'admin' && nav('/jobs', 'Jobs')}
-          {user.role === 'admin' && nav('/profile', 'Profile')}
           
           <ThemeToggle />
 
