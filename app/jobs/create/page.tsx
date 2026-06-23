@@ -30,7 +30,7 @@ export default function CreateJobPage() {
     if (!authLoading && !user) {
       router.push('/login');
     }
-    if (user && user.role !== 'employer') {
+    if (user && user.role !== 'employer' && user.role !== 'admin') {
       router.push('/dashboard');
     }
   }, [user, authLoading, router]);
@@ -46,7 +46,7 @@ export default function CreateJobPage() {
     );
   }
 
-  if (!user || user.role !== 'employer') {
+  if (!user || (user.role !== 'employer' && user.role !== 'admin')) {
     return null;
   }
 

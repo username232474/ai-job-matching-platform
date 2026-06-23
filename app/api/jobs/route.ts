@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       const result = await sql`
         SELECT j.*, ep."companyName" as company, ep."companyName" as employer_company
         FROM jobs j
-        LEFT JOIN employer_profiles ep ON ep."userId" = j."employerId"
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
         WHERE j.id = ${id}
       `;
       if (!result.length) return NextResponse.json({ error: 'Job not found' }, { status: 404 });
@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     const rows = await sql`
       SELECT j.*, ep."companyName" as company, ep."companyName" as employer_company
       FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep."userId" = j."employerId"
+      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
       WHERE j."isActive" = true
       ORDER BY j."createdAt" DESC
     `;
@@ -159,10 +159,11 @@ export async function POST(request: Request) {
   try {
     const user = await getUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (user.role !== 'employer') return NextResponse.json({ error: 'Employers only' }, { status: 403 });
+    if (user.role !== 'employer' && user.role !== 'admin') return NextResponse.json({ error: 'Employers and admins only' }, { status: 403 });
 
     const emp = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
-    if (!emp.length) return NextResponse.json({ error: 'Employer profile required' }, { status: 400 });
+    // Admin may not have an employer profile — allow anyway
+    if (!emp.length && user.role !== 'admin') return NextResponse.json({ error: 'Employer profile required' }, { status: 400 });
 
     const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, skills } = await request.json();
     if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 });

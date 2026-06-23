@@ -153,6 +153,7 @@ export function AppShell({
           {user.role === 'admin' && nav('/admin', 'Admin')}
           {user.role === 'admin' && nav('/admin/users', 'Users')}
           {user.role === 'admin' && nav('/admin/jobs', 'Jobs')}
+          {user.role === 'admin' && nav('/jobs/create', 'Post job')}
           {user.role === 'admin' && nav('/admin/ai', 'AI Engine')}
           {user.role === 'admin' && nav('/admin/audit', 'Audit')}
           {user.role === 'admin' && nav('/admin/settings', 'Settings')}
