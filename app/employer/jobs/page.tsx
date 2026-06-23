@@ -23,7 +23,6 @@ import ClientDate from '@/components/ClientDate';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import VisibilityIcon from '@mui/icons-material/Visibility';
-import { AppShell } from '@/components/layout/AppShell';
 
 export default function EmployerJobsPage() {
   const { user, loading: authLoading } = useAuth();
@@ -62,18 +61,16 @@ export default function EmployerJobsPage() {
 
   if (authLoading || loading) {
     return (
-      <AppShell>
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress />
-        </Box>
-      </AppShell>
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+        <CircularProgress />
+      </Box>
     );
   }
 
   if (!user) return null;
 
   return (
-    <AppShell maxWidth="lg">
+    <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 800 }}>My Jobs</Typography>
@@ -145,6 +142,6 @@ export default function EmployerJobsPage() {
           </Table>
         </TableContainer>
       )}
-    </AppShell>
+    </Box>
   );
 }

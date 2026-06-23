@@ -26,7 +26,6 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useAuth } from '@/contexts/AuthContext';
-import { AppShell } from '@/components/layout/AppShell';
 import { formatStatusLabel } from '@/components/applications/ApplicationStatus';
 import { fetchJobApplicants, updateApplicationStatus } from '@frontend/lib/api/applications';
 import type { ApplicantView, ApplicationStatus as Status } from '@shared/types/jobs';
@@ -66,11 +65,7 @@ export default function EmployerApplicantsPage() {
   if (authLoading || !user) return null;
 
   if (user.role !== 'employer' && user.role !== 'admin') {
-    return (
-      <AppShell>
-        <Alert severity="warning">This page is for employers only.</Alert>
-      </AppShell>
-    );
+    return <Alert severity="warning">This page is for employers only.</Alert>;
   }
 
   const handleStatusChange = async (applicationId: string, newStatus: Status) => {
@@ -87,7 +82,7 @@ export default function EmployerApplicantsPage() {
   };
 
   return (
-    <AppShell maxWidth="xl">
+    <Box>
       <Button
         startIcon={<ArrowBackIcon />}
         onClick={() => router.push(`/jobs/${jobId}`)}
@@ -191,6 +186,6 @@ export default function EmployerApplicantsPage() {
           </Table>
         </TableContainer>
       )}
-    </AppShell>
+    </Box>
   );
 }

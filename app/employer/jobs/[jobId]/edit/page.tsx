@@ -5,7 +5,6 @@ import { useRouter, useParams } from 'next/navigation';
 import { Typography, Alert, CircularProgress, Box, Button } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useAuth } from '@/contexts/AuthContext';
-import { AppShell } from '@/components/layout/AppShell';
 import { JobForm, type JobFormValues, type SkillInput } from '@/components/jobs/JobForm';
 import {
   fetchJobById,
@@ -49,11 +48,7 @@ export default function EditJobPage() {
 
   const role = user.role.toUpperCase();
   if (!role.includes('EMPLOYER') && !role.includes('ADMIN')) {
-    return (
-      <AppShell>
-        <Alert severity="warning">Only employers can edit jobs.</Alert>
-      </AppShell>
-    );
+    return <Alert severity="warning">Only employers can edit jobs.</Alert>;
   }
 
   const handleSubmit = async (values: JobFormValues, skills: SkillInput[]) => {
@@ -70,7 +65,7 @@ export default function EditJobPage() {
   };
 
   return (
-    <AppShell maxWidth="md">
+    <Box>
       <Button
         startIcon={<ArrowBackIcon />}
         onClick={() => router.push('/employer/jobs')}
@@ -99,6 +94,6 @@ export default function EditJobPage() {
       ) : (
         <Alert severity="error">{error || 'Job not found'}</Alert>
       )}
-    </AppShell>
+    </Box>
   );
 }
