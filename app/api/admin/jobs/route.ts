@@ -30,26 +30,47 @@ export async function GET(request: NextRequest) {
   const search = searchParams.get('search') ?? '';
 
   try {
+    // All camelCase columns: isActive, createdAt, employerId, companyName, userId
     let jobs = await sql`
       SELECT
-        j.id, j.title, j.location, j.job_type, j.is_active, j.created_at, j.updated_at,
-        ep.company_name, ep.user_id as employer_user_id, u.email as employer_email,
-        (SELECT COUNT(*)::int FROM applications WHERE job_id = j.id) as application_count
+        j.id,
+        j.title,
+        j.location,
+        j."jobType",
+        j."isActive",
+        j."createdAt",
+        j."updatedAt",
+        j."employerId",
+        ep."companyName",
+        u.email AS "employerEmail",
+        (SELECT COUNT(*)::int FROM applications WHERE "jobId" = j.id) AS "applicationCount"
       FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-      LEFT JOIN users u ON u.id = ep.user_id
-      ORDER BY j.created_at DESC
+      LEFT JOIN employer_profiles ep ON ep."userId" = j."employerId"
+      LEFT JOIN users u ON u.id = j."employerId"
+      ORDER BY j."createdAt" DESC
     `;
 
-    // Filter in JS
-    if (isActiveParam !== null) jobs = jobs.filter(j => j.is_active === (isActiveParam === 'true'));
-    if (search) jobs = jobs.filter(j =>
-      String(j.title).toLowerCase().includes(search.toLowerCase()) ||
-      String(j.company_name ?? '').toLowerCase().includes(search.toLowerCase())
-    );
+    if (isActiveParam !== null) jobs = jobs.filter(j => j.isActive === (isActiveParam === 'true'));
+    if (search) {
+      const q = search.toLowerCase();
+      jobs = jobs.filter(j =>
+        String(j.title ?? '').toLowerCase().includes(q) ||
+        String(j.companyName ?? '').toLowerCase().includes(q)
+      );
+    }
 
     const total = jobs.length;
-    const paged = jobs.slice(offset, offset + limit);
+    const paged = jobs.slice(offset, offset + limit).map(j => ({
+      id: j.id,
+      title: j.title,
+      companyName: j.companyName ?? 'Unknown',
+      location: j.location,
+      jobType: j.jobType,
+      isActive: j.isActive,
+      createdAt: j.createdAt,
+      applicationCount: j.applicationCount ?? 0,
+      employerEmail: j.employerEmail ?? '',
+    }));
 
     return NextResponse.json({ jobs: paged, total, page, limit });
   } catch (error) {
@@ -58,7 +79,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// PATCH /api/admin/jobs
+// PATCH /api/admin/jobs — activate or deactivate
 export async function PATCH(request: NextRequest) {
   const admin = await getAdminUser();
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -66,21 +87,19 @@ export async function PATCH(request: NextRequest) {
   const { jobId, action } = await request.json();
   if (!jobId || !action) return NextResponse.json({ error: 'jobId and action are required' }, { status: 400 });
 
-  const jobRows = await sql`SELECT * FROM jobs WHERE id = ${jobId}`;
+  const jobRows = await sql`SELECT id, title FROM jobs WHERE id = ${jobId}`;
   if (!jobRows.length) return NextResponse.json({ error: 'Job not found' }, { status: 404 });
 
-  let auditAction = '';
   if (action === 'activate') {
-    await sql`UPDATE jobs SET is_active = true, updated_at = NOW() WHERE id = ${jobId}`;
-    auditAction = 'ADMIN_ACTIVATE_JOB';
+    await sql`UPDATE jobs SET "isActive" = true, "updatedAt" = NOW() WHERE id = ${jobId}`;
+    await createAuditLog({ userId: admin.id, action: 'ADMIN_ACTIVATE_JOB', entityType: 'job', entityId: String(jobId), newValues: { action } });
   } else if (action === 'deactivate' || action === 'remove') {
-    await sql`UPDATE jobs SET is_active = false, updated_at = NOW() WHERE id = ${jobId}`;
-    auditAction = 'ADMIN_REMOVE_JOB';
+    await sql`UPDATE jobs SET "isActive" = false, "updatedAt" = NOW() WHERE id = ${jobId}`;
+    await createAuditLog({ userId: admin.id, action: 'ADMIN_REMOVE_JOB', entityType: 'job', entityId: String(jobId), newValues: { action } });
   } else {
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
   }
 
-  await createAuditLog({ userId: admin.id, action: auditAction, entityType: 'job', entityId: String(jobId), newValues: { action } });
   return NextResponse.json({ success: true });
 }
 
@@ -92,15 +111,15 @@ export async function DELETE(request: NextRequest) {
   const jobId = new URL(request.url).searchParams.get('jobId');
   if (!jobId) return NextResponse.json({ error: 'jobId is required' }, { status: 400 });
 
-  const jobRows = await sql`SELECT * FROM jobs WHERE id = ${jobId}`;
+  const jobRows = await sql`SELECT id, title FROM jobs WHERE id = ${jobId}`;
   if (!jobRows.length) return NextResponse.json({ error: 'Job not found' }, { status: 404 });
 
   await createAuditLog({ userId: admin.id, action: 'ADMIN_DELETE_JOB', entityType: 'job', entityId: jobId, oldValues: { title: jobRows[0].title } });
 
-  await sql`DELETE FROM applications WHERE job_id = ${jobId}`;
-  await sql`DELETE FROM saved_jobs WHERE job_id = ${jobId}`;
-  await sql`DELETE FROM recommendation_events WHERE job_id = ${jobId}`;
-  await sql`DELETE FROM job_skills WHERE job_id = ${jobId}`;
+  // Delete in correct order — camelCase FK columns
+  await sql`DELETE FROM applications WHERE "jobId" = ${jobId}`.catch(() => {});
+  await sql`DELETE FROM saved_jobs WHERE "jobId" = ${jobId}`.catch(() => {});
+  await sql`DELETE FROM job_skills WHERE "jobId" = ${jobId}`.catch(() => {});
   await sql`DELETE FROM jobs WHERE id = ${jobId}`;
 
   return NextResponse.json({ success: true });
