@@ -1,24 +1,43 @@
 export const runtime = 'nodejs';
 
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+
+function getAppOrigin(request: NextRequest): string {
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  const forwardedProto = request.headers.get('x-forwarded-proto') ?? 'http';
+  if (forwardedHost) {
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+  const host = request.headers.get('host');
+  if (host) {
+    const proto = host.includes('localhost') || host.startsWith('127.') ? 'http' : 'http';
+    return `${proto}://${host}`;
+  }
+  return process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+}
+
+function googleOAuthConfigured(): boolean {
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID?.trim() &&
+      process.env.GOOGLE_CLIENT_SECRET?.trim() &&
+      !process.env.GOOGLE_CLIENT_SECRET?.startsWith('re_')
+  );
+}
 
 /**
  * GET /api/auth/google
  * Redirects user to Google OAuth consent screen.
- * Requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in env.
  */
-export async function GET() {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+export async function GET(request: NextRequest) {
+  const appUrl = getAppOrigin(request);
   const redirectUri = `${appUrl}/api/auth/google/callback`;
 
-  if (!clientId) {
-    // Google OAuth not configured — redirect back with error
+  if (!googleOAuthConfigured()) {
     return NextResponse.redirect(`${appUrl}/login?error=google_not_configured`);
   }
 
   const params = new URLSearchParams({
-    client_id: clientId,
+    client_id: process.env.GOOGLE_CLIENT_ID!.trim(),
     redirect_uri: redirectUri,
     response_type: 'code',
     scope: 'openid email profile',

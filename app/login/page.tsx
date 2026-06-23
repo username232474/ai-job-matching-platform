@@ -35,7 +35,9 @@ function LoginForm() {
   const [role, setRole] = useState('job_seeker');
   const [error, setError] = useState(() => {
     const e = searchParams.get('error');
-    if (e === 'google_not_configured') return 'Google login is not configured yet. Please use email/password.';
+    if (e === 'google_not_configured') {
+      return 'Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local. See GOOGLE_OAUTH_SETUP.md or use email/password.';
+    }
     if (e === 'google_denied') return 'Google sign-in was cancelled.';
     if (e === 'google_failed') return 'Google sign-in failed. Please try again.';
     return '';

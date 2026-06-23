@@ -41,17 +41,12 @@ export async function POST(request: Request) {
     const canonical = canonicalizeSkillName(skillName);
 
     // Check if skill already exists (case-insensitive via canonical name)
-    let skillRows = await sql`SELECT id FROM skills WHERE name = ${canonical}`;
+    const skillRows = await sql`SELECT id FROM skills WHERE name = ${canonical}`;
     let skillId: string;
 
     if (skillRows.length === 0) {
-      // Insert new skill — ON CONFLICT handles race conditions
-      const newSkillRows = await sql`
-        INSERT INTO skills (id, name) VALUES (${newId('sk')}, ${canonical})
-        ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
-        RETURNING id
-      `;
-      skillId = String(newSkillRows[0].id);
+      skillId = newId('sk');
+      await sql`INSERT INTO skills (id, name) VALUES (${skillId}, ${canonical})`;
     } else {
       skillId = String(skillRows[0].id);
     }
@@ -59,7 +54,7 @@ export async function POST(request: Request) {
     // Get seeker profile id — auto-create if missing (handles legacy accounts)
     let profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
     let profileId: string;
-    
+
     if (profileRows.length === 0) {
       const pid = newId('jsp');
       try {
@@ -69,7 +64,6 @@ export async function POST(request: Request) {
         `;
         profileId = pid;
       } catch {
-        // If insert fails (duplicate), fetch it
         profileRows = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
         if (profileRows.length === 0) {
           return NextResponse.json({ error: 'Could not create profile. Please complete onboarding.' }, { status: 400 });
@@ -80,15 +74,24 @@ export async function POST(request: Request) {
       profileId = String(profileRows[0].id);
     }
 
-    // Upsert into job_seeker_skills — ON CONFLICT handles duplicates atomically
+    const existing = await sql`
+      SELECT id FROM job_seeker_skills
+      WHERE "jobSeekerId" = ${profileId} AND "skillId" = ${skillId}
+    `;
+
+    if (existing.length > 0) {
+      await sql`
+        UPDATE job_seeker_skills
+        SET proficiency = ${proficiency}, "yearsOfExperience" = ${yearsOfExperience}, "updatedAt" = NOW()
+        WHERE "jobSeekerId" = ${profileId} AND "skillId" = ${skillId}
+      `;
+      return NextResponse.json({ success: true, skillId, updated: true });
+    }
+
     const id = newId('jss');
     await sql`
       INSERT INTO job_seeker_skills (id, "jobSeekerId", "skillId", proficiency, "yearsOfExperience", "createdAt", "updatedAt")
       VALUES (${id}, ${profileId}, ${skillId}, ${proficiency}, ${yearsOfExperience}, NOW(), NOW())
-      ON CONFLICT ("jobSeekerId", "skillId") DO UPDATE SET
-        proficiency = EXCLUDED.proficiency,
-        "yearsOfExperience" = EXCLUDED."yearsOfExperience",
-        "updatedAt" = NOW()
     `;
 
     return NextResponse.json({ success: true, skillId });

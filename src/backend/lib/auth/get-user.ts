@@ -45,7 +45,7 @@ async function tryAutoRefresh(): Promise<AuthUser | null> {
 
     const newAccessToken = jwt.sign(
       {
-        id: String(record.user_id),
+        id: String(record.userId),
         email: String(record.email),
         name: String(record.name),
         role: String(record.role),

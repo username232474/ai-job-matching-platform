@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation';
 import { fetchJobRecommendations } from '@frontend/lib/api/recommendations';
 import type { JobRecommendation } from '@shared/types/jobs';
 import { MatchScoreDisplay } from '@/components/jobs/MatchScoreDisplay';
+import Alert from '@mui/material/Alert';
 
 function JobCardSkeleton() {
   return (
@@ -39,11 +40,18 @@ export function JobRecommendations() {
   const router = useRouter();
   const [items, setItems] = useState<JobRecommendation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchJobRecommendations()
-      .then(setItems)
-      .catch(() => setItems([]))
+      .then(({ recommendations, error }) => {
+        setItems(recommendations);
+        setLoadError(error ?? null);
+      })
+      .catch(() => {
+        setItems([]);
+        setLoadError('Failed to load jobs. Please refresh the page.');
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -79,6 +87,11 @@ export function JobRecommendations() {
           variant="outlined"
         />
       </Box>
+      {loadError && (
+        <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
+          {loadError}
+        </Alert>
+      )}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {top.map(({ job, matchScore, reason, explanation }) => (
           <Card key={job.id} variant="outlined" sx={{ borderRadius: 2 }}>
@@ -111,7 +124,7 @@ export function JobRecommendations() {
           </Card>
         ))}
       </Box>
-      {top.length === 0 && (
+      {top.length === 0 && !loadError && (
         <Box sx={{ textAlign: 'center', py: 4 }}>
           <Typography variant="body1" sx={{ fontWeight: 600, color: '#475569', mb: 1 }}>
             No job matches yet

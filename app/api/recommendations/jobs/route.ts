@@ -88,11 +88,8 @@ export async function GET() {
 
     let profileEmbedding = await getProfileEmbedding(user.id);
     if (!profileEmbedding) {
-      try {
-        profileEmbedding = await refreshUserProfileEmbedding(user.id);
-      } catch {
-        profileEmbedding = null;
-      }
+      // Refresh embeddings in background — do not block dashboard load (Transformers can be slow)
+      refreshUserProfileEmbedding(user.id).catch(() => {});
     }
 
     const userSkills = await getUserSkills(user.id);
@@ -109,13 +106,23 @@ export async function GET() {
       }
       const job = mapJobRow(row as Record<string, unknown>, skills);
       
-      // Calculate semantic similarity score
+      // Semantic score from embeddings when available
       let semanticScore = 0;
       if (profileEmbedding && row.jobEmbedding) {
         const jobEmb = embeddingFromJson(row.jobEmbedding as string);
         if (jobEmb) {
           semanticScore = cosineSimilarity(profileEmbedding, jobEmb);
         }
+      }
+
+      // Skill overlap fallback when embeddings missing
+      if (semanticScore === 0 && skills.length > 0 && userSkills.length > 0) {
+        const jobNames = skills.map((s) => s.name.toLowerCase());
+        const userNames = userSkills.map((s) => s.name.toLowerCase());
+        const matched = jobNames.filter((n) =>
+          userNames.some((u) => u.includes(n) || n.includes(u))
+        ).length;
+        semanticScore = matched / jobNames.length;
       }
 
       // Get behavioral score
