@@ -161,16 +161,34 @@ export async function POST(request: Request) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'employer' && user.role !== 'admin') return NextResponse.json({ error: 'Employers and admins only' }, { status: 403 });
 
-    const emp = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
-    // Admin may not have an employer profile — allow anyway
-    if (!emp.length && user.role !== 'admin') return NextResponse.json({ error: 'Employer profile required' }, { status: 400 });
+    // Find or auto-create employer profile
+    let empRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+    if (!empRows.length) {
+      if (user.role !== 'admin') {
+        // Auto-create missing employer profile so registration gaps don't block posting
+        const { randomUUID } = await import('crypto');
+        const newId = randomUUID();
+        // Get user name for companyName default
+        const userRows = await sql`SELECT name FROM users WHERE id = ${user.id} LIMIT 1`;
+        const companyName = userRows[0]?.name ?? 'My Company';
+        await sql`
+          INSERT INTO employer_profiles (id, "userId", "companyName", "createdAt", "updatedAt")
+          VALUES (${newId}, ${user.id}, ${companyName}, NOW(), NOW())
+          ON CONFLICT DO NOTHING
+        `;
+        empRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+      }
+    }
+
+    // Use the employer_profiles.id as employerId (FK to employer_profiles, not users)
+    const employerProfileId = empRows[0]?.id ?? user.id;
 
     const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, skills } = await request.json();
     if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 });
 
     const [inserted] = await sql`
       INSERT INTO jobs ("employerId", title, description, location, "salaryMin", "salaryMax", "jobType", "experienceLevel", "isActive", "createdAt", "updatedAt")
-      VALUES (${user.id}, ${title}, ${description ?? ''}, ${location ?? ''}, ${salaryMin ?? null}, ${salaryMax ?? null}, ${jobType ?? 'full-time'}, ${experienceLevel ?? 'mid'}, true, NOW(), NOW())
+      VALUES (${employerProfileId}, ${title}, ${description ?? ''}, ${location ?? ''}, ${salaryMin ?? null}, ${salaryMax ?? null}, ${jobType ?? 'full-time'}, ${experienceLevel ?? 'mid'}, true, NOW(), NOW())
       RETURNING id
     `;
 
