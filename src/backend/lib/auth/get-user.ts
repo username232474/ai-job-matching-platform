@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
+import { sql } from '@backend/lib/db/client';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
@@ -16,10 +17,7 @@ async function tryAutoRefresh(): Promise<AuthUser | null> {
     const refreshToken = cookieStore.get('refresh_token')?.value;
     if (!refreshToken) return null;
 
-    const { neon } = await import('@neondatabase/serverless');
     const { randomUUID } = await import('crypto');
-
-    const sql = neon(process.env.DATABASE_URL!);
 
     const rows = await sql`
       SELECT rt."userId", u.email, u.name, u.role
