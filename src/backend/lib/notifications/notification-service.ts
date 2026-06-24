@@ -1,45 +1,37 @@
-import { sql } from '@backend/lib/db/client';
-import { getNotificationQueue, type NotificationJob } from '../queues';
+import { neon } from '@neondatabase/serverless';
+import { newId } from '@backend/lib/db/ids';
 
+const sql = neon(process.env.DATABASE_URL!);
 
+interface NotificationData {
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+}
 
 export class NotificationService {
-  async createNotification(data: {
-    userId: string;
-    type: string;
-    title: string;
-    message: string;
-    data?: any;
-  }) {
+  async create(data: NotificationData) {
     try {
+      const id = newId('notif');
       const result = await sql`
-        INSERT INTO notifications (user_id, type, title, message, is_read, created_at)
-        VALUES (${data.userId}, ${data.type}, ${data.title}, ${data.message}, false, NOW())
+        INSERT INTO notifications (id, "userId", type, title, message, "isRead", "createdAt")
+        VALUES (${id}, ${data.userId}, ${data.type}, ${data.title}, ${data.message}, false, NOW())
         RETURNING id
       `;
-      const q = getNotificationQueue();
-      if (q) {
-        await q.add('send-notification', {
-          userId: data.userId,
-          type: data.type,
-          title: data.title,
-          message: data.message,
-          data: data.data,
-        } as NotificationJob);
-      }
       return result[0];
     } catch (error) {
       console.error('Error creating notification:', error);
-      throw error;
+      return null;
     }
   }
 
-  async getUserNotifications(userId: string, limit: number = 20) {
+  async getForUser(userId: string, limit = 20) {
     try {
       return await sql`
         SELECT * FROM notifications
-        WHERE user_id = ${userId}
-        ORDER BY created_at DESC
+        WHERE "userId" = ${userId}
+        ORDER BY "createdAt" DESC
         LIMIT ${limit}
       `;
     } catch (error) {
@@ -48,17 +40,9 @@ export class NotificationService {
     }
   }
 
-  async markAsRead(notificationId: string) {
-    try {
-      await sql`UPDATE notifications SET is_read = true WHERE id = ${notificationId}`;
-    } catch (error) {
-      console.error('Error marking notification as read:', error);
-    }
-  }
-
   async markAllAsRead(userId: string) {
     try {
-      await sql`UPDATE notifications SET is_read = true WHERE user_id = ${userId}`;
+      await sql`UPDATE notifications SET "isRead" = true WHERE "userId" = ${userId}`;
     } catch (error) {
       console.error('Error marking all notifications as read:', error);
     }
@@ -67,47 +51,28 @@ export class NotificationService {
   async getUnreadCount(userId: string): Promise<number> {
     try {
       const result = await sql`
-        SELECT COUNT(*) as count FROM notifications
-        WHERE user_id = ${userId} AND is_read = false
+        SELECT COUNT(*)::int AS count FROM notifications
+        WHERE "userId" = ${userId} AND "isRead" = false
       `;
       return Number(result[0]?.count ?? 0);
+    } catch { return 0; }
+  }
+
+  async markAsRead(notificationId: string) {
+    try {
+      await sql`UPDATE notifications SET "isRead" = true WHERE id = ${notificationId}`;
     } catch (error) {
-      console.error('Error getting unread count:', error);
-      return 0;
+      console.error('Error marking notification as read:', error);
     }
   }
 
-  async notifyNewJobMatch(userId: string, jobTitle: string, companyName: string) {
-    return this.createNotification({
-      userId, type: 'job_match',
-      title: 'New Job Match Found',
-      message: `We found a new job match for you: ${jobTitle} at ${companyName}`,
-    });
-  }
-
-  async notifyApplicationStatus(userId: string, jobTitle: string, status: string) {
-    return this.createNotification({
-      userId, type: 'application_status',
-      title: 'Application Status Update',
-      message: `Your application for ${jobTitle} is now ${status}`,
-    });
-  }
-
-  async notifyNewJobPosted(userId: string, jobTitle: string, companyName: string) {
-    return this.createNotification({
-      userId, type: 'new_job',
-      title: 'New Job Posted',
-      message: `${companyName} just posted: ${jobTitle}`,
-    });
-  }
-
-  async notifySkillGap(userId: string, missingSkills: string[]) {
-    return this.createNotification({
-      userId, type: 'skill_gap',
-      title: 'Skill Gap Analysis',
-      message: `You may want to learn: ${missingSkills.slice(0, 3).join(', ')}`,
-    });
+  async deleteAll(userId: string) {
+    try {
+      await sql`DELETE FROM notifications WHERE "userId" = ${userId}`;
+    } catch (error) {
+      console.error('Error deleting notifications:', error);
+    }
   }
 }
 
-export const notifications = new NotificationService();
+export const notificationService = new NotificationService();

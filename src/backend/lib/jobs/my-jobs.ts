@@ -1,28 +1,27 @@
-// my-jobs.ts - FIXED
-import { sql } from '@backend/lib/db/client';
-import type { AuthUser } from '@backend/lib/auth/get-user';
-import { getOrCreateEmployerProfileId } from '@backend/lib/jobs/employer';
+import { neon } from '@neondatabase/serverless';
 
+const sql = neon(process.env.DATABASE_URL!);
 
-
-export async function getEmployerJobsWithStats(user: AuthUser): Promise<{
-  jobs: Record<string, unknown>[];
-  stats: { totalJobs: number; activeJobs: number; totalApplications: number };
-}> {
-  const employerId = await getOrCreateEmployerProfileId(user.id, user.name);
-
+/**
+ * Get all jobs for an employer profile, with applicant counts.
+ * @param employerProfileId — employer_profiles.id (NOT users.id)
+ */
+export async function getMyJobs(employerProfileId: string) {
   const jobs = await sql`
-    SELECT j.*, COUNT(a.id)::int as applicant_count
+    SELECT j.*, COUNT(a.id)::int AS applicant_count
     FROM jobs j
-    LEFT JOIN applications a ON a.job_id = j.id
-    WHERE j.employer_id = ${employerId}
+    LEFT JOIN applications a ON a."jobId" = j.id
+    WHERE j."employerId" = ${employerProfileId}
     GROUP BY j.id
-    ORDER BY j.created_at DESC
+    ORDER BY j."createdAt" DESC
   `;
 
   const totalJobs = jobs.length;
-  const activeJobs = jobs.filter((j) => j.is_active === true).length;
-  const totalApplications = jobs.reduce((sum, j) => sum + Number(j.applicant_count ?? 0), 0);
+  const activeJobs = jobs.filter((j) => j.isActive === true).length;
+  const totalApplications = jobs.reduce(
+    (sum, j) => sum + Number(j.applicant_count ?? 0),
+    0
+  );
 
-  return { jobs: jobs as Record<string, unknown>[], stats: { totalJobs, activeJobs, totalApplications } };
+  return { jobs, totalJobs, activeJobs, totalApplications };
 }

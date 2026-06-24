@@ -14,8 +14,8 @@ export async function getBehavioralScore(
   if (!userId) return 0;
   try {
     const [savedRows, appliedRows] = await Promise.all([
-      sql`SELECT id FROM saved_jobs WHERE user_id = ${userId} AND job_id = ${jobId} LIMIT 1`,
-      sql`SELECT id FROM applications WHERE seeker_id = ${userId} AND job_id = ${jobId} LIMIT 1`,
+      sql`SELECT id FROM saved_jobs WHERE "jobSeekerId" = ${userId} AND "jobId" = ${jobId} LIMIT 1`,
+      sql`SELECT id FROM applications WHERE "jobSeekerId" = ${userId} AND "jobId" = ${jobId} LIMIT 1`,
     ]);
     let score = 0;
     if (savedRows.length > 0) score += 0.6;

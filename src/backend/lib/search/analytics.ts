@@ -1,45 +1,82 @@
-import { sql } from '@backend/lib/db/client';
+import { neon } from '@neondatabase/serverless';
 import { newId } from '@backend/lib/db/ids';
 
+const sql = neon(process.env.DATABASE_URL!);
 
-
-export interface SearchEventParams {
+export interface SearchEvent {
   userId?: string | null;
   query: string;
-  filters?: Record<string, unknown>;
+  filters?: string;
   resultCount: number;
-  page: number;
+  page?: number;
 }
 
-export async function logSearchEvent(params: SearchEventParams): Promise<void> {
+export async function logSearchEvent(event: SearchEvent): Promise<void> {
   try {
     const id = newId('se');
     await sql`
-      INSERT INTO search_events (id, user_id, query, filters, result_count, page, created_at)
+      INSERT INTO search_events (id, "userId", query, filters, "resultCount", page, "createdAt")
       VALUES (
         ${id},
-        ${params.userId ? parseInt(params.userId, 10) : null},
-        ${params.query},
-        ${params.filters ? JSON.stringify(params.filters) : null},
-        ${params.resultCount},
-        ${params.page},
+        ${event.userId ?? null},
+        ${event.query},
+        ${event.filters ?? null},
+        ${event.resultCount},
+        ${event.page ?? 1},
         NOW()
       )
     `;
-  } catch (err) {
-    console.warn('Failed to log search event:', err);
+  } catch (error) {
+    // Non-fatal — don't block search on analytics failure
+    console.warn('logSearchEvent failed:', error);
   }
 }
 
-export async function getRecentSearchEvents(limit = 50) {
+export async function getRecentSearchEvents(limit = 100): Promise<unknown[]> {
   try {
     return await sql`
-      SELECT id, user_id, query, filters, result_count, page, created_at
+      SELECT id, "userId", query, filters, "resultCount", page, "createdAt"
       FROM search_events
-      ORDER BY created_at DESC
+      ORDER BY "createdAt" DESC
       LIMIT ${limit}
     `;
-  } catch {
+  } catch (error) {
+    console.error('getRecentSearchEvents failed:', error);
     return [];
+  }
+}
+
+export async function getSearchAnalytics(): Promise<{
+  topQueries: Array<{ query: string; count: number }>;
+  totalSearches: number;
+  avgResultCount: number;
+}> {
+  try {
+    const [topQueries, totals] = await Promise.all([
+      sql`
+        SELECT query, COUNT(*)::int AS count
+        FROM search_events
+        WHERE "createdAt" > NOW() - INTERVAL '30 days'
+        GROUP BY query
+        ORDER BY count DESC
+        LIMIT 20
+      `,
+      sql`
+        SELECT COUNT(*)::int AS total, AVG("resultCount") AS avg_results
+        FROM search_events
+        WHERE "createdAt" > NOW() - INTERVAL '30 days'
+      `,
+    ]);
+
+    return {
+      topQueries: topQueries.map((r) => ({
+        query: String(r.query),
+        count: Number(r.count),
+      })),
+      totalSearches: Number(totals[0]?.total ?? 0),
+      avgResultCount: Math.round(Number(totals[0]?.avg_results ?? 0)),
+    };
+  } catch {
+    return { topQueries: [], totalSearches: 0, avgResultCount: 0 };
   }
 }

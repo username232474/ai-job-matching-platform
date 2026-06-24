@@ -1,58 +1,47 @@
-import { sql } from '@backend/lib/db/client';
+import { neon } from '@neondatabase/serverless';
 
-
+const sql = neon(process.env.DATABASE_URL!);
 
 /**
- * Check if an employer owns a specific job
+ * Check that a job belongs to the given employer profile.
+ * employerId here is employer_profiles.id (not users.id).
  */
-export async function verifyEmployerOwnsJob(jobId: number, employerId: number): Promise<boolean> {
+export async function verifyEmployerJobAccess(
+  jobId: string,
+  employerProfileId: string
+): Promise<boolean> {
   const result = await sql`
-    SELECT id FROM jobs 
-    WHERE id = ${jobId} AND employer_id = ${employerId}
+    SELECT id FROM jobs
+    WHERE id = ${jobId} AND "employerId" = ${employerProfileId}
   `;
   return result.length > 0;
 }
 
-/**
- * Check if user has access to a job (employer owns it OR user is admin)
- */
-export async function checkJobAccess(jobId: number, userId: number, userRole: string): Promise<boolean> {
-  // Admin has access to everything
-  if (userRole === 'admin') return true;
-  
-  // Only employers can own jobs
-  if (userRole !== 'employer') return false;
-  
-  // Check if employer owns this job
-  return await verifyEmployerOwnsJob(jobId, userId);
+/** Get an employer profile ID from a user ID */
+export async function getEmployerProfileId(userId: string): Promise<string | null> {
+  const result = await sql`
+    SELECT id FROM employer_profiles WHERE "userId" = ${userId} LIMIT 1
+  `;
+  return result[0]?.id ? String(result[0].id) : null;
 }
 
 /**
- * Get job details only if user has access
+ * Get full job detail with company name — camelCase columns.
  */
-export async function getJobIfAccessible(jobId: number, userId: number, userRole: string) {
-  const hasAccess = await checkJobAccess(jobId, userId, userRole);
-  if (!hasAccess) return null;
-  
+export async function getJobWithEmployer(jobId: string) {
   const result = await sql`
-    SELECT j.*, 
-           ep.company_name,
-           u.email as employer_email
+    SELECT j.*,
+           ep."companyName",
+           u.email AS employer_email
     FROM jobs j
-    LEFT JOIN employer_profiles ep ON j.employer_id = ep.id
-    LEFT JOIN users u ON ep.user_id = u.id
+    LEFT JOIN employer_profiles ep ON j."employerId" = ep.id
+    LEFT JOIN users u ON ep."userId" = u.id
     WHERE j.id = ${jobId}
   `;
-  
-  return result.length > 0 ? result[0] : null;
+  return result[0] ?? null;
 }
 
-/**
- * Get employer ID from job ID
- */
-export async function getEmployerIdFromJob(jobId: number): Promise<number | null> {
-  const result = await sql`
-    SELECT employer_id FROM jobs WHERE id = ${jobId}
-  `;
-  return result.length > 0 ? result[0].employer_id : null;
+export async function getEmployerIdFromJob(jobId: string): Promise<string | null> {
+  const result = await sql`SELECT "employerId" FROM jobs WHERE id = ${jobId}`;
+  return result.length > 0 ? String(result[0].employerId) : null;
 }
