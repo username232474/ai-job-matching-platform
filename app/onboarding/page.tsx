@@ -151,12 +151,12 @@ export default function OnboardingPage() {
     if (!authLoading && !user) router.push('/login');
   }, [user, authLoading, router]);
 
-  if (authLoading || !user) return null;
-
   const isSeeker =
-    user.role.toLowerCase().includes('seeker') ||
-    user.role.toLowerCase().includes('candidate') ||
-    user.role === 'job_seeker';
+    !!user && (
+      user.role.toLowerCase().includes('seeker') ||
+      user.role.toLowerCase().includes('candidate') ||
+      user.role === 'job_seeker'
+    );
   const steps = isSeeker ? SEEKER_STEPS : EMPLOYER_STEPS;
   const totalSteps = steps.length;
   const progress = ((step + 1) / totalSteps) * 100;
@@ -392,6 +392,9 @@ export default function OnboardingPage() {
     router,
     runAiProcessing,
   ]);
+
+  // ── Early return AFTER all hooks ───────────────────────────────────────────
+  if (authLoading || !user) return null;
 
   // ─── Render step content ───────────────────────────────────────────────────
 
