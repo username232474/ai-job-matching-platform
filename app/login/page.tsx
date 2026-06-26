@@ -35,11 +35,14 @@ function LoginForm() {
   const [role, setRole] = useState('job_seeker');
   const [error, setError] = useState(() => {
     const e = searchParams.get('error');
+    const msg = searchParams.get('message');
     if (e === 'google_not_configured') {
       return 'Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local. See GOOGLE_OAUTH_SETUP.md or use email/password.';
     }
     if (e === 'google_denied') return 'Google sign-in was cancelled.';
-    if (e === 'google_failed') return 'Google sign-in failed. Please try again.';
+    if (e === 'google_token_failed') return `Google sign-in failed: ${msg || 'redirect URI mismatch — check Google Cloud Console allowed redirect URIs.'}`;
+    if (e === 'google_failed') return `Google sign-in failed: ${msg || 'Please try again.'}`;
+    if (e === 'google_no_email') return 'Google did not provide an email address. Please use email/password login.';
     return '';
   });
   const [loading, setLoading] = useState(false);

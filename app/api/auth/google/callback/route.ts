@@ -10,13 +10,14 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
 function getAppOrigin(request: NextRequest): string {
   const forwardedHost = request.headers.get('x-forwarded-host');
-  const forwardedProto = request.headers.get('x-forwarded-proto') ?? 'http';
+  const forwardedProto = request.headers.get('x-forwarded-proto') ?? 'https';
   if (forwardedHost) {
     return `${forwardedProto}://${forwardedHost}`;
   }
   const host = request.headers.get('host');
   if (host) {
-    return `http://${host}`;
+    const proto = (host.includes('localhost') || host.startsWith('127.')) ? 'http' : 'https';
+    return `${proto}://${host}`;
   }
   return process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 }
@@ -54,7 +55,8 @@ export async function GET(request: NextRequest) {
 
     const tokenData = await tokenRes.json();
     if (!tokenRes.ok || !tokenData.access_token) {
-      return NextResponse.redirect(`${appUrl}/login?error=google_token_failed`);
+      console.error('Google token exchange failed:', tokenData);
+      return NextResponse.redirect(`${appUrl}/login?error=google_token_failed&message=${encodeURIComponent(tokenData.error_description ?? tokenData.error ?? 'token exchange failed')}`);
     }
 
     // Get user info from Google
@@ -126,6 +128,7 @@ export async function GET(request: NextRequest) {
 
   } catch (err) {
     console.error('Google OAuth callback error:', err);
-    return NextResponse.redirect(`${appUrl}/login?error=google_failed`);
+    const message = err instanceof Error ? err.message : String(err);
+    return NextResponse.redirect(`${appUrl}/login?error=google_failed&message=${encodeURIComponent(message.substring(0, 100))}`);
   }
 }

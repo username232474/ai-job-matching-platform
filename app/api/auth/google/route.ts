@@ -4,13 +4,13 @@ import { NextRequest, NextResponse } from 'next/server';
 
 function getAppOrigin(request: NextRequest): string {
   const forwardedHost = request.headers.get('x-forwarded-host');
-  const forwardedProto = request.headers.get('x-forwarded-proto') ?? 'http';
+  const forwardedProto = request.headers.get('x-forwarded-proto') ?? 'https';
   if (forwardedHost) {
     return `${forwardedProto}://${forwardedHost}`;
   }
   const host = request.headers.get('host');
   if (host) {
-    const proto = host.includes('localhost') || host.startsWith('127.') ? 'http' : 'http';
+    const proto = (host.includes('localhost') || host.startsWith('127.')) ? 'http' : 'https';
     return `${proto}://${host}`;
   }
   return process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
