@@ -53,31 +53,10 @@ const STATUS_COLORS: Record<string, 'success' | 'warning' | 'error' | 'default'>
   no_show: 'error',
 };
 
-// Local state mock — in production this would be backed by a real API table
+// Local state — interviews are stored in-session only (no DB table yet).
+// Use the "Schedule Interview" button to add real interviews.
 function useInterviews() {
-  const [interviews, setInterviews] = useState<Interview[]>([
-    {
-      id: 'i1', applicationId: '', candidateName: 'Abebe Girma', jobTitle: 'Senior React Developer',
-      scheduledAt: new Date(Date.now() + 86400000).toISOString(),
-      type: 'video', status: 'scheduled', meetingLink: 'https://meet.google.com/abc-defg-hij',
-    },
-    {
-      id: 'i2', applicationId: '', candidateName: 'Sara Tesfaye', jobTitle: 'Full Stack Engineer',
-      scheduledAt: new Date(Date.now() + 2 * 86400000).toISOString(),
-      type: 'video', status: 'scheduled', meetingLink: 'https://zoom.us/j/123456789',
-    },
-    {
-      id: 'i3', applicationId: '', candidateName: 'Daniel Bekele', jobTitle: 'Backend Engineer',
-      scheduledAt: new Date(Date.now() - 86400000).toISOString(),
-      type: 'phone', status: 'completed', rating: 4,
-      notes: 'Strong Node.js skills. Recommended for next round.',
-    },
-    {
-      id: 'i4', applicationId: '', candidateName: 'Meron Haile', jobTitle: 'UX Designer',
-      scheduledAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-      type: 'video', status: 'no_show',
-    },
-  ]);
+  const [interviews, setInterviews] = useState<Interview[]>([]);
 
   const addInterview = (interview: Omit<Interview, 'id'>) => {
     setInterviews((prev) => [...prev, { ...interview, id: `i${Date.now()}` }]);

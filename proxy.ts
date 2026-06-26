@@ -86,6 +86,36 @@ export function proxy(request: NextRequest): NextResponse {
   const refreshToken = request.cookies.get('refresh_token')?.value;
   const path = request.nextUrl.pathname;
   const isApiRoute = path.startsWith('/api');
+
+  // Maintenance mode — set MAINTENANCE_MODE=true in .env.local to enable
+  // Only admins can access; everyone else sees the maintenance page
+  const maintenanceMode = process.env.MAINTENANCE_MODE === 'true';
+  if (maintenanceMode) {
+    const isMaintenanceExempt =
+      path === '/login' ||
+      path === '/maintenance' ||
+      path.startsWith('/api/auth/') ||
+      path.startsWith('/api/login') ||
+      path.startsWith('/_next/') ||
+      path.startsWith('/favicon');
+    if (!isMaintenanceExempt) {
+      // Allow admins through
+      if (token) {
+        try {
+          const payload = decodeJwtPayload(token);
+          if (payload?.role === 'admin') {
+            // Admin — let them through
+          } else {
+            return NextResponse.redirect(new URL('/maintenance', request.url));
+          }
+        } catch {
+          return NextResponse.redirect(new URL('/maintenance', request.url));
+        }
+      } else {
+        return NextResponse.redirect(new URL('/maintenance', request.url));
+      }
+    }
+  }
   
   // Rate limiting
   const ip = request.headers.get('x-forwarded-for') || 

@@ -52,7 +52,7 @@ interface PlatformSettings {
 const DEFAULT_SETTINGS: PlatformSettings = {
   general: {
     platformName: 'AI Job Match',
-    supportEmail: 'support@aijobmatch.com',
+    supportEmail: 'ayenadistemesgen630@gmail.com',
     defaultLanguage: 'en',
     maintenanceMode: false,
     allowRegistrations: true,
@@ -64,7 +64,7 @@ const DEFAULT_SETTINGS: PlatformSettings = {
     digestFrequency: 'weekly',
     newMatchEnabled: true,
     applicationUpdateEnabled: true,
-    adminAlertEmail: 'admin@aijobmatch.com',
+    adminAlertEmail: 'ayenadistemesgen630@gmail.com',
   },
   features: {
     resumeParsingEnabled: true,

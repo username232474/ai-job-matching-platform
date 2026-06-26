@@ -53,7 +53,8 @@ export async function GET(request: NextRequest) {
     const total = users.length;
     const paged = users.slice(offset, offset + limit);
 
-    return NextResponse.json({ users: paged, total, page, limit });
+// Fix admin users GET — map company_name to companyName in the response
+    return NextResponse.json({ users: paged.map(u => ({ ...u, companyName: u.company_name ?? null })), total, page, limit });
   } catch (error) {
     console.error('Admin users GET error:', error);
     return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 });

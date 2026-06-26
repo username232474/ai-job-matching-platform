@@ -189,7 +189,7 @@ export default function AdminUsersPage() {
                       <Chip size="small" label={u.emailVerified ? 'Verified' : 'Pending'}
                         color={u.emailVerified ? 'success' : 'warning'} variant="outlined" />
                     </TableCell>
-                    <TableCell>{new Date(u.createdAt).toLocaleDateString()}</TableCell>
+                    <TableCell>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}</TableCell>
                     <TableCell align="right">
                       <Tooltip title={u.isActive ? 'Deactivate' : 'Activate'}>
                         <IconButton size="small"

@@ -53,17 +53,17 @@ export async function getAuditLogs(filters: {
     // Use simple queries without complex null-conditional patterns
     const rows = await sql`
       SELECT * FROM audit_logs
-      ORDER BY created_at DESC
+      ORDER BY timestamp DESC
       LIMIT ${limit}
       OFFSET ${offset}
     `;
-    // Filter in JS to avoid Neon type inference issues with null params
+    // Filter in JS to avoid type inference issues with null params
     return rows.filter(r => {
       if (filters.userId && String(r.user_id) !== filters.userId) return false;
       if (filters.action && r.action !== filters.action) return false;
       if (filters.entityType && r.entity_type !== filters.entityType) return false;
-      if (filters.startDate && new Date(String(r.created_at)) < filters.startDate) return false;
-      if (filters.endDate && new Date(String(r.created_at)) > filters.endDate) return false;
+      if (filters.startDate && new Date(String(r.timestamp)) < filters.startDate) return false;
+      if (filters.endDate && new Date(String(r.timestamp)) > filters.endDate) return false;
       return true;
     });
   } catch (error) {

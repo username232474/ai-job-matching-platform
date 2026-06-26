@@ -127,7 +127,7 @@ export default function EmployerJobsPage() {
                     />
                   </TableCell>
                   <TableCell>
-                    <ClientDate iso={job.createdAt || job.created_at} format="date" />
+                    <ClientDate iso={job.createdAt ? String(job.createdAt) : job.created_at ? String(job.created_at) : null} format="date" />
                   </TableCell>
                   <TableCell align="center">
                     <IconButton size="small" onClick={() => router.push(`/jobs/${job.id}`)} title="View">

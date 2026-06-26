@@ -26,7 +26,7 @@ const subjects = [
 ];
 
 const contactInfo = [
-  { icon: <EmailIcon sx={{ fontSize: 28 }} />, label: "Email", value: "support@aijobmatch.com", sub: "We reply within 24 hours", color: "#4f46e5" },
+  { icon: <EmailIcon sx={{ fontSize: 28 }} />, label: "Email", value: "ayenadistemesgen630@gmail.com", sub: "We reply within 24 hours", color: "#4f46e5" },
   { icon: <PhoneIcon sx={{ fontSize: 28 }} />, label: "Phone", value: "+251 11 123 4567", sub: "Mon–Fri, 9AM–6PM EAT", color: "#22c55e" },
   { icon: <LocationOnIcon sx={{ fontSize: 28 }} />, label: "Office", value: "Addis Ababa, Ethiopia", sub: "iCog Labs Campus, Bole", color: "#7c3aed" },
   { icon: <ChatIcon sx={{ fontSize: 28 }} />, label: "Live Chat", value: "Available in the app", sub: "Typical response: 5 min", color: "#ea580c" },
