@@ -1,7 +1,6 @@
-import { neon } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-http';
-
-const connectionString = process.env.DATABASE_URL!;
-const sql = neon(connectionString);
-export const db = drizzle(sql);
-export { sql };
+/**
+ * Re-exports from the pg-based client.
+ * The Neon serverless driver used fetch/undici internally and was unreliable
+ * in local dev (TypeError: fetch failed). The pg client uses TCP sockets.
+ */
+export { sql } from '@backend/lib/db/client';

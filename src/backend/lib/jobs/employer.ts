@@ -1,7 +1,5 @@
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import { randomUUID } from 'crypto';
-
-const sql = neon(process.env.DATABASE_URL!);
 
 /** jobs."employerId" references employer_profiles.id */
 export async function getOrCreateEmployerProfileId(
