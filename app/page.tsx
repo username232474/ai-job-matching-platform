@@ -2135,7 +2135,7 @@ export default function LandingPage() {
             }}
           >
             <Typography variant="body2" sx={{ color: "#94a3b8" }}>
-              © 2024 AI Job Match. All rights reserved.
+              © {new Date().getFullYear()} AI Job Match. All rights reserved.
             </Typography>
           </Box>
         </Container>

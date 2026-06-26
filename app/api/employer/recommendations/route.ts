@@ -18,34 +18,37 @@ async function getUser() {
 
 export async function GET() {
   const user = await getUser();
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  if (user.role !== 'employer') {
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (user.role !== 'employer' && user.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
+  // Resolve employer profile — jobs.employerId = employer_profiles.id, not users.id
+  const epRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+  if (!epRows.length) return NextResponse.json({ recommendations: [] });
+  const employerProfileId = String(epRows[0].id);
+
   const applications = await sql`
     SELECT
-      a.id as application_id,
-      j.id as job_id,
-      j.title as job_title,
-      j.location as job_location,
+      a.id            AS application_id,
+      j.id            AS job_id,
+      j.title         AS job_title,
+      j.location      AS job_location,
       a.status,
-      a."jobSeekerId" as seeker_id,
-      u.name as seeker_name,
-      u.email as seeker_email
+      a."jobSeekerId" AS seeker_id,
+      u.name          AS seeker_name,
+      u.email         AS seeker_email
     FROM applications a
-    JOIN jobs j ON a."jobId" = j.id
-    JOIN users u ON a."jobSeekerId" = u.id
-    WHERE j."employerId" = ${user.id}
+    JOIN jobs j  ON j.id = a."jobId"
+    JOIN users u ON u.id = a."jobSeekerId"
+    WHERE j."employerId" = ${employerProfileId}
       AND j."isActive" = true
     ORDER BY a."appliedAt" DESC
     LIMIT 50
   `;
 
-  const jobIds = [...new Set(applications.map((row: any) => row.job_id))];
-  const seekerIds = [...new Set(applications.map((row: any) => row.seeker_id))];
+  const jobIds = [...new Set(applications.map((row: any) => String(row.job_id)))];
+  const seekerIds = [...new Set(applications.map((row: any) => String(row.seeker_id)))];
 
   const jobSkillsRows = jobIds.length > 0 ? await sql`
     SELECT js."jobId", s.name
@@ -55,25 +58,28 @@ export async function GET() {
   ` : [];
 
   const candidateSkillsRows = seekerIds.length > 0 ? await sql`
-    SELECT jss."jobSeekerId", s.name
+    SELECT jsp."userId" AS seeker_id, s.name
     FROM job_seeker_skills jss
-    JOIN skills s ON jss."skillId" = s.id
-    WHERE jss."jobSeekerId" = ANY(${seekerIds})
+    JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"
+    JOIN skills s ON s.id = jss."skillId"
+    WHERE jsp."userId" = ANY(${seekerIds})
   ` : [];
 
-  const jobSkillsMap: Record<number, string[]> = {};
+  const jobSkillsMap: Record<string, string[]> = {};
   jobSkillsRows.forEach((row: any) => {
-    jobSkillsMap[row.jobId] = [...(jobSkillsMap[row.jobId] || []), row.name];
+    const k = String(row.jobId);
+    jobSkillsMap[k] = [...(jobSkillsMap[k] ?? []), row.name];
   });
 
-  const candidateSkillsMap: Record<number, string[]> = {};
+  const candidateSkillsMap: Record<string, string[]> = {};
   candidateSkillsRows.forEach((row: any) => {
-    candidateSkillsMap[row.jobSeekerId] = [...(candidateSkillsMap[row.jobSeekerId] || []), row.name];
+    const k = String(row.seeker_id);
+    candidateSkillsMap[k] = [...(candidateSkillsMap[k] ?? []), row.name];
   });
 
   const recommendations = await Promise.all(applications.map(async (entry: any) => {
-    const jobSkills = jobSkillsMap[entry.job_id] || [];
-    const candidateSkills = candidateSkillsMap[entry.seeker_id] || [];
+    const jobSkills = jobSkillsMap[String(entry.job_id)] ?? [];
+    const candidateSkills = candidateSkillsMap[String(entry.seeker_id)] ?? [];
     const matchResult = await calculateMatch(candidateSkills, jobSkills);
     return {
       seeker_name: entry.seeker_name,

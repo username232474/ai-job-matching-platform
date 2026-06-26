@@ -8,66 +8,69 @@ const SECRET = process.env.JWT_SECRET || 'secret';
 async function getUser() {
   const token = (await cookies()).get('auth_token')?.value;
   if (!token) return null;
-  try {
-    return jwt.verify(token, SECRET) as any;
-  } catch {
-    return null;
-  }
+  try { return jwt.verify(token, SECRET) as { id: string; role: string }; }
+  catch { return null; }
 }
 
 export async function GET() {
   const user = await getUser();
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  if (user.role !== 'employer') {
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (user.role !== 'employer' && user.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
+  // Resolve employer profile — jobs.employerId = employer_profiles.id, not users.id
+  const epRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+  if (!epRows.length) return NextResponse.json({ candidates: [] });
+  const employerProfileId = String(epRows[0].id);
+
   const rawApplications = await sql`
     SELECT
-      a.id as application_id,
+      a.id            AS application_id,
       a.status,
       a."appliedAt",
-      a."jobSeekerId" as seeker_id,
-      u.name as seeker_name,
-      u.email as seeker_email,
-      j.id as job_id,
-      j.title as job_title,
-      j.location as job_location
+      a."jobSeekerId" AS seeker_id,
+      u.name          AS seeker_name,
+      u.email         AS seeker_email,
+      j.id            AS job_id,
+      j.title         AS job_title,
+      j.location      AS job_location
     FROM applications a
-    JOIN jobs j ON a."jobId" = j.id
-    JOIN users u ON a."jobSeekerId" = u.id
-    WHERE j."employerId" = ${user.id}
+    JOIN jobs j  ON j.id  = a."jobId"
+    JOIN users u ON u.id  = a."jobSeekerId"
+    WHERE j."employerId" = ${employerProfileId}
     ORDER BY a."appliedAt" DESC
     LIMIT 50
   `;
 
-  const seekerIds = [...new Set(rawApplications.map((row: any) => row.seeker_id))];
+  const seekerIds = [...new Set(rawApplications.map((r: any) => String(r.seeker_id)))];
 
   const skillsRows = seekerIds.length > 0 ? await sql`
-    SELECT jss."jobSeekerId", s.name
+    SELECT jsp."userId" AS seeker_id, s.name
     FROM job_seeker_skills jss
-    JOIN skills s ON jss."skillId" = s.id
-    WHERE jss."jobSeekerId" = ANY(${seekerIds})
+    JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"
+    JOIN skills s ON s.id = jss."skillId"
+    WHERE jsp."userId" = ANY(${seekerIds})
   ` : [];
 
-  const skillMap: Record<number, string[]> = {};
-  skillsRows.forEach((row: any) => {
-    skillMap[row.jobSeekerId] = [...(skillMap[row.jobSeekerId] || []), row.name];
+  const skillMap: Record<string, string[]> = {};
+  skillsRows.forEach((r: any) => {
+    const k = String(r.seeker_id);
+    skillMap[k] = [...(skillMap[k] ?? []), r.name];
   });
 
-  const candidates = rawApplications.map((row: any) => ({
-    application_id: row.application_id,
-    status: row.status,
-    applied_at: row.appliedAt,
-    seeker_id: row.seeker_id,
-    seeker_name: row.seeker_name,
-    seeker_email: row.seeker_email,
-    job_id: row.job_id,
-    job_title: row.job_title,
-    job_location: row.job_location,
-    skills: skillMap[row.seeker_id] || [],
+  const candidates = rawApplications.map((r: any) => ({
+    application_id: r.application_id,
+    status:         r.status,
+    match_score:    null, // computed by AI — not stored yet
+    applied_at:     r.appliedAt,
+    seeker_id:      r.seeker_id,
+    seeker_name:    r.seeker_name,
+    seeker_email:   r.seeker_email,
+    job_id:         r.job_id,
+    job_title:      r.job_title,
+    job_location:   r.job_location,
+    skills:         skillMap[String(r.seeker_id)] ?? [],
   }));
 
   return NextResponse.json({ candidates });
