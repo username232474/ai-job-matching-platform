@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     // Build filters in JS to avoid Neon null type inference issues
     let users = await sql`
       SELECT
-        u.id, u.email, u.name, u.role, u."isActive", u."createdAt",
+        u.id, u.email, u.name, u.role, u."isActive", u."emailVerified", u."createdAt",
         CASE WHEN u.role = 'employer'
           THEN (SELECT "companyName" FROM employer_profiles WHERE "userId" = u.id LIMIT 1)
           ELSE NULL END as company_name

@@ -213,7 +213,7 @@ export default function AdminUsersPage() {
         {/* Pagination */}
         <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="body2" color="text.secondary">
-            Showing {(page - 1) * 20 + 1}–{Math.min(page * 20, total)} of {total}
+            {total === 0 ? 'No users found' : `Showing ${(page - 1) * 20 + 1}–${Math.min(page * 20, total)} of ${total}`}
           </Typography>
           <Box sx={{ display: 'flex', gap: 1 }}>
             <Button size="small" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>Prev</Button>
