@@ -111,18 +111,17 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, skills } = body;
+    const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, skills, companyName } = body;
     if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 });
 
     // Ensure admin has an employer profile to act as the job owner
     let empRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${admin.id} LIMIT 1`;
     if (!empRows.length) {
       const epId = newId('emp');
-      const userRows = await sql`SELECT name FROM users WHERE id = ${admin.id} LIMIT 1`;
-      const companyName = String(userRows[0]?.name ?? 'Admin Company');
+      const defaultCompany = companyName?.trim() || String((await sql`SELECT name FROM users WHERE id = ${admin.id} LIMIT 1`)[0]?.name ?? 'Admin Company');
       await sql`
         INSERT INTO employer_profiles (id, "userId", "companyName", "createdAt", "updatedAt")
-        VALUES (${epId}, ${admin.id}, ${companyName}, NOW(), NOW())
+        VALUES (${epId}, ${admin.id}, ${defaultCompany}, NOW(), NOW())
         ON CONFLICT DO NOTHING
       `;
       empRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${admin.id} LIMIT 1`;
@@ -133,6 +132,11 @@ export async function POST(request: NextRequest) {
     }
 
     const employerProfileId = String(empRows[0].id);
+
+    // Update company name if provided
+    if (companyName?.trim()) {
+      await sql`UPDATE employer_profiles SET "companyName" = ${companyName.trim()}, "updatedAt" = NOW() WHERE id = ${employerProfileId}`.catch(() => {});
+    }
     const jobId = newId('job');
 
     const [inserted] = await sql`
@@ -167,7 +171,7 @@ export async function POST(request: NextRequest) {
       userId: admin.id,
       action: 'ADMIN_CREATE_JOB',
       entityType: 'job',
-      entityId: inserted.id,
+      entityId: String(inserted.id),
       newValues: { title },
     });
 

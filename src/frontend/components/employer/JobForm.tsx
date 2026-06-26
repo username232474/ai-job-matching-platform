@@ -32,6 +32,7 @@ export default function JobForm() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
+    companyName: '',
     location: '',
     salaryMin: '',
     salaryMax: '',
@@ -40,20 +41,31 @@ export default function JobForm() {
     category: '',
   });
 
+  // Pre-fill company name from employer profile
+  useEffect(() => {
+    fetch('/api/profile', { credentials: 'include' })
+      .then(r => r.json())
+      .then(d => {
+        const company = d.profile?.companyName || '';
+        setFormData(prev => ({ ...prev, companyName: company }));
+      })
+      .catch(() => {});
+  }, []);
+
   // Load AI generated data if available
   useEffect(() => {
     const saved = sessionStorage.getItem('aiGeneratedJob');
     if (saved) {
       const aiData = JSON.parse(saved);
       setFormData(prev => ({ ...prev, description: aiData.description }));
-      setSkills(aiData.suggestedSkills.map((s: string) => ({ name: s, importance: 'must_have' })));
+      setSkills(aiData.suggestedSkills.map((s: string) => ({ name: s, importance: 'must-have' })));
       sessionStorage.removeItem('aiGeneratedJob');
     }
   }, []);
 
   const addSkill = () => {
     if (!skillInput.trim()) return;
-    setSkills([...skills, { name: skillInput.trim(), importance: 'must_have' }]);
+    setSkills([...skills, { name: skillInput.trim(), importance: 'must-have' }]);
     setSkillInput('');
   };
 
@@ -63,6 +75,10 @@ export default function JobForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.companyName.trim()) {
+      setError('Company name is required. Please update it in your profile first.');
+      return;
+    }
     setLoading(true);
     setError('');
     setSuccess('');
@@ -77,8 +93,8 @@ export default function JobForm() {
       
       if (response.ok) {
         setSuccess('Job posted successfully!');
-        const redirectTo = user?.role === 'admin' ? '/admin/jobs' : '/dashboard';
-        setTimeout(() => router.push(redirectTo), 2000);
+        const redirectTo = user?.role === 'admin' ? '/admin/jobs' : '/employer/jobs';
+        setTimeout(() => router.push(redirectTo), 1500);
       } else {
         const data = await response.json();
         setError(data.error || 'Failed to post job');
@@ -96,13 +112,24 @@ export default function JobForm() {
       {success && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
       
       <Grid container spacing={3}>
-        <Grid size={{ xs: 12 }}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <TextField
             fullWidth
             label="Job Title *"
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
             required
+          />
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <TextField
+            fullWidth
+            label="Company Name *"
+            value={formData.companyName}
+            onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+            required
+            placeholder="Your company name"
+            helperText="Pre-filled from your profile. Update your profile to change the default."
           />
         </Grid>
         <Grid size={{ xs: 12 }}>
@@ -123,7 +150,7 @@ export default function JobForm() {
             label="Location"
             value={formData.location}
             onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-            placeholder="e.g., Remote, New York, London"
+            placeholder="e.g., Addis Ababa, Remote"
           />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
@@ -134,11 +161,11 @@ export default function JobForm() {
               onChange={(e) => setFormData({ ...formData, jobType: e.target.value })}
               label="Job Type"
             >
-              <MenuItem value="Full-time">Full-time</MenuItem>
-              <MenuItem value="Part-time">Part-time</MenuItem>
-              <MenuItem value="Contract">Contract</MenuItem>
-              <MenuItem value="Remote">Remote</MenuItem>
-              <MenuItem value="Internship">Internship</MenuItem>
+              <MenuItem value="full-time">Full-time</MenuItem>
+              <MenuItem value="part-time">Part-time</MenuItem>
+              <MenuItem value="contract">Contract</MenuItem>
+              <MenuItem value="remote">Remote</MenuItem>
+              <MenuItem value="internship">Internship</MenuItem>
             </Select>
           </FormControl>
         </Grid>
@@ -149,7 +176,7 @@ export default function JobForm() {
             type="number"
             value={formData.salaryMin}
             onChange={(e) => setFormData({ ...formData, salaryMin: e.target.value })}
-            placeholder="Annual salary"
+            placeholder="e.g., 30000"
           />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
@@ -159,7 +186,7 @@ export default function JobForm() {
             type="number"
             value={formData.salaryMax}
             onChange={(e) => setFormData({ ...formData, salaryMax: e.target.value })}
-            placeholder="Annual salary"
+            placeholder="e.g., 60000"
           />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
@@ -170,12 +197,11 @@ export default function JobForm() {
               onChange={(e) => setFormData({ ...formData, experienceLevel: e.target.value })}
               label="Experience Level"
             >
-              <MenuItem value="Entry">Entry Level</MenuItem>
-              <MenuItem value="Junior">Junior</MenuItem>
-              <MenuItem value="Mid-Level">Mid-Level</MenuItem>
-              <MenuItem value="Senior">Senior</MenuItem>
-              <MenuItem value="Lead">Lead</MenuItem>
-              <MenuItem value="Executive">Executive</MenuItem>
+              <MenuItem value="entry">Entry Level</MenuItem>
+              <MenuItem value="junior">Junior</MenuItem>
+              <MenuItem value="mid">Mid-Level</MenuItem>
+              <MenuItem value="senior">Senior</MenuItem>
+              <MenuItem value="lead">Lead</MenuItem>
             </Select>
           </FormControl>
         </Grid>
@@ -198,7 +224,7 @@ export default function JobForm() {
               label="Add a skill"
               value={skillInput}
               onChange={(e) => setSkillInput(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && addSkill()}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill(); } }}
               placeholder="e.g., React, Python, Project Management"
             />
             <Button variant="contained" onClick={addSkill} sx={{ minWidth: 100 }}>

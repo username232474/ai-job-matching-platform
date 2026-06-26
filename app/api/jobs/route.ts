@@ -198,8 +198,13 @@ export async function POST(request: Request) {
     // Always use employer_profiles.id as the FK — never users.id
     const employerProfileId = String(empRows[0].id);
 
-    const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, skills } = body;
+    const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, skills, companyName } = body;
     if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 });
+
+    // Update company name on the profile if caller provided one
+    if (companyName && String(companyName).trim()) {
+      await sql`UPDATE employer_profiles SET "companyName" = ${String(companyName).trim()}, "updatedAt" = NOW() WHERE id = ${employerProfileId}`.catch(() => {});
+    }
 
     const jobId = newId('job');
 

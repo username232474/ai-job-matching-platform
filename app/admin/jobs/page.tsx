@@ -24,6 +24,7 @@ interface CreateJobForm {
   location: string;
   jobType: string;
   experienceLevel: string;
+  companyName: string;
 }
 
 export default function AdminJobsPage() {
@@ -44,7 +45,7 @@ export default function AdminJobsPage() {
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState('');
   const [createForm, setCreateForm] = useState<CreateJobForm>({
-    title: '', description: '', location: '', jobType: 'full-time', experienceLevel: 'mid',
+    title: '', description: '', location: '', jobType: 'full-time', experienceLevel: 'mid', companyName: '',
   });
 
   const fetchJobs = useCallback(async () => {
@@ -109,7 +110,7 @@ export default function AdminJobsPage() {
         return;
       }
       setCreateOpen(false);
-      setCreateForm({ title: '', description: '', location: '', jobType: 'full-time', experienceLevel: 'mid' });
+      setCreateForm({ title: '', description: '', location: '', jobType: 'full-time', experienceLevel: 'mid', companyName: '' });
       fetchJobs();
     } catch {
       setCreateError('Network error — please try again');
@@ -245,6 +246,13 @@ export default function AdminJobsPage() {
             onChange={(e) => setCreateForm((f) => ({ ...f, title: e.target.value }))}
             fullWidth
             autoFocus
+          />
+          <TextField
+            label="Company Name *"
+            value={createForm.companyName}
+            onChange={(e) => setCreateForm((f) => ({ ...f, companyName: e.target.value }))}
+            fullWidth
+            placeholder="The hiring company name"
           />
           <TextField
             label="Description"
