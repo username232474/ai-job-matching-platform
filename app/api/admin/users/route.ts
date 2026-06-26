@@ -152,6 +152,8 @@ export async function DELETE(request: NextRequest) {
   await sql`DELETE FROM password_reset_tokens WHERE "userId" = ${userId}`;
   await sql`DELETE FROM work_experiences WHERE "jobSeekerId" = ${userId}`;
   await sql`DELETE FROM education WHERE "jobSeekerId" = ${userId}`;
+  // job_seeker_skills references job_seeker_profiles.id — must delete before profile
+  await sql`DELETE FROM job_seeker_skills WHERE "jobSeekerId" IN (SELECT id FROM job_seeker_profiles WHERE "userId" = ${userId})`.catch(() => {});
   await sql`DELETE FROM job_seeker_profiles WHERE "userId" = ${userId}`;
 
   // For employer users: cascade-delete their jobs before removing the employer profile

@@ -18,9 +18,9 @@ export async function createAuditLog(entry: AuditLogEntry): Promise<void> {
     await sql`
       INSERT INTO audit_logs (
         user_id, action, entity_type, entity_id,
-        old_values, new_values, ip_address, user_agent, created_at
+        old_values, new_values, ip_address, user_agent, timestamp
       ) VALUES (
-        ${entry.userId ? parseInt(entry.userId, 10) : null},
+        ${entry.userId ?? null},
         ${entry.action},
         ${entry.entityType ?? null},
         ${entry.entityId ?? null},

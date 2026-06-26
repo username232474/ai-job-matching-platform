@@ -27,7 +27,18 @@ function getPool(): Pool {
 }
 
 function isTransientDbError(err: unknown): boolean {
-  const msg = String(err instanceof Error ? err.message : err).toLowerCase();
+  // AggregateError (Node DNS multi-IP timeout) has empty .message — check .code instead
+  if (err && typeof err === 'object' && 'code' in err) {
+    const code = String((err as { code: unknown }).code).toUpperCase();
+    if (code === 'ETIMEDOUT' || code === 'ECONNRESET' || code === 'ECONNREFUSED') return true;
+  }
+  // Safely convert to string — avoid calling String() on AggregateError which can recurse
+  let msg = '';
+  try {
+    msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  } catch {
+    return false;
+  }
   return (
     msg.includes('fetch failed') ||
     msg.includes('connect timeout') ||
@@ -46,16 +57,13 @@ type QueryResult = Record<string, unknown>[];
 
 /**
  * Tagged-template SQL function compatible with the existing `sql\`...\`` syntax.
- * Returns an array of row objects, same shape as the Neon driver.
+ * Returns a plain Promise of row objects — same shape as the Neon driver.
  */
 export function sql(
   strings: TemplateStringsArray,
   ...values: unknown[]
-): Promise<QueryResult> & { catch: <T>(fn: (e: unknown) => T) => Promise<QueryResult | T> } {
-  const promise = runQuery(strings, values);
-  return Object.assign(promise, {
-    catch: <T>(fn: (e: unknown) => T) => promise.catch(fn),
-  }) as Promise<QueryResult> & { catch: <T>(fn: (e: unknown) => T) => Promise<QueryResult | T> };
+): Promise<QueryResult> {
+  return runQuery(strings, values);
 }
 
 async function runQuery(
