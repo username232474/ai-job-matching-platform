@@ -4,7 +4,7 @@ import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { getUserSkillNames } from '@backend/lib/skills/queries';
+import { explainJobMatch } from '@backend/lib/matching/explain';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 
@@ -15,6 +15,13 @@ async function getUser() {
   catch { return null; }
 }
 
+/**
+ * GET /api/matching?jobId=xxx
+ *
+ * Returns the same match score and explanation produced by the jobs listing.
+ * Previously this used a raw skill-only calculation which gave different numbers
+ * to the listing page. Now both paths go through explainJobMatch().
+ */
 export async function GET(req: Request) {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -23,31 +30,32 @@ export async function GET(req: Request) {
   const jobId = searchParams.get('jobId');
   if (!jobId) return NextResponse.json({ error: 'jobId required' }, { status: 400 });
 
-  // Get job skills — camelCase columns
-  const jobSkillsRes = await sql`
-    SELECT s.name FROM job_skills js
-    JOIN skills s ON s.id = js."skillId"
-    WHERE js."jobId" = ${jobId}
+  // Fetch the job row so explainJobMatch can read the embedding column
+  const jobRows = await sql`
+    SELECT j.*, j."jobEmbedding"
+    FROM jobs j
+    WHERE j.id = ${jobId}
   `.catch(() => []);
 
-  const jobSkills = jobSkillsRes.map((r: { name: unknown }) => String(r.name).toLowerCase());
-  const userSkills = (await getUserSkillNames(user.id)).map((name) => name.toLowerCase());
+  if (!jobRows.length) {
+    return NextResponse.json({ error: 'Job not found' }, { status: 404 });
+  }
 
-  const matched   = jobSkills.filter((s) => userSkills.some(
-    (us) => us === s || us.includes(s) || s.includes(us)
-  ));
-  const missing   = jobSkills.filter((s) => !matched.includes(s));
-  const matchPct  = jobSkills.length > 0
-    ? Math.round((matched.length / jobSkills.length) * 100)
-    : 0;
+  const explanation = await explainJobMatch(user.id, jobRows[0] as Record<string, unknown>);
+
+  if (!explanation) {
+    return NextResponse.json({ error: 'Could not compute match' }, { status: 500 });
+  }
 
   return NextResponse.json({
     match: {
-      score: matchPct,
-      matchingSkills: matched,
-      missingSkills: missing,
-      totalJobSkills: jobSkills.length,
-      totalUserSkills: userSkills.length,
+      score: explanation.matchScore,
+      matchingSkills: explanation.matchingSkills,
+      missingSkills: explanation.missingSkills,
+      confidence: explanation.confidence,
+      primaryReason: explanation.primaryReason,
+      // legacy fields some UI components may still read
+      totalJobSkills: explanation.matchingSkills.length + explanation.missingSkills.length,
     },
   });
 }

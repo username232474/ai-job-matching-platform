@@ -61,98 +61,10 @@ import CloseIcon from "@mui/icons-material/Close";
 import SendIcon from "@mui/icons-material/Send";
 import SmartToyIcon from "@mui/icons-material/SmartToy";
 import PlayCircleIcon from "@mui/icons-material/PlayCircle";
-import GoogleIcon from "@mui/icons-material/Google";
-import AppleIcon from "@mui/icons-material/Apple";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 
-// Hero Background — pure CSS animated gradient, no broken external video
-const HeroBackground = () => {
-  return (
-    <Box sx={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      {/* Base dark gradient */}
-      <Box
-        sx={{
-          position: "absolute",
-          inset: 0,
-          background: "linear-gradient(135deg, #020617 0%, #0f172a 40%, #1e1040 70%, #0c1a2e 100%)",
-          zIndex: 0,
-        }}
-      />
-      {/* Animated color orbs */}
-      <Box
-        component={motion.div}
-        animate={{ scale: [1, 1.15, 1], opacity: [0.18, 0.28, 0.18] }}
-        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-        sx={{
-          position: "absolute",
-          top: "-10%",
-          left: "-5%",
-          width: "55%",
-          height: "70%",
-          borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(37,99,235,0.55) 0%, transparent 70%)",
-          zIndex: 0,
-          filter: "blur(40px)",
-        }}
-      />
-      <Box
-        component={motion.div}
-        animate={{ scale: [1, 1.2, 1], opacity: [0.14, 0.22, 0.14] }}
-        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-        sx={{
-          position: "absolute",
-          top: "20%",
-          right: "-10%",
-          width: "45%",
-          height: "60%",
-          borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(124,58,237,0.5) 0%, transparent 70%)",
-          zIndex: 0,
-          filter: "blur(50px)",
-        }}
-      />
-      <Box
-        component={motion.div}
-        animate={{ scale: [1, 1.1, 1], opacity: [0.12, 0.2, 0.12] }}
-        transition={{ duration: 11, repeat: Infinity, ease: "easeInOut", delay: 4 }}
-        sx={{
-          position: "absolute",
-          bottom: "-10%",
-          left: "30%",
-          width: "40%",
-          height: "50%",
-          borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(16,185,129,0.4) 0%, transparent 70%)",
-          zIndex: 0,
-          filter: "blur(45px)",
-        }}
-      />
-      {/* Subtle grid overlay */}
-      <Box
-        sx={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: `linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)`,
-          backgroundSize: "60px 60px",
-          zIndex: 1,
-        }}
-      />
-      {/* Ethiopian flag accent bar at bottom */}
-      <Box
-        sx={{
-          position: "absolute",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: "4px",
-          background: "linear-gradient(90deg, #10b981 0%, #fbbf24 50%, #ef4444 100%)",
-          zIndex: 3,
-        }}
-      />
-    </Box>
-  );
-};
+// Hero background — matches the project's light theme with a subtle gradient accent
+const HeroBackground = () => null; // replaced — hero is now fully light-themed
 
 
 // Section Animation Component
@@ -427,7 +339,7 @@ const AIChatFab = ({ onClick }: { onClick: () => void }) => {
             width: 58,
             height: 58,
             borderRadius: "50%",
-            background: "linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)",
+            background: "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -538,7 +450,7 @@ const ChatPopup = () => {
       >
         <DialogTitle
           sx={{
-            bgcolor: "#2563eb",
+            bgcolor: "#4f46e5",
             color: "white",
             display: "flex",
             justifyContent: "space-between",
@@ -570,7 +482,7 @@ const ChatPopup = () => {
                   sx={{
                     p: 1.5,
                     maxWidth: "80%",
-                    bgcolor: msg.isBot ? "#f5f5f5" : "#2563eb",
+                    bgcolor: msg.isBot ? "#f5f5f5" : "#4f46e5",
                     color: msg.isBot ? "#333" : "white",
                     borderRadius: 2,
                   }}
@@ -640,7 +552,7 @@ const ScreenRecordDemo = () => {
           <Typography sx={{ color: '#60a5fa', fontWeight: 700, fontSize: 14 }}>🎯 AI Job Match</Typography>
           <Box sx={{ display: 'flex', gap: 1 }}>
             <Box sx={{ bgcolor: '#1e293b', borderRadius: 1, px: 1.5, py: 0.5 }}><Typography variant="caption" sx={{ color: '#94a3b8' }}>Jobs</Typography></Box>
-            <Box sx={{ bgcolor: '#2563eb', borderRadius: 1, px: 1.5, py: 0.5 }}><Typography variant="caption" sx={{ color: 'white' }}>Dashboard</Typography></Box>
+            <Box sx={{ bgcolor: '#4f46e5', borderRadius: 1, px: 1.5, py: 0.5 }}><Typography variant="caption" sx={{ color: 'white' }}>Dashboard</Typography></Box>
           </Box>
         </Box>
         {/* Stats row */}
@@ -658,7 +570,7 @@ const ScreenRecordDemo = () => {
           { title: 'Backend Node.js Engineer', company: 'Safaricom', match: '87%', tag: 'Remote' },
           { title: 'Full-Stack Next.js Dev', company: 'Awash Bank', match: '81%', tag: 'Full-time' },
         ].map((job, i) => (
-          <Box key={i} sx={{ bgcolor: '#1e293b', borderRadius: 2, p: 1.5, mb: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: i === 0 ? '1px solid #2563eb44' : 'none' }}>
+          <Box key={i} sx={{ bgcolor: '#1e293b', borderRadius: 2, p: 1.5, mb: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: i === 0 ? '1px solid #4f46e544' : 'none' }}>
             <Box>
               <Typography sx={{ color: '#e2e8f0', fontWeight: 600, fontSize: 12 }}>{job.title}</Typography>
               <Typography variant="caption" sx={{ color: '#64748b' }}>{job.company}</Typography>
@@ -672,7 +584,7 @@ const ScreenRecordDemo = () => {
           </Box>
         ))}
         {/* Bottom CTA */}
-        <Box sx={{ mt: 1.5, bgcolor: '#2563eb', borderRadius: 2, p: 1, textAlign: 'center' }}>
+        <Box sx={{ mt: 1.5, bgcolor: '#4f46e5', borderRadius: 2, p: 1, textAlign: 'center' }}>
           <Typography variant="caption" sx={{ color: 'white', fontWeight: 600 }}>✨ 8 more AI-matched jobs found</Typography>
         </Box>
       </Box>
@@ -690,7 +602,6 @@ export default function LandingPage() {
   const router = useRouter();
   const { user, logout } = useAuth();
   const [mounted, setMounted] = useState(false);
-  const [email, setEmail] = useState("");
   const [expandedFaq, setExpandedFaq] = useState<string | false>(false);
   const [mobileMenuAnchor, setMobileMenuAnchor] = useState<null | HTMLElement>(
     null,
@@ -820,7 +731,7 @@ export default function LandingPage() {
       icon: <PsychologyIcon sx={{ fontSize: 40 }} />,
       title: "Smart AI Matching",
       description: "Our AI understands your skills, experience, and career goals to find the perfect match — powered by semantic embeddings.",
-      color: "#2563eb",
+      color: "#4f46e5",
       illustrationType: "ai",
     },
     {
@@ -857,41 +768,6 @@ export default function LandingPage() {
       description: "Visualize your career trajectory, see what roles are achievable next, and plan your growth.",
       color: "#8b5cf6",
       illustrationType: "career",
-    },
-  ];
-
-  const pricingPlans = [
-    {
-      name: "Free",
-      price: "$0",
-      period: "forever",
-      features: ["Basic matching", "5 applications/month", "Email support"],
-      popular: false,
-      buttonText: "Get Started",
-      buttonVariant: "outlined" as const,
-    },
-    {
-      name: "Pro",
-      price: "$19",
-      period: "/month",
-      features: [
-        "Advanced AI matching",
-        "Unlimited applications",
-        "Priority support",
-        "Salary insights",
-      ],
-      popular: true,
-      buttonText: "Start Free Trial",
-      buttonVariant: "contained" as const,
-    },
-    {
-      name: "Enterprise",
-      price: "Custom",
-      period: "",
-      features: ["All Pro features", "Dedicated account manager", "API access"],
-      popular: false,
-      buttonText: "Contact Sales",
-      buttonVariant: "outlined" as const,
     },
   ];
 
@@ -937,9 +813,7 @@ export default function LandingPage() {
   const navLinks = [
     { label: "Features", href: "#features" },
     { label: "How It Works", href: "#how-it-works" },
-    { label: "Pricing", href: "/pricing" },
-    { label: "Blog", href: "/blog" },
-    { label: "FAQ", href: "/faq" },
+    { label: "FAQ", href: "#faq" },
   ];
 
   return (
@@ -950,8 +824,8 @@ export default function LandingPage() {
         elevation={0}
         sx={{
           bgcolor: "rgba(255,255,255,0.98)",
-          backdropFilter: "blur(10px)",
-          borderBottom: "1px solid rgba(0,0,0,0.05)",
+          backdropFilter: "blur(12px)",
+          borderBottom: "1px solid #e2e8f0",
         }}
       >
         <Container maxWidth="xl">
@@ -960,12 +834,12 @@ export default function LandingPage() {
               sx={{ display: "flex", alignItems: "center", cursor: "pointer" }}
               onClick={() => router.push("/")}
             >
-              <WorkIcon sx={{ fontSize: 32, color: "#2563eb", mr: 1 }} />
+              <WorkIcon sx={{ fontSize: 30, color: "#4f46e5", mr: 1 }} />
               <Typography
                 variant="h6"
-                sx={{ fontWeight: 800, color: "#1e293b" }}
+                sx={{ fontWeight: 800, color: "#0f172a" }}
               >
-                AI Job Match
+                TalentIQ
               </Typography>
             </Box>
 
@@ -980,7 +854,7 @@ export default function LandingPage() {
                 <Button
                   key={link.label}
                   href={link.href}
-                  sx={{ color: "#333", "&:hover": { color: "#2563eb" } }}
+                  sx={{ color: "#475569", fontWeight: 500, "&:hover": { color: "#4f46e5", bgcolor: "transparent" } }}
                 >
                   {link.label}
                 </Button>
@@ -1017,7 +891,7 @@ export default function LandingPage() {
                   sx={{
                     px: 2.5,
                     py: 2,
-                    bgcolor: "#2563eb",
+                    background: "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
@@ -1127,7 +1001,7 @@ export default function LandingPage() {
                             height: 36,
                             borderRadius: 1.5,
                             bgcolor: ["#dbeafe", "#ede9fe", "#dcfce7"][idx % 3],
-                            color: ["#2563eb", "#7c3aed", "#16a34a"][idx % 3],
+                            color: ["#4f46e5", "#7c3aed", "#16a34a"][idx % 3],
                             fontWeight: 700,
                             fontSize: "0.85rem",
                             flexShrink: 0,
@@ -1162,7 +1036,7 @@ export default function LandingPage() {
                             fontSize: "0.6rem",
                             height: 18,
                             bgcolor: "#eff6ff",
-                            color: "#2563eb",
+                            color: "#4f46e5",
                             fontWeight: 600,
                             flexShrink: 0,
                           }}
@@ -1194,7 +1068,7 @@ export default function LandingPage() {
                 >
                   <Typography
                     variant="body2"
-                    sx={{ fontWeight: 600, color: "#2563eb" }}
+                    sx={{ fontWeight: 600, color: "#4f46e5" }}
                   >
                     Browse all open positions →
                   </Typography>
@@ -1203,12 +1077,12 @@ export default function LandingPage() {
               <IconButton
                 onClick={handleJobsPopoverOpen}
                 sx={{
-                  color: "#2563eb",
+                  color: "#4f46e5",
                   border: "1px solid #e2e8f0",
                   borderRadius: 2,
                   px: 1.5,
                   gap: 0.5,
-                  "&:hover": { bgcolor: "#eff6ff" },
+                  "&:hover": { bgcolor: "#f5f3ff" },
                 }}
               >
                 <Badge
@@ -1222,7 +1096,7 @@ export default function LandingPage() {
                   variant="caption"
                   sx={{
                     fontWeight: 600,
-                    color: "#2563eb",
+                    color: "#4f46e5",
                     display: { xs: "none", lg: "block" },
                   }}
                 >
@@ -1235,12 +1109,12 @@ export default function LandingPage() {
                     variant="outlined"
                     startIcon={<DashboardIcon />}
                     onClick={() => router.push("/dashboard")}
-                    sx={{ borderColor: "#2563eb", color: "#2563eb" }}
+                    sx={{ borderColor: "#4f46e5", color: "#4f46e5" }}
                   >
                     Dashboard
                   </Button>
                   <IconButton onClick={handleUserMenuOpen} sx={{ p: 0 }}>
-                    <Avatar sx={{ bgcolor: "#2563eb", width: 40, height: 40 }}>
+                    <Avatar sx={{ background: "linear-gradient(135deg, #4f46e5, #7c3aed)", width: 40, height: 40 }}>
                       {user.name?.charAt(0).toUpperCase()}
                     </Avatar>
                   </IconButton>
@@ -1276,7 +1150,7 @@ export default function LandingPage() {
                     variant="text"
                     startIcon={<LoginIcon />}
                     onClick={() => router.push("/login")}
-                    sx={{ color: "#2563eb" }}
+                    sx={{ color: "#4f46e5" }}
                   >
                     Login
                   </Button>
@@ -1284,10 +1158,6 @@ export default function LandingPage() {
                     variant="contained"
                     startIcon={<AppRegistrationIcon />}
                     onClick={() => router.push("/login")}
-                    sx={{
-                      bgcolor: "#2563eb",
-                      "&:hover": { bgcolor: "#1d4ed8" },
-                    }}
                   >
                     Sign Up
                   </Button>
@@ -1367,55 +1237,86 @@ export default function LandingPage() {
         </Container>
       </AppBar>
 
-      {/* Hero Section with Video Background (Like Upwork) */}
+      {/* ── Hero Section ── light, matches the rest of the project ─────────── */}
       <Box
         sx={{
+          bgcolor: "#f8fafc",
+          pt: { xs: 8, md: 10 },
+          pb: { xs: 6, md: 8 },
           position: "relative",
-          minHeight: "90vh",
-          display: "flex",
-          alignItems: "center",
           overflow: "hidden",
         }}
       >
-        <HeroBackground />
+        {/* Soft gradient blob — top-right accent, same as dashboard header */}
+        <Box
+          sx={{
+            position: "absolute",
+            top: -120,
+            right: -120,
+            width: 480,
+            height: 480,
+            borderRadius: "50%",
+            background:
+              "radial-gradient(circle, rgba(79,70,229,0.10) 0%, transparent 70%)",
+            pointerEvents: "none",
+          }}
+        />
+        <Box
+          sx={{
+            position: "absolute",
+            bottom: -80,
+            left: -80,
+            width: 360,
+            height: 360,
+            borderRadius: "50%",
+            background:
+              "radial-gradient(circle, rgba(124,58,237,0.07) 0%, transparent 70%)",
+            pointerEvents: "none",
+          }}
+        />
 
-        <Container maxWidth="xl" sx={{ position: "relative", zIndex: 2 }}>
-          <Grid container spacing={6}>
-            <Grid size={{ xs: 12, lg: 7 }}>
+        <Container maxWidth="xl" sx={{ position: "relative", zIndex: 1 }}>
+          <Grid container spacing={{ xs: 4, md: 8 }} sx={{ alignItems: "center" }}>
+
+            {/* ── Left: copy + CTAs ── */}
+            <Grid size={{ xs: 12, md: 6 }}>
               <motion.div
-                initial={{ opacity: 0, x: -50 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.8 }}
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7 }}
               >
+                {/* Badge */}
                 <Chip
                   label="✦ AI-Powered Recruitment"
+                  size="small"
                   sx={{
-                    bgcolor: "rgba(37,99,235,0.25)",
-                    color: "#93c5fd",
                     mb: 3,
-                    border: "1px solid rgba(147,197,253,0.3)",
-                    fontWeight: 600,
-                    letterSpacing: 0.5,
+                    bgcolor: "rgba(79,70,229,0.08)",
+                    color: "#4f46e5",
+                    fontWeight: 700,
+                    border: "1px solid rgba(79,70,229,0.2)",
+                    letterSpacing: 0.3,
+                    fontSize: 13,
                   }}
                 />
+
+                {/* Headline */}
                 <Typography
                   component="h1"
                   sx={{
-                    fontSize: { xs: "2.6rem", md: "3.6rem", lg: "4.2rem" },
+                    fontSize: { xs: "2.4rem", sm: "3rem", md: "3.6rem" },
                     fontWeight: 900,
-                    color: "white",
-                    mb: 2.5,
+                    color: "#0f172a",
                     lineHeight: 1.15,
-                    letterSpacing: "-0.02em",
-                    textShadow:
-                      "0 2px 20px rgba(0,0,0,0.8), 0 1px 4px rgba(0,0,0,0.9)",
+                    letterSpacing: "-0.03em",
+                    mb: 2.5,
                   }}
                 >
                   Find Work That{" "}
                   <Box
                     component="span"
                     sx={{
-                      background: "linear-gradient(90deg, #60a5fa, #a78bfa)",
+                      background: "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)",
                       WebkitBackgroundClip: "text",
                       WebkitTextFillColor: "transparent",
                     }}
@@ -1423,14 +1324,15 @@ export default function LandingPage() {
                     Actually Fits
                   </Box>
                 </Typography>
+
+                {/* Sub-headline */}
                 <Typography
                   sx={{
-                    fontSize: "1.15rem",
-                    color: "rgba(255,255,255,0.95)",
-                    mb: 5,
-                    lineHeight: 1.7,
-                    maxWidth: 580,
-                    textShadow: "0 1px 8px rgba(0,0,0,0.8)",
+                    fontSize: { xs: "1rem", md: "1.1rem" },
+                    color: "#475569",
+                    lineHeight: 1.75,
+                    mb: 4,
+                    maxWidth: 500,
                   }}
                 >
                   Our AI matches your skills and goals to the right
@@ -1438,140 +1340,105 @@ export default function LandingPage() {
                   recommendations, track applications, and grow your career
                   faster.
                 </Typography>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                  <motion.div
-                    whileHover={{ scale: 1.04 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <Button
-                      variant="contained"
-                      size="large"
-                      onClick={() => router.push("/register")}
-                      sx={{
-                        bgcolor: "#2563eb",
-                        color: "white",
-                        px: 5,
-                        py: 1.6,
-                        borderRadius: 2,
-                        fontWeight: 700,
-                        fontSize: "1rem",
-                        boxShadow: "0 4px 20px rgba(37,99,235,0.5)",
-                        "&:hover": { bgcolor: "#1d4ed8" },
-                      }}
-                    >
-                      Get Started Free
-                    </Button>
-                  </motion.div>
-                  <motion.div
-                    whileHover={{ scale: 1.04 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <Button
-                      variant="outlined"
-                      size="large"
-                      onClick={() => router.push("/jobs")}
-                      sx={{
-                        borderColor: "rgba(255,255,255,0.35)",
-                        color: "white",
-                        px: 5,
-                        py: 1.6,
-                        borderRadius: 2,
-                        fontWeight: 600,
-                        "&:hover": {
-                          borderColor: "white",
-                          bgcolor: "rgba(255,255,255,0.08)",
-                        },
-                      }}
-                    >
-                      Browse Jobs
-                    </Button>
-                  </motion.div>
-                </Stack>
-                <Box
-                  sx={{
-                    mt: 5,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 3,
-                    flexWrap: "wrap",
-                  }}
-                >
+
+                {/* Trust badges */}
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, mb: 4 }}>
                   {[
-                    { label: "No credit card required", icon: "✓" },
-                    { label: "Free for job seekers", icon: "✓" },
-                    { label: "AI-matched results", icon: "✓" },
-                  ].map((item) => (
-                    <Box
-                      key={item.label}
-                      sx={{ display: "flex", alignItems: "center", gap: 0.75 }}
+                    "✓ Free for job seekers",
+                    "✓ No credit card required",
+                    "✓ AI-matched results",
+                  ].map((t) => (
+                    <Typography
+                      key={t}
+                      variant="body2"
+                      sx={{ color: "#4f46e5", fontWeight: 600, fontSize: 13 }}
                     >
-                      <Typography
-                        sx={{
-                          color: "#4ade80",
-                          fontWeight: 700,
-                          fontSize: "0.9rem",
-                        }}
-                      >
-                        {item.icon}
-                      </Typography>
-                      <Typography
-                        sx={{
-                          color: "rgba(255,255,255,0.6)",
-                          fontSize: "0.85rem",
-                        }}
-                      >
-                        {item.label}
-                      </Typography>
-                    </Box>
+                      {t}
+                    </Typography>
                   ))}
                 </Box>
 
-                {/* Stats row — moved from standalone section into hero */}
+                {/* CTAs */}
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                  <Button
+                    variant="contained"
+                    size="large"
+                    onClick={() => router.push("/register")}
+                    sx={{
+                      px: 4,
+                      py: 1.5,
+                      fontWeight: 700,
+                      fontSize: "1rem",
+                      borderRadius: 2,
+                      boxShadow: "0 4px 20px rgba(79,70,229,0.35)",
+                    }}
+                  >
+                    Get Started Free
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    size="large"
+                    onClick={() => router.push("/jobs")}
+                    sx={{
+                      px: 4,
+                      py: 1.5,
+                      fontWeight: 600,
+                      fontSize: "1rem",
+                      borderRadius: 2,
+                      borderColor: "#e2e8f0",
+                      color: "#475569",
+                      "&:hover": {
+                        borderColor: "#4f46e5",
+                        color: "#4f46e5",
+                        bgcolor: "rgba(79,70,229,0.04)",
+                      },
+                    }}
+                  >
+                    Browse Jobs
+                  </Button>
+                </Stack>
+
+                {/* Stats row */}
                 <Box
                   sx={{
                     mt: 5,
                     pt: 4,
-                    borderTop: "1px solid rgba(255,255,255,0.1)",
+                    borderTop: "1px solid #e2e8f0",
                     display: "grid",
-                    gridTemplateColumns: "repeat(4, 1fr)",
+                    gridTemplateColumns: "repeat(2, 1fr)",
                     gap: 2,
                   }}
                 >
                   {[
-                    { number: 500, suffix: "K+", label: "Active Users" },
                     { number: 95, suffix: "%", label: "Match Accuracy" },
-                    { number: 10, suffix: "K+", label: "Partner Companies" },
                     { number: 3, suffix: "×", label: "Faster Hiring" },
-                  ].map((stat) => (
-                    <Box key={stat.label} sx={{ textAlign: "center" }}>
+                  ].map((s) => (
+                    <Box key={s.label} sx={{ textAlign: "center" }}>
                       <Typography
                         sx={{
                           fontWeight: 900,
-                          fontSize: { xs: "1.6rem", md: "2rem" },
-                          background: "linear-gradient(90deg, #60a5fa, #a78bfa)",
+                          fontSize: { xs: "1.4rem", md: "1.7rem" },
+                          background:
+                            "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)",
                           WebkitBackgroundClip: "text",
                           WebkitTextFillColor: "transparent",
-                          letterSpacing: "-0.02em",
                           lineHeight: 1.1,
+                          letterSpacing: "-0.02em",
                         }}
                       >
                         <CountUp
-                          end={stat.number}
+                          end={s.number}
                           duration={2.5}
-                          suffix={stat.suffix}
+                          suffix={s.suffix}
                           enableScrollSpy
                           scrollSpyOnce
                         />
                       </Typography>
                       <Typography
-                        sx={{
-                          color: "rgba(255,255,255,0.5)",
-                          fontSize: "0.75rem",
-                          fontWeight: 500,
-                          mt: 0.3,
-                        }}
+                        variant="caption"
+                        sx={{ color: "#94a3b8", fontWeight: 500, mt: 0.3, display: "block" }}
                       >
-                        {stat.label}
+                        {s.label}
                       </Typography>
                     </Box>
                   ))}
@@ -1579,105 +1446,279 @@ export default function LandingPage() {
               </motion.div>
             </Grid>
 
-            <Grid
-              size={{ xs: 12, lg: 5 }}
-              sx={{ display: { xs: "none", lg: "flex" }, alignItems: "center", justifyContent: "center" }}
-            >
+            {/* ── Right: platform preview card ── */}
+            <Grid size={{ xs: 12, md: 6 }} sx={{ display: { xs: "none", md: "block" } }}>
               <motion.div
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.9, delay: 0.4 }}
-                style={{ width: "100%", maxWidth: 380 }}
+                initial={{ opacity: 0, y: 32 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.2 }}
               >
-                {/* AI Match Score highlight card */}
                 <motion.div
                   animate={{ y: [0, -8, 0] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                  transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
                 >
-                  <Box
+                  <Paper
+                    elevation={0}
                     sx={{
-                      bgcolor: "rgba(255,255,255,0.07)",
-                      backdropFilter: "blur(16px)",
-                      border: "1px solid rgba(255,255,255,0.13)",
-                      borderRadius: 3,
-                      p: 3,
-                      mb: 2,
+                      borderRadius: 4,
+                      border: "1px solid #e2e8f0",
+                      overflow: "hidden",
+                      boxShadow:
+                        "0 20px 60px rgba(79,70,229,0.10), 0 4px 16px rgba(0,0,0,0.06)",
                     }}
                   >
-                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-                      <Typography sx={{ color: "rgba(255,255,255,0.7)", fontSize: 13, fontWeight: 600 }}>
-                        🎯 Top AI Match
-                      </Typography>
-                      <Chip label="94% match" size="small" sx={{ bgcolor: "rgba(16,185,129,0.2)", color: "#4ade80", fontWeight: 700, border: "1px solid rgba(74,222,128,0.3)" }} />
-                    </Box>
-                    <Typography sx={{ color: "white", fontWeight: 700, fontSize: 16, mb: 0.5 }}>
-                      Senior React Developer
-                    </Typography>
-                    <Typography sx={{ color: "rgba(255,255,255,0.55)", fontSize: 13, mb: 2 }}>
-                      Ethiopian Airlines · Addis Ababa · Full-time
-                    </Typography>
-                    <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                      {["React", "TypeScript", "Node.js"].map(s => (
-                        <Chip key={s} label={s} size="small" sx={{ bgcolor: "rgba(37,99,235,0.25)", color: "#93c5fd", fontSize: 11, border: "1px solid rgba(147,197,253,0.2)" }} />
+                    {/* Card top bar */}
+                    <Box
+                      sx={{
+                        px: 2.5,
+                        py: 1.5,
+                        borderBottom: "1px solid #f1f5f9",
+                        bgcolor: "#fafafa",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1,
+                      }}
+                    >
+                      {["#ef4444", "#fbbf24", "#22c55e"].map((c) => (
+                        <Box
+                          key={c}
+                          sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: c }}
+                        />
                       ))}
+                      <Box
+                        sx={{
+                          ml: 1.5,
+                          flex: 1,
+                          bgcolor: "#f1f5f9",
+                          borderRadius: 1,
+                          px: 1.5,
+                          py: 0.4,
+                        }}
+                      >
+                        <Typography variant="caption" sx={{ color: "#94a3b8" }}>
+                          talentiq.ai — AI Match
+                        </Typography>
+                      </Box>
                     </Box>
-                  </Box>
-                </motion.div>
 
-                {/* Live stats row */}
-                <motion.div
-                  animate={{ y: [0, -6, 0] }}
-                  transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
-                >
-                  <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 1.5, mb: 2 }}>
-                    {[
-                      { val: "94%", label: "Match score", color: "#4ade80" },
-                      { val: "2.4k", label: "Jobs today", color: "#60a5fa" },
-                      { val: "3×", label: "Faster hired", color: "#a78bfa" },
-                    ].map(({ val, label, color }) => (
-                      <Box key={label} sx={{ bgcolor: "rgba(255,255,255,0.06)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 2, p: 1.5, textAlign: "center" }}>
-                        <Typography sx={{ color, fontWeight: 800, fontSize: 20 }}>{val}</Typography>
-                        <Typography sx={{ color: "rgba(255,255,255,0.5)", fontSize: 11 }}>{label}</Typography>
-                      </Box>
-                    ))}
-                  </Box>
-                </motion.div>
+                    <Box sx={{ p: 3, bgcolor: "#ffffff" }}>
 
-                {/* Activity feed card */}
-                <motion.div
-                  animate={{ y: [0, -7, 0] }}
-                  transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
-                >
-                  <Box
-                    sx={{
-                      bgcolor: "rgba(255,255,255,0.06)",
-                      backdropFilter: "blur(16px)",
-                      border: "1px solid rgba(255,255,255,0.1)",
-                      borderRadius: 3,
-                      p: 2,
-                    }}
-                  >
-                    <Typography sx={{ color: "rgba(255,255,255,0.5)", fontSize: 11, fontWeight: 600, mb: 1.5, textTransform: "uppercase", letterSpacing: 1 }}>
-                      Live activity
-                    </Typography>
-                    {[
-                      { icon: "✅", text: "Aisha matched Backend Engineer at Safaricom", time: "2m ago" },
-                      { icon: "📨", text: "New application viewed by Dashen Bank", time: "5m ago" },
-                      { icon: "🚀", text: "Yonas got interview at iCog Labs", time: "12m ago" },
-                    ].map((item, i) => (
-                      <Box key={i} sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: i < 2 ? 1.2 : 0 }}>
-                        <Typography sx={{ color: "rgba(255,255,255,0.7)", fontSize: 12, flex: 1 }}>
-                          {item.icon} {item.text}
+                      {/* Top AI Match job card */}
+                      <Box
+                        sx={{
+                          bgcolor: "#f8fafc",
+                          border: "1px solid #e2e8f0",
+                          borderRadius: 3,
+                          p: 2.5,
+                          mb: 2,
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            mb: 1.5,
+                          }}
+                        >
+                          <Typography
+                            variant="caption"
+                            sx={{ color: "#4f46e5", fontWeight: 700 }}
+                          >
+                            🎯 Top AI Match
+                          </Typography>
+                          <Chip
+                            label="94% match"
+                            size="small"
+                            sx={{
+                              bgcolor: "rgba(34,197,94,0.1)",
+                              color: "#16a34a",
+                              fontWeight: 700,
+                              fontSize: 11,
+                              border: "1px solid rgba(34,197,94,0.3)",
+                              height: 22,
+                            }}
+                          />
+                        </Box>
+                        <Typography
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: 16,
+                            color: "#0f172a",
+                            mb: 0.5,
+                          }}
+                        >
+                          Senior React Developer
                         </Typography>
-                        <Typography sx={{ color: "rgba(255,255,255,0.3)", fontSize: 11, ml: 1, flexShrink: 0 }}>
-                          {item.time}
+                        <Typography
+                          variant="body2"
+                          sx={{ color: "#64748b", mb: 1.5 }}
+                        >
+                          Ethiopian Airlines · Addis Ababa · Full-time
                         </Typography>
+                        <Box sx={{ display: "flex", gap: 0.8, flexWrap: "wrap" }}>
+                          {["React", "TypeScript", "Node.js"].map((s) => (
+                            <Chip
+                              key={s}
+                              label={s}
+                              size="small"
+                              sx={{
+                                bgcolor: "rgba(79,70,229,0.08)",
+                                color: "#4f46e5",
+                                fontWeight: 600,
+                                fontSize: 11,
+                                border: "1px solid rgba(79,70,229,0.15)",
+                                height: 22,
+                              }}
+                            />
+                          ))}
+                        </Box>
                       </Box>
-                    ))}
-                  </Box>
+
+                      {/* Mini stats */}
+                      <Box
+                        sx={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(3, 1fr)",
+                          gap: 1.5,
+                          mb: 2,
+                        }}
+                      >
+                        {[
+                          { val: "94%", label: "Match score", color: "#16a34a" },
+                          { val: "2.4k", label: "Jobs today", color: "#4f46e5" },
+                          { val: "3×", label: "Faster hired", color: "#7c3aed" },
+                        ].map(({ val, label, color }) => (
+                          <Box
+                            key={label}
+                            sx={{
+                              bgcolor: "#f8fafc",
+                              border: "1px solid #e2e8f0",
+                              borderRadius: 2,
+                              p: 1.5,
+                              textAlign: "center",
+                            }}
+                          >
+                            <Typography
+                              sx={{
+                                color,
+                                fontWeight: 800,
+                                fontSize: 18,
+                                lineHeight: 1.2,
+                              }}
+                            >
+                              {val}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              sx={{ color: "#94a3b8" }}
+                            >
+                              {label}
+                            </Typography>
+                          </Box>
+                        ))}
+                      </Box>
+
+                      {/* Live activity feed */}
+                      <Box
+                        sx={{
+                          bgcolor: "#f8fafc",
+                          border: "1px solid #e2e8f0",
+                          borderRadius: 3,
+                          p: 2,
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1,
+                            mb: 1.5,
+                          }}
+                        >
+                          <Box
+                            component={motion.div}
+                            animate={{ opacity: [1, 0.3, 1] }}
+                            transition={{
+                              duration: 1.5,
+                              repeat: Infinity,
+                              ease: "easeInOut",
+                            }}
+                            sx={{
+                              width: 7,
+                              height: 7,
+                              borderRadius: "50%",
+                              bgcolor: "#22c55e",
+                              flexShrink: 0,
+                            }}
+                          />
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: "#64748b",
+                              fontWeight: 700,
+                              textTransform: "uppercase",
+                              letterSpacing: 0.8,
+                            }}
+                          >
+                            Live activity
+                          </Typography>
+                        </Box>
+                        {[
+                          {
+                            icon: "✅",
+                            text: "Aisha matched Backend Engineer at Safaricom",
+                            time: "2m",
+                          },
+                          {
+                            icon: "📨",
+                            text: "Application viewed by Dashen Bank",
+                            time: "5m",
+                          },
+                          {
+                            icon: "🚀",
+                            text: "Yonas got interview at iCog Labs",
+                            time: "12m",
+                          },
+                        ].map((item, i) => (
+                          <Box
+                            key={i}
+                            sx={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "flex-start",
+                              mb: i < 2 ? 1 : 0,
+                              pb: i < 2 ? 1 : 0,
+                              borderBottom:
+                                i < 2 ? "1px solid #f1f5f9" : "none",
+                            }}
+                          >
+                            <Typography
+                              variant="body2"
+                              sx={{ color: "#475569", flex: 1, lineHeight: 1.4 }}
+                            >
+                              {item.icon} {item.text}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                color: "#94a3b8",
+                                ml: 1.5,
+                                flexShrink: 0,
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {item.time} ago
+                            </Typography>
+                          </Box>
+                        ))}
+                      </Box>
+                    </Box>
+                  </Paper>
                 </motion.div>
               </motion.div>
             </Grid>
+
           </Grid>
         </Container>
       </Box>
@@ -1687,7 +1728,7 @@ export default function LandingPage() {
 
       {/* How It Works */}
       <SectionWrapper>
-        <Container sx={{ py: 8 }} id="how-it-works">
+        <Container maxWidth="xl" sx={{ py: 8 }} id="how-it-works">
           <Typography
             variant="h3"
             align="center"
@@ -1727,7 +1768,7 @@ export default function LandingPage() {
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          color: "#2563eb",
+                          color: "#4f46e5",
                         }}
                       >
                         {step.icon}
@@ -1735,7 +1776,7 @@ export default function LandingPage() {
                       <Box>
                         <Typography
                           variant="caption"
-                          sx={{ color: "#2563eb", fontWeight: 600 }}
+                          sx={{ color: "#4f46e5", fontWeight: 600 }}
                         >
                           {step.step}
                         </Typography>
@@ -1758,7 +1799,7 @@ export default function LandingPage() {
       {/* Features with Images */}
       <SectionWrapper>
         <Box sx={{ bgcolor: "#f8fafc", py: 8 }} id="features">
-          <Container>
+          <Container maxWidth="xl">
             <Typography
               variant="h3"
               align="center"
@@ -1784,104 +1825,10 @@ export default function LandingPage() {
         </Box>
       </SectionWrapper>
 
-      {/* Pricing */}
-      <SectionWrapper>
-        <Container sx={{ py: 8 }} id="pricing">
-          <Typography
-            variant="h3"
-            align="center"
-            sx={{ fontWeight: 800, mb: 2 }}
-          >
-            Simple Pricing
-          </Typography>
-          <Typography
-            variant="h6"
-            align="center"
-            sx={{ color: "#64748b", mb: 6 }}
-          >
-            Choose the plan that works for you
-          </Typography>
-          <Grid container spacing={4} sx={{ justifyContent: "center" }}>
-            {pricingPlans.map((plan, index) => (
-              <Grid size={{ xs: 12, md: 4 }} key={index}>
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                >
-                  <Card
-                    sx={{
-                      p: 4,
-                      textAlign: "center",
-                      height: "100%",
-                      position: "relative",
-                      border: plan.popular ? "2px solid #2563eb" : "none",
-                    }}
-                  >
-                    {plan.popular && (
-                      <Chip
-                        label="Most Popular"
-                        color="primary"
-                        sx={{
-                          position: "absolute",
-                          top: -12,
-                          left: "50%",
-                          transform: "translateX(-50%)",
-                          bgcolor: "#2563eb",
-                        }}
-                      />
-                    )}
-                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>
-                      {plan.name}
-                    </Typography>
-                    <Typography variant="h2" sx={{ fontWeight: 800, mb: 1 }}>
-                      {plan.price}
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      sx={{ color: "#64748b", mb: 3 }}
-                    >
-                      {plan.period}
-                    </Typography>
-                    <Box component="ul" sx={{ p: 0, listStyle: "none", mb: 3 }}>
-                      {plan.features.map((feature, i) => (
-                        <Box
-                          key={i}
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: 1,
-                            mb: 1,
-                          }}
-                        >
-                          <CheckCircleIcon
-                            sx={{ fontSize: 16, color: "#22c55e" }}
-                          />
-                          <Typography variant="body2">{feature}</Typography>
-                        </Box>
-                      ))}
-                    </Box>
-                    <Button
-                      variant={plan.buttonVariant}
-                      fullWidth
-                      onClick={() => router.push("/login")}
-                      sx={plan.popular ? { bgcolor: "#2563eb" } : {}}
-                    >
-                      {plan.buttonText}
-                    </Button>
-                  </Card>
-                </motion.div>
-              </Grid>
-            ))}
-          </Grid>
-        </Container>
-      </SectionWrapper>
-
       {/* Career Path Intelligence Section */}
       <SectionWrapper>
         <Box sx={{ bgcolor: "#f8fafc", py: 8 }}>
-          <Container>
+          <Container maxWidth="xl">
             <Typography
               variant="h3"
               align="center"
@@ -1922,7 +1869,7 @@ export default function LandingPage() {
                           mb: 1,
                         }}
                       >
-                        <PeopleIcon sx={{ color: "#2563eb" }} />
+                        <PeopleIcon sx={{ color: "#4f46e5" }} />
                       </Box>
                       <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                         Junior Dev
@@ -1932,7 +1879,7 @@ export default function LandingPage() {
                       </Typography>
                     </Box>
                     <Box sx={{ flex: 0.5, textAlign: "center" }}>
-                      <TrendingUpIcon sx={{ color: "#2563eb", fontSize: 40 }} />
+                      <TrendingUpIcon sx={{ color: "#4f46e5", fontSize: 40 }} />
                     </Box>
                     <Box sx={{ textAlign: "center", flex: 1 }}>
                       <Box
@@ -1958,7 +1905,7 @@ export default function LandingPage() {
                       </Typography>
                     </Box>
                     <Box sx={{ flex: 0.5, textAlign: "center" }}>
-                      <TrendingUpIcon sx={{ color: "#2563eb", fontSize: 40 }} />
+                      <TrendingUpIcon sx={{ color: "#4f46e5", fontSize: 40 }} />
                     </Box>
                     <Box sx={{ textAlign: "center", flex: 1 }}>
                       <Box
@@ -1984,7 +1931,7 @@ export default function LandingPage() {
                       </Typography>
                     </Box>
                     <Box sx={{ flex: 0.5, textAlign: "center" }}>
-                      <TrendingUpIcon sx={{ color: "#2563eb", fontSize: 40 }} />
+                      <TrendingUpIcon sx={{ color: "#4f46e5", fontSize: 40 }} />
                     </Box>
                     <Box sx={{ textAlign: "center", flex: 1 }}>
                       <Box
@@ -2020,7 +1967,7 @@ export default function LandingPage() {
       {/* FAQ Section */}
       <SectionWrapper>
         <Box sx={{ bgcolor: "#f8fafc", py: 8 }} id="faq">
-          <Container>
+          <Container maxWidth="xl">
             <Typography
               variant="h3"
               align="center"
@@ -2064,7 +2011,7 @@ export default function LandingPage() {
           textAlign: "center",
         }}
       >
-        <Container>
+        <Container maxWidth="xl">
           <Typography variant="h3" sx={{ fontWeight: 800, mb: 2 }}>
             Ready to Find Your Dream Job?
           </Typography>
@@ -2086,16 +2033,6 @@ export default function LandingPage() {
                 gap: 2,
               }}
             >
-              <TextField
-                placeholder="Enter your email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                sx={{
-                  bgcolor: "white",
-                  borderRadius: 2,
-                  width: { xs: "100%", sm: 300 },
-                }}
-              />
               <Button
                 variant="contained"
                 size="large"
@@ -2104,39 +2041,27 @@ export default function LandingPage() {
               >
                 Get Started Free
               </Button>
+              <Button
+                variant="outlined"
+                size="large"
+                onClick={() => router.push("/jobs")}
+                sx={{ borderColor: "#fbbf24", color: "#fbbf24", px: 4 }}
+              >
+                Browse Jobs
+              </Button>
             </Box>
-            <Box>
-              <Typography variant="body2" sx={{ mb: 1, opacity: 0.7 }}>
-                Available Now
-              </Typography>
-              <Box sx={{ display: "flex", gap: 2, justifyContent: "center" }}>
-                <Button
-                  variant="outlined"
-                  startIcon={<GoogleIcon />}
-                  sx={{ borderColor: "#fbbf24", color: "#fbbf24" }}
-                >
-                  Google Play
-                </Button>
-                <Button
-                  variant="outlined"
-                  startIcon={<AppleIcon />}
-                  sx={{ borderColor: "#fbbf24", color: "#fbbf24" }}
-                >
-                  App Store
-                </Button>
-              </Box>
-            </Box>
+
           </Box>
         </Container>
       </Box>
 
       {/* Footer */}
       <Box sx={{ bgcolor: "#0f172a", color: "white", py: 6 }}>
-        <Container>
+        <Container maxWidth="xl">
           <Grid container spacing={4}>
             <Grid size={{ xs: 12, md: 4 }}>
               <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-                <WorkIcon sx={{ fontSize: 28, color: "#2563eb", mr: 1 }} />
+                <WorkIcon sx={{ fontSize: 28, color: "#4f46e5", mr: 1 }} />
                 <Typography variant="h6" sx={{ fontWeight: 800 }}>
                   AI Job Match
                 </Typography>
@@ -2145,18 +2070,6 @@ export default function LandingPage() {
                 The intelligent way to find your perfect career match.
               </Typography>
               <Box sx={{ display: "flex", gap: 2 }}>
-                <IconButton href="#" sx={{ color: "#94a3b8" }}>
-                  <LinkedInIcon />
-                </IconButton>
-                <IconButton href="#" sx={{ color: "#94a3b8" }}>
-                  <TwitterIcon />
-                </IconButton>
-                <IconButton href="#" sx={{ color: "#94a3b8" }}>
-                  <FacebookIcon />
-                </IconButton>
-                <IconButton href="#" sx={{ color: "#94a3b8" }}>
-                  <InstagramIcon />
-                </IconButton>
               </Box>
             </Grid>
             <Grid size={{ xs: 6, md: 2 }}>
@@ -2170,12 +2083,6 @@ export default function LandingPage() {
                     Browse Jobs
                   </Typography>
                 </li>
-                <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
-                    onClick={() => router.push("/blog")}>
-                    Career Advice
-                  </Typography>
-                </li>
               </Box>
             </Grid>
             <Grid size={{ xs: 6, md: 2 }}>
@@ -2185,33 +2092,8 @@ export default function LandingPage() {
               <Box component="ul" sx={{ listStyle: "none", p: 0 }}>
                 <li>
                   <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
-                    onClick={() => router.push("/jobs/create")}>
+                    onClick={() => router.push("/dashboard")}>
                     Post a Job
-                  </Typography>
-                </li>
-                <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
-                    onClick={() => router.push("/pricing")}>
-                    Pricing
-                  </Typography>
-                </li>
-              </Box>
-            </Grid>
-            <Grid size={{ xs: 6, md: 2 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>
-                Resources
-              </Typography>
-              <Box component="ul" sx={{ listStyle: "none", p: 0 }}>
-                <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
-                    onClick={() => router.push("/blog")}>
-                    Blog
-                  </Typography>
-                </li>
-                <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
-                    onClick={() => router.push("/faq")}>
-                    Help Center / FAQ
                   </Typography>
                 </li>
               </Box>
@@ -2225,12 +2107,6 @@ export default function LandingPage() {
                   <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
                     onClick={() => router.push("/about")}>
                     About
-                  </Typography>
-                </li>
-                <li>
-                  <Typography variant="body2" sx={{ color: "#94a3b8", mb: 1, cursor: "pointer" }}
-                    onClick={() => router.push("/contact")}>
-                    Contact
                   </Typography>
                 </li>
               </Box>

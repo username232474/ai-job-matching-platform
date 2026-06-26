@@ -2,12 +2,21 @@ export const runtime = 'nodejs';
 
 import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
-import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
+import { cookies } from 'next/headers';
+import jwt from 'jsonwebtoken';
 import { getJobById, upsertSkillByName } from '@backend/lib/jobs/service';
 import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
-import { checkJobAccess } from '@backend/lib/jobs/employer-access';
+import { verifyEmployerJobAccess, getEmployerProfileId } from '@backend/lib/jobs/employer-access';
 import { newId } from '@backend/lib/db/ids';
 
+const SECRET = process.env.JWT_SECRET || 'secret';
+
+async function getUser() {
+  const token = (await cookies()).get('auth_token')?.value;
+  if (!token) return null;
+  try { return jwt.verify(token, SECRET) as { id: string; role: string }; }
+  catch { return null; }
+}
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -26,19 +35,27 @@ export async function GET(_req: Request, { params }: RouteParams) {
   }
 }
 
-// PUT — update job (employer/admin only)
+// PUT — update job (employer who owns it, or admin)
 export async function PUT(req: Request, { params }: RouteParams) {
   try {
-    const user = requireRole(await getCurrentUser(), ['employer', 'admin']);
-    if (!user) {
+    const user = await getUser();
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'employer' && user.role !== 'admin') {
       return NextResponse.json({ error: 'Employer access required' }, { status: 403 });
     }
 
-    const { id } = await params;
-    const jobId = Number(id);
-    const canManage = await checkJobAccess(jobId, Number(user.id), user.role);
-    if (!canManage) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const { id: jobId } = await params;
+
+    // Admins can edit any job; employers must own it
+    if (user.role !== 'admin') {
+      const employerProfileId = await getEmployerProfileId(user.id);
+      if (!employerProfileId) {
+        return NextResponse.json({ error: 'Employer profile not found' }, { status: 403 });
+      }
+      const canManage = await verifyEmployerJobAccess(jobId, employerProfileId);
+      if (!canManage) {
+        return NextResponse.json({ error: 'Forbidden — you do not own this job' }, { status: 403 });
+      }
     }
 
     const body = await req.json();
@@ -55,37 +72,39 @@ export async function PUT(req: Request, { params }: RouteParams) {
       skills,
     } = body;
 
+    // All columns are camelCase in this DB
     await sql`
       UPDATE jobs SET
-        title = ${title},
-        description = ${description},
-        location = ${location ?? ''},
-        salary_min = ${salaryMin ?? null},
-        salary_max = ${salaryMax ?? null},
-        job_type = ${jobType ?? 'full-time'},
-        experience_level = ${experienceLevel ?? 'mid'},
-        application_deadline = ${applicationDeadline ?? null},
-        is_active = ${isActive !== false},
-        updated_at = NOW()
+        title               = ${title},
+        description         = ${description ?? ''},
+        location            = ${location ?? ''},
+        "salaryMin"         = ${salaryMin ?? null},
+        "salaryMax"         = ${salaryMax ?? null},
+        "jobType"           = ${jobType ?? 'full-time'},
+        "experienceLevel"   = ${experienceLevel ?? 'mid'},
+        "applicationDeadline" = ${applicationDeadline ?? null},
+        "isActive"          = ${isActive !== false},
+        "updatedAt"         = NOW()
       WHERE id = ${jobId}
     `;
 
-    // Update skills if provided
+    // Replace skills if provided
     if (Array.isArray(skills)) {
-      await sql`DELETE FROM job_skills WHERE job_id = ${jobId}`;
+      await sql`DELETE FROM job_skills WHERE "jobId" = ${jobId}`;
       for (const sk of skills as { name: string; importance?: string }[]) {
         if (!sk.name?.trim()) continue;
         const canonicalSkill = canonicalizeSkillName(sk.name.trim());
         const skillId = await upsertSkillByName(canonicalSkill);
         const jsId = newId('js');
         await sql`
-          INSERT INTO job_skills (id, job_id, skill_id, importance)
+          INSERT INTO job_skills (id, "jobId", "skillId", importance)
           VALUES (${jsId}, ${jobId}, ${skillId}, ${sk.importance || 'must-have'})
+          ON CONFLICT DO NOTHING
         `;
       }
     }
 
-    const job = await getJobById(String(jobId));
+    const job = await getJobById(jobId);
     return NextResponse.json({ job });
   } catch (error) {
     console.error('PUT /api/jobs/[id] error:', error);
@@ -93,24 +112,32 @@ export async function PUT(req: Request, { params }: RouteParams) {
   }
 }
 
-// DELETE — delete job (employer/admin only)
+// DELETE — delete job (employer who owns it, or admin)
 export async function DELETE(_req: Request, { params }: RouteParams) {
   try {
-    const user = requireRole(await getCurrentUser(), ['employer', 'admin']);
-    if (!user) {
+    const user = await getUser();
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'employer' && user.role !== 'admin') {
       return NextResponse.json({ error: 'Employer access required' }, { status: 403 });
     }
 
-    const { id } = await params;
-    const jobId = Number(id);
-    const canManage = await checkJobAccess(jobId, Number(user.id), user.role);
-    if (!canManage) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const { id: jobId } = await params;
+
+    if (user.role !== 'admin') {
+      const employerProfileId = await getEmployerProfileId(user.id);
+      if (!employerProfileId) {
+        return NextResponse.json({ error: 'Employer profile not found' }, { status: 403 });
+      }
+      const canManage = await verifyEmployerJobAccess(jobId, employerProfileId);
+      if (!canManage) {
+        return NextResponse.json({ error: 'Forbidden — you do not own this job' }, { status: 403 });
+      }
     }
 
-    await sql`DELETE FROM job_skills WHERE job_id = ${jobId}`;
-    await sql`DELETE FROM applications WHERE job_id = ${jobId}`;
-    await sql`DELETE FROM saved_jobs WHERE job_id = ${jobId}`;
+    // Delete in FK-safe order
+    await sql`DELETE FROM job_skills WHERE "jobId" = ${jobId}`.catch(() => {});
+    await sql`DELETE FROM applications WHERE "jobId" = ${jobId}`.catch(() => {});
+    await sql`DELETE FROM saved_jobs WHERE "jobId" = ${jobId}`.catch(() => {});
     await sql`DELETE FROM jobs WHERE id = ${jobId}`;
 
     return NextResponse.json({ success: true });

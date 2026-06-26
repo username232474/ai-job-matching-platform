@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   Box,
   TextField,
@@ -21,6 +22,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 
 export default function JobForm() {
   const router = useRouter();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -69,12 +71,14 @@ export default function JobForm() {
       const response = await fetch('/api/jobs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ ...formData, skills }),
       });
       
       if (response.ok) {
         setSuccess('Job posted successfully!');
-        setTimeout(() => router.push('/employer/jobs'), 2000);
+        const redirectTo = user?.role === 'admin' ? '/admin/jobs' : '/dashboard';
+        setTimeout(() => router.push(redirectTo), 2000);
       } else {
         const data = await response.json();
         setError(data.error || 'Failed to post job');
@@ -227,7 +231,7 @@ export default function JobForm() {
             fullWidth
             size="large"
             disabled={loading}
-            sx={{ bgcolor: '#2563eb', py: 1.5 }}
+            sx={{ bgcolor: '#4f46e5', py: 1.5 }}
           >
             {loading ? <CircularProgress size={24} /> : 'Post Job'}
           </Button>

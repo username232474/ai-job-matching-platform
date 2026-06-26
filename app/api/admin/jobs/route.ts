@@ -5,6 +5,7 @@ import { sql } from '@backend/lib/db/client';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import { createAuditLog } from '@/lib/services/auditLogService';
+import { newId } from '@backend/lib/db/ids';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 
@@ -101,6 +102,80 @@ export async function PATCH(request: NextRequest) {
   }
 
   return NextResponse.json({ success: true });
+}
+
+// POST /api/admin/jobs — admin creates a job (auto-creates employer profile if needed)
+export async function POST(request: NextRequest) {
+  const admin = await getAdminUser();
+  if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  try {
+    const body = await request.json();
+    const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, skills } = body;
+    if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 });
+
+    // Ensure admin has an employer profile to act as the job owner
+    let empRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${admin.id} LIMIT 1`;
+    if (!empRows.length) {
+      const epId = newId('emp');
+      const userRows = await sql`SELECT name FROM users WHERE id = ${admin.id} LIMIT 1`;
+      const companyName = String(userRows[0]?.name ?? 'Admin Company');
+      await sql`
+        INSERT INTO employer_profiles (id, "userId", "companyName", "createdAt", "updatedAt")
+        VALUES (${epId}, ${admin.id}, ${companyName}, NOW(), NOW())
+        ON CONFLICT DO NOTHING
+      `;
+      empRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${admin.id} LIMIT 1`;
+    }
+
+    if (!empRows.length) {
+      return NextResponse.json({ error: 'Could not resolve employer profile for admin' }, { status: 500 });
+    }
+
+    const employerProfileId = String(empRows[0].id);
+    const jobId = newId('job');
+
+    const [inserted] = await sql`
+      INSERT INTO jobs (id, "employerId", title, description, location, "salaryMin", "salaryMax", "jobType", "experienceLevel", "isActive", "createdAt", "updatedAt")
+      VALUES (
+        ${jobId}, ${employerProfileId}, ${title}, ${description ?? ''},
+        ${location ?? ''}, ${salaryMin ?? null}, ${salaryMax ?? null},
+        ${jobType ?? 'full-time'}, ${experienceLevel ?? 'mid'},
+        true, NOW(), NOW()
+      )
+      RETURNING id
+    `;
+
+    if (Array.isArray(skills)) {
+      for (const sk of skills) {
+        if (!sk?.name?.trim()) continue;
+        let [skill] = await sql`SELECT id FROM skills WHERE name ILIKE ${sk.name.trim()} LIMIT 1`;
+        if (!skill) {
+          const skId = newId('sk');
+          [skill] = await sql`INSERT INTO skills (id, name) VALUES (${skId}, ${sk.name.trim()}) RETURNING id`;
+        }
+        const jsId = newId('js');
+        await sql`
+          INSERT INTO job_skills (id, "jobId", "skillId", importance)
+          VALUES (${jsId}, ${inserted.id}, ${skill.id}, ${sk.importance || 'must-have'})
+          ON CONFLICT DO NOTHING
+        `.catch(() => {});
+      }
+    }
+
+    await createAuditLog({
+      userId: admin.id,
+      action: 'ADMIN_CREATE_JOB',
+      entityType: 'job',
+      entityId: inserted.id,
+      newValues: { title },
+    });
+
+    return NextResponse.json({ success: true, jobId: inserted.id }, { status: 201 });
+  } catch (error) {
+    console.error('Admin jobs POST error:', error);
+    return NextResponse.json({ error: 'Failed to create job', details: String(error) }, { status: 500 });
+  }
 }
 
 // DELETE /api/admin/jobs?jobId=xxx
