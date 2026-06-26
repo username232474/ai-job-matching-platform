@@ -59,7 +59,7 @@ export async function GET(request: Request) {
       await logSearchEvent({
         userId: user.id,
         query: q,
-        filters: {},
+        filters: undefined,
         resultCount: 0,
         page,
       });
@@ -123,7 +123,7 @@ export async function GET(request: Request) {
     await logSearchEvent({
       userId: user.id,
       query: q,
-      filters: {},
+      filters: undefined,
       resultCount: paginatedJobs.length,
       page,
     });

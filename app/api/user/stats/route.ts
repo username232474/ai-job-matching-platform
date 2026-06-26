@@ -31,7 +31,7 @@ export async function GET() {
       const jobs = await sql`SELECT id FROM jobs WHERE "employerId" = ${epId}`;
       totalJobs = jobs.length;
       if (jobs.length > 0) {
-        const ids = jobs.map((j: { id: string }) => j.id);
+        const ids = jobs.map((j: Record<string, unknown>) => j.id as string);
         const apps = await sql`SELECT COUNT(*)::int as count FROM applications WHERE "jobId" = ANY(${ids})`;
         totalApplications = Number(apps[0]?.count ?? 0);
       }

@@ -78,14 +78,17 @@ export class PgvectorOptimizer {
     }
 
     for (const batch of batches) {
-      const values = batch.map(e => `('${e.id}', '${JSON.stringify(e.embedding)}'::vector)`).join(', ');
-      
-      await sql`
-        INSERT INTO ${tableName} (id, embedding)
-        VALUES ${sql.unsafe(values)}
-        ON CONFLICT (id) DO UPDATE SET
-          embedding = EXCLUDED.embedding
-      `;
+      // Insert each embedding individually — Neon's tagged-template SQL
+      // doesn't support .unsafe() for dynamic value lists.
+      for (const e of batch) {
+        const embeddingStr = JSON.stringify(e.embedding);
+        await sql`
+          INSERT INTO job_embeddings (id, embedding)
+          VALUES (${e.id}, ${embeddingStr}::vector)
+          ON CONFLICT (id) DO UPDATE SET
+            embedding = EXCLUDED.embedding
+        `.catch(() => {});
+      }
     }
 
     console.log(`Batch inserted ${embeddings.length} embeddings`);

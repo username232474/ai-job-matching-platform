@@ -32,9 +32,7 @@ export function getDb(): NeonQueryFunction<false, false> {
   if (!url) {
     throw new Error('DATABASE_URL is not set. Check your environment variables.');
   }
-  return neon(url, {
-    connectionTimeoutMillis: 45000,
-  });
+  return neon(url);
 }
 
 async function runQuery(
