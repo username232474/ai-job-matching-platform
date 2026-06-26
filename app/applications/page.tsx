@@ -158,7 +158,7 @@ export default function ApplicationsPage() {
           My Applications
         </Typography>
         <Typography variant="body1" color="text.secondary">
-          Track every job you haven&apos;t applied to and their current status
+          Track every job you&apos;ve applied to and their current status
         </Typography>
       </Box>
 
@@ -178,7 +178,7 @@ export default function ApplicationsPage() {
             No applications yet
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            You haven&&apos;t applied to any jobs. Start your job search today!
+            You haven&apos;t applied to any jobs yet. Start your job search today!
           </Typography>
           <Button
             variant="contained"

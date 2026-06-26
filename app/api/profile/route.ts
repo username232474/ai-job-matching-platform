@@ -53,7 +53,7 @@ export async function GET() {
     let skills: unknown[] = [];
     try {
       skills = await sql`
-        SELECT jss.id, s.name, jss.proficiency, jss."yearsOfExperience"
+        SELECT jss.id, s.id AS "skillId", s.name, jss.proficiency, jss."yearsOfExperience"
         FROM job_seeker_skills jss
         JOIN skills s ON s.id = jss."skillId"
         JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"

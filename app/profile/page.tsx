@@ -25,10 +25,12 @@ import { AppShell } from '@/components/layout/AppShell';
 import ResumeUpload from '@/components/ResumeUpload';
 
 interface Skill {
-  id: number;
+  id: string;
+  skillId: string;
   name: string;
   proficiency: string;
   years_of_experience: number;
+  yearsOfExperience?: number;
 }
 
 interface WorkExperience {
@@ -231,11 +233,21 @@ export default function ProfilePage() {
     }
   }, [newSkill, loadProfile]);
 
-  const removeSkill = useCallback(async (skillId: number) => {
+  const removeSkill = useCallback(async (skillId: string) => {
     try {
-      const res = await fetch(`/api/skills?skillId=${skillId}`, { method: 'DELETE' });
-      if (res.ok) { await loadProfile(); setSuccess('Skill removed'); setTimeout(() => setSuccess(''), 3000); }
-      else setError('Failed to remove skill');
+      const res = await fetch(`/api/skills?skillId=${skillId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (res.ok) {
+        // Optimistically remove from list immediately, then reload
+        setSkills((prev) => prev.filter((s) => s.skillId !== skillId));
+        setSuccess('Skill removed');
+        setTimeout(() => setSuccess(''), 3000);
+        loadProfile();
+      } else {
+        setError('Failed to remove skill');
+      }
     } catch { setError('Failed to remove skill'); }
   }, [loadProfile]);
 
@@ -689,9 +701,9 @@ export default function ProfilePage() {
                       />
 
                       {/* Years tag */}
-                      {skill.years_of_experience > 0 && (
+                      {(skill.yearsOfExperience ?? skill.years_of_experience) > 0 && (
                         <Chip
-                          label={`${skill.years_of_experience}yr${skill.years_of_experience !== 1 ? 's' : ''}`}
+                          label={`${skill.yearsOfExperience ?? skill.years_of_experience}yr${(skill.yearsOfExperience ?? skill.years_of_experience) !== 1 ? 's' : ''}`}
                           size="small"
                           sx={{ bgcolor: '#f0fdfa', color: '#0d9488', fontSize: 11, fontWeight: 600 }}
                         />
@@ -701,7 +713,7 @@ export default function ProfilePage() {
                       <IconButton
                         size="small"
                         className="skill-delete"
-                        onClick={() => removeSkill(skill.id)}
+                        onClick={() => removeSkill(skill.skillId)}
                         sx={{ opacity: 0, transition: 'opacity 0.15s', color: '#ef4444', '&:hover': { bgcolor: '#fee2e2' } }}
                       >
                         <DeleteIcon fontSize="small" />
