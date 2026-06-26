@@ -2,8 +2,18 @@
  * Database client — uses node-postgres (pg) with a connection pool.
  * pg uses native TCP sockets (not fetch/undici), so it works reliably
  * in environments where Node's built-in fetch is broken.
+ *
+ * IPv4-first: we set dns.setDefaultResultOrder('ipv4first') so that
+ * getaddrinfo returns IPv4 before IPv6. This prevents AggregateError
+ * when IPv6 addresses are unreachable (ENETUNREACH).
+ * The hostname is kept intact for TLS SNI certificate validation.
  */
 import { Pool } from 'pg';
+import dns from 'dns';
+
+// Force IPv4-first DNS resolution globally — prevents ENETUNREACH on IPv6
+// addresses returned by getaddrinfo for Neon's pooler hostname.
+dns.setDefaultResultOrder('ipv4first');
 
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 800;
@@ -13,15 +23,13 @@ let _pool: Pool | null = null;
 function getPool(): Pool {
   if (_pool) return _pool;
   const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new Error('DATABASE_URL is not set. Check your environment variables.');
-  }
+  if (!url) throw new Error('DATABASE_URL is not set. Check your environment variables.');
   _pool = new Pool({
     connectionString: url,
     ssl: { rejectUnauthorized: false },
     max: 10,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000,
+    connectionTimeoutMillis: 15000,
   });
   return _pool;
 }
