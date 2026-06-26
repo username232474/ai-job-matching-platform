@@ -20,9 +20,16 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  if (user.role !== 'employer') {
+  if (user.role !== 'employer' && user.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
+
+  // jobs."employerId" references employer_profiles.id — must join through employer_profiles
+  const epRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+  if (!epRows.length) {
+    return NextResponse.json({ candidates: [], pipeline: {} });
+  }
+  const employerProfileId = String(epRows[0].id);
 
   const rawCandidates = await sql`
     SELECT
@@ -39,26 +46,28 @@ export async function GET() {
     FROM applications a
     JOIN jobs j ON a."jobId" = j.id
     JOIN users u ON a."jobSeekerId" = u.id
-    WHERE j."employerId" = ${user.id}
+    WHERE j."employerId" = ${employerProfileId}
     ORDER BY a."appliedAt" DESC
   `;
 
-  const seekerIds = [...new Set(rawCandidates.map((row: any) => row.seeker_id))];
+  const seekerIds = [...new Set(rawCandidates.map((row: any) => String(row.seeker_id)))];
   const skillsRows = seekerIds.length > 0 ? await sql`
-    SELECT jss."jobSeekerId", s.name
+    SELECT jsp."userId" as seeker_id, s.name
     FROM job_seeker_skills jss
+    JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"
     JOIN skills s ON jss."skillId" = s.id
-    WHERE jss."jobSeekerId" = ANY(${seekerIds})
+    WHERE jsp."userId" = ANY(${seekerIds})
   ` : [];
 
-  const skillMap: Record<number, string[]> = {};
+  const skillMap: Record<string, string[]> = {};
   skillsRows.forEach((row: any) => {
-    skillMap[row.jobSeekerId] = [...(skillMap[row.jobSeekerId] || []), row.name];
+    const key = String(row.seeker_id);
+    skillMap[key] = [...(skillMap[key] || []), row.name];
   });
 
   const pipeline: Record<string, number> = {};
   rawCandidates.forEach((row: any) => {
-    const key = row.status || 'unknown';
+    const key = row.status || 'applied';
     pipeline[key] = (pipeline[key] || 0) + 1;
   });
 
@@ -72,7 +81,7 @@ export async function GET() {
     job_id: row.job_id,
     job_title: row.job_title,
     job_location: row.job_location,
-    skills: skillMap[row.seeker_id] || [],
+    skills: skillMap[String(row.seeker_id)] || [],
   }));
 
   return NextResponse.json({ candidates, pipeline });

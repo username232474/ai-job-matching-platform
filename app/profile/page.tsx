@@ -591,10 +591,20 @@ export default function ProfilePage() {
                     </Typography>
                     <Divider sx={{ mb: 2 }} />
                   </Grid>
+                  {/* Warn if company name looks like it was auto-set from the user's name */}
+                  {formData.companyName && formData.companyName === user?.name && (
+                    <Grid size={{ xs: 12 }}>
+                      <Alert severity="warning" sx={{ mb: 1 }}>
+                        Your company name is set to your personal name (<strong>{formData.companyName}</strong>). Please update it to your actual company name and click Save.
+                      </Alert>
+                    </Grid>
+                  )}
                   <Grid size={{ xs: 12 }}>
                     <TextField
-                      fullWidth label="Company Name" value={formData.companyName || ''}
+                      fullWidth label="Company Name *" value={formData.companyName || ''}
                       onChange={(e) => handleFieldChange('companyName', e.target.value)}
+                      placeholder="e.g., Acme Corp, TechEthiopia Ltd."
+                      helperText="This name appears on all your job postings."
                       slotProps={{ input: { startAdornment: <InputAdornment position="start"><WorkIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
                     />
                   </Grid>
