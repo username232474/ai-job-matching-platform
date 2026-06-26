@@ -6,7 +6,7 @@ import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
 import { newId } from '@backend/lib/db/ids';
-import { protectAPI } from '@/lib/middleware/api-protection';
+import { protectAPI } from '@backend/lib/middleware/api-protection';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { getAuditLogs, countAuditLogs } from '@/lib/services/auditLogService';
+import { getAuditLogs, countAuditLogs } from '@backend/lib/services/auditLogService';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 

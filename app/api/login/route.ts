@@ -6,7 +6,7 @@ import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
-import { protectAPI } from '@/lib/middleware/api-protection';
+import { protectAPI } from '@backend/lib/middleware/api-protection';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 

@@ -53,12 +53,15 @@ export default function AdminUsersPage() {
         ...(activeFilter !== '' && { isActive: activeFilter }),
       });
       const res = await fetch(`/api/admin/users?${params}`, { credentials: 'include' });
-      if (!res.ok) throw new Error('Failed to load users');
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to load users');
+      }
       const data = await res.json();
       setUsers(data.users);
       setTotal(data.total);
-    } catch {
-      setError('Failed to load users');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load users');
     } finally {
       setLoading(false);
     }

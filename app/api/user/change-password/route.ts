@@ -3,8 +3,8 @@ export const runtime = 'nodejs';
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@backend/lib/db/client';
 import bcrypt from 'bcryptjs';
-import { getCurrentUser } from '@/lib/auth/get-user';
-import { createAuditLog } from '@/lib/services/auditLogService';
+import { getCurrentUser } from '@backend/lib/auth/get-user';
+import { createAuditLog } from '@backend/lib/services/auditLogService';
 
 
 export async function POST(request: NextRequest) {

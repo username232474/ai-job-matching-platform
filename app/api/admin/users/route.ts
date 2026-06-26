@@ -6,8 +6,8 @@ import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
-import { createAuditLog } from '@/lib/services/auditLogService';
-import { sendAdminCreatedAccountEmail } from '@/lib/email/send';
+import { createAuditLog } from '@backend/lib/services/auditLogService';
+import { sendAdminCreatedAccountEmail } from '@backend/lib/email/send';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 

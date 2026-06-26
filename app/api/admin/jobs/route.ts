@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@backend/lib/db/client';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { createAuditLog } from '@/lib/services/auditLogService';
+import { createAuditLog } from '@backend/lib/services/auditLogService';
 import { newId } from '@backend/lib/db/ids';
 
 const SECRET = process.env.JWT_SECRET || 'secret';

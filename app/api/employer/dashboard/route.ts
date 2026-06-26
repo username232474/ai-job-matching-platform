@@ -2,7 +2,7 @@ export const runtime = 'nodejs';
 
 import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
-import { getCurrentUser, requireRole } from '@/lib/auth/get-user';
+import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
 
 
 export async function GET() {

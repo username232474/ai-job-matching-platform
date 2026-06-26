@@ -1,9 +1,9 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth/get-user';
-import { logger } from '@/lib/logger';
-import { getQueueMetrics } from '@/lib/queue-monitor';
+import { getCurrentUser } from '@backend/lib/auth/get-user';
+import { logger } from '@backend/lib/logger';
+import { getQueueMetrics } from '@backend/lib/queue-monitor';
 
 export async function GET(req: NextRequest) {
   try {

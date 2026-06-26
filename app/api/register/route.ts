@@ -7,8 +7,8 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
 import { newId } from '@backend/lib/db/ids';
-import { protectAPI } from '@/lib/middleware/api-protection';
-import { sendWelcomeEmail, sendEmailVerification } from '@/lib/email/send';
+import { protectAPI } from '@backend/lib/middleware/api-protection';
+import { sendWelcomeEmail, sendEmailVerification } from '@backend/lib/email/send';
 
 const JWT_SECRET =
   process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-this-to-something-secure-32-chars';

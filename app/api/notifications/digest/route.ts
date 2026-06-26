@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@backend/lib/db/client';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
-import { sendWeeklyDigestEmail } from '@/lib/email/send';
+import { sendWeeklyDigestEmail } from '@backend/lib/email/send';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 

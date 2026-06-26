@@ -675,6 +675,7 @@ export default function LandingPage() {
     }>
   >([]);
   const [jobsLoading, setJobsLoading] = useState(true);
+  const [newTodayCount, setNewTodayCount] = useState(0);
 
   useEffect(() => {
     const fetchLatestJobs = async () => {
@@ -682,7 +683,18 @@ export default function LandingPage() {
         const res = await fetch("/api/jobs?limit=3");
         if (res.ok) {
           const data = await res.json();
-          const jobs = (data.jobs || [])
+          const allJobs: Record<string, unknown>[] = data.jobs || [];
+
+          // Count jobs posted today
+          const todayStart = new Date();
+          todayStart.setHours(0, 0, 0, 0);
+          const todayCount = allJobs.filter((j) => {
+            const created = j.createdAt ?? j.created_at;
+            return created && new Date(String(created)) >= todayStart;
+          }).length;
+          setNewTodayCount(todayCount);
+
+          const jobs = allJobs
             .slice(0, 3)
             .map((j: Record<string, unknown>) => ({
               id: String(j.id ?? ""),
@@ -911,7 +923,9 @@ export default function LandingPage() {
                       variant="subtitle2"
                       sx={{ fontWeight: 700, color: "white" }}
                     >
-                      Latest Openings
+                      {newTodayCount > 0
+                        ? `${newTodayCount} New Today`
+                        : "Latest Openings"}
                     </Typography>
                   </Box>
                   <Chip
@@ -1086,7 +1100,7 @@ export default function LandingPage() {
                 }}
               >
                 <Badge
-                  badgeContent={latestJobs.length > 0 ? latestJobs.length : null}
+                  badgeContent={newTodayCount > 0 ? newTodayCount : null}
                   color="error"
                   max={9}
                 >

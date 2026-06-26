@@ -2,9 +2,9 @@ export const runtime = 'nodejs';
 
 import { sql } from '@backend/lib/db/client';
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth/get-user';
+import { getCurrentUser } from '@backend/lib/auth/get-user';
 import { randomUUID } from 'crypto';
-import { sendEmailVerification } from '@/lib/email/send';
+import { sendEmailVerification } from '@backend/lib/email/send';
 
 
 // GET ?token=xxx  — verify from email link
