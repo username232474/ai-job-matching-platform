@@ -1,7 +1,5 @@
-import { neon } from '@neondatabase/serverless';
+import { sql } from '@backend/lib/db/client';
 import { newId } from '@backend/lib/db/ids';
-
-const sql = neon(process.env.DATABASE_URL!);
 
 interface NotificationData {
   userId: string;

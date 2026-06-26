@@ -5,21 +5,97 @@ import { sql } from '@backend/lib/db/client';
 import jwt from 'jsonwebtoken';
 import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
+import https from 'https';
+import dns from 'dns';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
 function getAppOrigin(request: NextRequest): string {
   const forwardedHost = request.headers.get('x-forwarded-host');
   const forwardedProto = request.headers.get('x-forwarded-proto') ?? 'https';
-  if (forwardedHost) {
-    return `${forwardedProto}://${forwardedHost}`;
-  }
+  if (forwardedHost) return `${forwardedProto}://${forwardedHost}`;
   const host = request.headers.get('host');
   if (host) {
     const proto = (host.includes('localhost') || host.startsWith('127.')) ? 'http' : 'https';
     return `${proto}://${host}`;
   }
   return process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+}
+
+const GOOGLE_TIMEOUT_MS = 10_000;
+
+/**
+ * Resolve a hostname to its first IPv4 address using dns.lookup (same as curl/system resolver).
+ * https.request's internal resolution can produce AggregateError (empty message, ETIMEDOUT)
+ * when getaddrinfo returns multiple IPs and all attempts race/timeout simultaneously.
+ */
+function resolveHost(hostname: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    dns.lookup(hostname, { family: 4 }, (err, address) => {
+      if (err) reject(err);
+      else resolve(address);
+    });
+  });
+}
+
+/** Native HTTPS POST — resolves DNS first to avoid AggregateError on multi-IP hostnames */
+async function httpsPost(hostname: string, path: string, body: string, extraHeaders?: Record<string, string>): Promise<string> {
+  const ip = await resolveHost(hostname);
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      {
+        host: ip,
+        servername: hostname, // TLS SNI
+        path,
+        method: 'POST',
+        timeout: GOOGLE_TIMEOUT_MS,
+        headers: {
+          'Host': hostname,
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Content-Length': Buffer.byteLength(body),
+          ...extraHeaders,
+        },
+      },
+      (res) => {
+        let data = '';
+        res.on('data', (chunk) => { data += chunk; });
+        res.on('end', () => resolve(data));
+      }
+    );
+    req.on('timeout', () => {
+      req.destroy(new Error(`HTTPS POST to ${hostname}${path} timed out after ${GOOGLE_TIMEOUT_MS}ms`));
+    });
+    req.on('error', reject);
+    req.write(body);
+    req.end();
+  });
+}
+
+/** Native HTTPS GET — resolves DNS first to avoid AggregateError on multi-IP hostnames */
+async function httpsGet(hostname: string, path: string, headers: Record<string, string>): Promise<string> {
+  const ip = await resolveHost(hostname);
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      {
+        host: ip,
+        servername: hostname, // TLS SNI
+        path,
+        method: 'GET',
+        timeout: GOOGLE_TIMEOUT_MS,
+        headers: { 'Host': hostname, ...headers },
+      },
+      (res) => {
+        let data = '';
+        res.on('data', (chunk) => { data += chunk; });
+        res.on('end', () => resolve(data));
+      }
+    );
+    req.on('timeout', () => {
+      req.destroy(new Error(`HTTPS GET to ${hostname}${path} timed out after ${GOOGLE_TIMEOUT_MS}ms`));
+    });
+    req.on('error', reject);
+    req.end();
+  });
 }
 
 export async function GET(request: NextRequest) {
@@ -40,48 +116,42 @@ export async function GET(request: NextRequest) {
     }
     const redirectUri = `${appUrl}/api/auth/google/callback`;
 
-    // Exchange code for tokens — catch network errors separately
+    // Exchange code for tokens using native https (not fetch/undici)
     let tokenData: Record<string, unknown>;
     try {
-      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          code,
-          client_id: clientId,
-          client_secret: clientSecret,
-          redirect_uri: redirectUri,
-          grant_type: 'authorization_code',
-        }),
-      });
-      tokenData = await tokenRes.json() as Record<string, unknown>;
-      if (!tokenRes.ok || !tokenData.access_token) {
+      const body = new URLSearchParams({
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+      }).toString();
+
+      const raw = await httpsPost('oauth2.googleapis.com', '/token', body);
+      tokenData = JSON.parse(raw) as Record<string, unknown>;
+
+      if (!tokenData.access_token) {
         const msg = String(tokenData.error_description ?? tokenData.error ?? 'token exchange failed');
         console.error('[GOOGLE OAUTH] Token exchange failed:', tokenData);
         return NextResponse.redirect(`${appUrl}/login?error=google_token_failed&message=${encodeURIComponent(msg)}`);
       }
     } catch (netErr) {
-      // fetch() itself threw — DNS failure, no network, TLS error, etc.
       const msg = netErr instanceof Error ? netErr.message : String(netErr);
-      console.error('[GOOGLE OAUTH] Network error reaching Google token endpoint:', msg);
-      return NextResponse.redirect(
-        `${appUrl}/login?error=google_failed&message=${encodeURIComponent('Cannot reach Google servers. Check your internet connection and try again.')}`
-      );
+      console.error('[GOOGLE OAUTH] Network error during token exchange:', msg);
+      return NextResponse.redirect(`${appUrl}/login?error=google_failed&message=${encodeURIComponent(`Network error reaching Google: ${msg.substring(0, 80)}`)}`);
     }
 
-    // Get user info from Google
+    // Get user info using native https
     let googleUser: Record<string, unknown>;
     try {
-      const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      const raw = await httpsGet('www.googleapis.com', '/oauth2/v2/userinfo', {
+        Authorization: `Bearer ${tokenData.access_token}`,
       });
-      googleUser = await userRes.json() as Record<string, unknown>;
+      googleUser = JSON.parse(raw) as Record<string, unknown>;
     } catch (netErr) {
       const msg = netErr instanceof Error ? netErr.message : String(netErr);
-      console.error('[GOOGLE OAUTH] Network error reaching Google userinfo:', msg);
-      return NextResponse.redirect(
-        `${appUrl}/login?error=google_failed&message=${encodeURIComponent('Cannot reach Google APIs. Check your internet connection.')}`
-      );
+      console.error('[GOOGLE OAUTH] Network error fetching user info:', msg);
+      return NextResponse.redirect(`${appUrl}/login?error=google_failed&message=${encodeURIComponent(`Network error fetching user info: ${msg.substring(0, 80)}`)}`);
     }
 
     if (!googleUser.email) {
@@ -126,12 +196,7 @@ export async function GET(request: NextRequest) {
     `;
 
     const cookieStore = await cookies();
-    const cookieOpts = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
-      path: '/',
-    };
+    const cookieOpts = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' as const, path: '/' };
     cookieStore.set('auth_token', accessToken, { ...cookieOpts, maxAge: 60 * 15 });
     cookieStore.set('refresh_token', refreshToken, { ...cookieOpts, maxAge: 60 * 60 * 24 * 7 });
 
