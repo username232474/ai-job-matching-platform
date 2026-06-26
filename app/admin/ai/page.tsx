@@ -179,7 +179,7 @@ export default function AdminAIPage() {
       {metrics && (
         <Grid container spacing={2.5} sx={{ mb: 4 }}>
           {[
-            { label: 'Embeddings Generated', value: metrics.totalEmbeddingsGenerated.toLocaleString(), icon: <AutoAwesomeIcon />, color: '#2563eb' },
+            { label: 'Embeddings Generated', value: metrics.totalEmbeddingsGenerated.toLocaleString(), icon: <AutoAwesomeIcon />, color: '#4f46e5' },
             { label: 'Matches Calculated', value: metrics.totalMatchesCalculated.toLocaleString(), icon: <SpeedIcon />, color: '#7c3aed' },
             { label: 'Avg Match Time', value: `${metrics.avgMatchCalculationMs}ms`, icon: <SpeedIcon />, color: '#059669' },
             { label: 'Recommendation Accuracy', value: `${metrics.recommendationAccuracy.toFixed(1)}%`, icon: <PsychologyIcon />, color: '#ea580c' },
@@ -286,7 +286,7 @@ export default function AdminAIPage() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Paper sx={{ p: 3, borderRadius: 3, height: '100%' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-              <StorageIcon sx={{ color: '#2563eb' }} />
+              <StorageIcon sx={{ color: '#4f46e5' }} />
               <Typography variant="h6" sx={{ fontWeight: 700 }}>Job Queues</Typography>
             </Box>
             {monitoring ? (

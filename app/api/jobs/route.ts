@@ -4,6 +4,8 @@ import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'crypto';
+import { newId } from '@backend/lib/db/ids';
 import { protectAPI } from '@/lib/middleware/api-protection';
 
 const SECRET = process.env.JWT_SECRET || 'secret';
@@ -164,45 +166,54 @@ export async function POST(request: Request) {
     // Find or auto-create employer profile
     let empRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
     if (!empRows.length) {
-      if (user.role !== 'admin') {
-        // Auto-create missing employer profile so registration gaps don't block posting
-        const { randomUUID } = await import('crypto');
-        const newId = randomUUID();
-        // Get user name for companyName default
-        const userRows = await sql`SELECT name FROM users WHERE id = ${user.id} LIMIT 1`;
-        const companyName = userRows[0]?.name ?? 'My Company';
+      // Auto-create missing employer profile
+      const epId = newId('emp');
+      const userRows = await sql`SELECT name FROM users WHERE id = ${user.id} LIMIT 1`;
+      const companyName = String(userRows[0]?.name ?? 'My Company');
+      try {
         await sql`
           INSERT INTO employer_profiles (id, "userId", "companyName", "createdAt", "updatedAt")
-          VALUES (${newId}, ${user.id}, ${companyName}, NOW(), NOW())
-          ON CONFLICT DO NOTHING
+          VALUES (${epId}, ${user.id}, ${companyName}, NOW(), NOW())
         `;
-        empRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+      } catch {
+        // May already exist from a race — ignore
+      }
+      empRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+      if (!empRows.length) {
+        return NextResponse.json(
+          { error: 'Could not create employer profile. Please go to your profile page and save it first.' },
+          { status: 400 }
+        );
       }
     }
 
-    // Use the employer_profiles.id as employerId (FK to employer_profiles, not users)
-    const employerProfileId = empRows[0]?.id ?? user.id;
+    // Always use employer_profiles.id as the FK — never users.id
+    const employerProfileId = String(empRows[0].id);
 
     const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, skills } = await request.json();
     if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 });
 
+    const jobId = newId('job');
+
     const [inserted] = await sql`
-      INSERT INTO jobs ("employerId", title, description, location, "salaryMin", "salaryMax", "jobType", "experienceLevel", "isActive", "createdAt", "updatedAt")
-      VALUES (${employerProfileId}, ${title}, ${description ?? ''}, ${location ?? ''}, ${salaryMin ?? null}, ${salaryMax ?? null}, ${jobType ?? 'full-time'}, ${experienceLevel ?? 'mid'}, true, NOW(), NOW())
+      INSERT INTO jobs (id, "employerId", title, description, location, "salaryMin", "salaryMax", "jobType", "experienceLevel", "isActive", "createdAt", "updatedAt")
+      VALUES (${jobId}, ${employerProfileId}, ${title}, ${description ?? ''}, ${location ?? ''}, ${salaryMin ?? null}, ${salaryMax ?? null}, ${jobType ?? 'full-time'}, ${experienceLevel ?? 'mid'}, true, NOW(), NOW())
       RETURNING id
     `;
 
-    // Insert job skills if provided — DB uses camelCase: "jobId", "skillId"
+    // Insert job skills — all IDs generated upfront, no dynamic imports
     if (Array.isArray(skills)) {
       for (const sk of skills) {
         if (!sk?.name?.trim()) continue;
         let [skill] = await sql`SELECT id FROM skills WHERE name ILIKE ${sk.name.trim()} LIMIT 1`;
         if (!skill) {
-          [skill] = await sql`INSERT INTO skills (name) VALUES (${sk.name.trim()}) RETURNING id`;
+          const skId = newId('sk');
+          [skill] = await sql`INSERT INTO skills (id, name) VALUES (${skId}, ${sk.name.trim()}) RETURNING id`;
         }
+        const jsId = newId('js');
         await sql`
-          INSERT INTO job_skills ("jobId", "skillId", importance)
-          VALUES (${inserted.id}, ${skill.id}, ${sk.importance || 'must-have'})
+          INSERT INTO job_skills (id, "jobId", "skillId", importance)
+          VALUES (${jsId}, ${inserted.id}, ${skill.id}, ${sk.importance || 'must-have'})
           ON CONFLICT DO NOTHING
         `.catch(() => {});
       }
@@ -211,6 +222,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, jobId: inserted.id }, { status: 201 });
   } catch (error) {
     console.error('POST /api/jobs error:', error);
-    return NextResponse.json({ error: 'Failed to create job' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to create job', details: String(error) }, { status: 500 });
   }
 }

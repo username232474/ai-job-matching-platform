@@ -197,7 +197,7 @@ export default function EmployerInterviewsPage() {
           <Typography color="text.secondary">Schedule, track, and record feedback for all candidate interviews.</Typography>
         </Box>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => setScheduleOpen(true)}
-          sx={{ bgcolor: '#2563eb', '&:hover': { bgcolor: '#1d4ed8' }, fontWeight: 700 }}>
+          sx={{ bgcolor: '#4f46e5', '&:hover': { bgcolor: '#4338ca' }, fontWeight: 700 }}>
           Schedule Interview
         </Button>
       </Box>
@@ -229,9 +229,9 @@ export default function EmployerInterviewsPage() {
       {/* Upcoming Interviews */}
       <Paper sx={{ p: 3, mb: 3, borderRadius: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2.5 }}>
-          <EventIcon sx={{ color: '#2563eb' }} />
+          <EventIcon sx={{ color: '#4f46e5' }} />
           <Typography variant="h6" sx={{ fontWeight: 700 }}>Upcoming Interviews</Typography>
-          <Chip label={`${upcomingInterviews.length} scheduled`} size="small" sx={{ bgcolor: '#eff6ff', color: '#2563eb', fontWeight: 700 }} />
+          <Chip label={`${upcomingInterviews.length} scheduled`} size="small" sx={{ bgcolor: '#eff6ff', color: '#4f46e5', fontWeight: 700 }} />
         </Box>
         {upcomingInterviews.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 4 }}>
@@ -246,7 +246,7 @@ export default function EmployerInterviewsPage() {
                   <Grid container spacing={2} sx={{ alignItems: "center" }}>
                     <Grid size={{ xs: 12, sm: 5 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Avatar sx={{ bgcolor: '#eff6ff', color: '#2563eb' }}><PersonIcon /></Avatar>
+                        <Avatar sx={{ bgcolor: '#eff6ff', color: '#4f46e5' }}><PersonIcon /></Avatar>
                         <Box>
                           <Typography sx={{ fontWeight: 700 }}>{iv.candidateName}</Typography>
                           <Typography variant="body2" color="text.secondary">{iv.jobTitle}</Typography>
@@ -403,7 +403,7 @@ export default function EmployerInterviewsPage() {
           <Button onClick={() => setScheduleOpen(false)}>Cancel</Button>
           <Button variant="contained" onClick={handleSchedule}
             disabled={!newInterview.candidateName || !newInterview.jobTitle || !newInterview.scheduledAt}
-            sx={{ bgcolor: '#2563eb', '&:hover': { bgcolor: '#1d4ed8' } }}>
+            sx={{ bgcolor: '#4f46e5', '&:hover': { bgcolor: '#4338ca' } }}>
             Schedule Interview
           </Button>
         </DialogActions>

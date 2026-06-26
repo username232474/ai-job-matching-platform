@@ -4,16 +4,13 @@ export const maxDuration = 60;
 import { NextResponse } from 'next/server';
 import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
 import {
-  getJobEmbedding,
-  refreshUserProfileEmbedding,
-  refreshJobEmbedding,
   getJobById,
   getProfileEmbedding,
+  refreshUserProfileEmbedding,
+  refreshJobEmbedding,
+  computeMatchScore,
 } from '@backend/lib/jobs/service';
-import { cosineSimilarity, toMatchScore } from '@backend/lib/matching/similarity';
-import { generateEmbedding, embeddingToJson } from '@backend/lib/matching/embeddings';
 import { sql } from '@backend/lib/db/client';
-
 
 export async function GET(request: Request) {
   try {
@@ -32,26 +29,25 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Job not found' }, { status: 404 });
     }
 
-    let jobEmbedding = await getJobEmbedding(jobId);
-    if (!jobEmbedding) {
-      await refreshJobEmbedding(jobId);
-      jobEmbedding = await getJobEmbedding(jobId);
-    }
-
+    // Ensure embeddings exist (blocking on detail page — user is waiting)
     let profileEmbedding = await getProfileEmbedding(user.id);
     if (!profileEmbedding) {
       profileEmbedding = await refreshUserProfileEmbedding(user.id);
     }
 
-    if (!jobEmbedding) {
-      const text = `${job.title} ${job.description}`;
-      jobEmbedding = await generateEmbedding(text);
-      await sql`
-        UPDATE jobs SET job_embedding = ${embeddingToJson(jobEmbedding)} WHERE id = ${jobId}
-      `;
+    const jobRow = await sql`SELECT "jobEmbedding" FROM jobs WHERE id = ${jobId}`;
+    let jobEmbeddingJson = jobRow[0]?.jobEmbedding as string | null;
+    if (!jobEmbeddingJson) {
+      await refreshJobEmbedding(jobId);
+      const refreshed = await sql`SELECT "jobEmbedding" FROM jobs WHERE id = ${jobId}`;
+      jobEmbeddingJson = refreshed[0]?.jobEmbedding as string | null;
     }
 
-    const matchScore = toMatchScore(cosineSimilarity(profileEmbedding, jobEmbedding));
+    // Use the single shared scoring function — guarantees same result as dashboard
+    const matchScore = await computeMatchScore(user.id, jobId, {
+      profileEmbedding,
+      jobEmbeddingJson,
+    });
 
     return NextResponse.json({ jobId, matchScore });
   } catch (error) {

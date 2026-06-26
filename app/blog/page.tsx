@@ -22,7 +22,7 @@ type BlogCategory = "all" | "career" | "industry" | "culture" | "product" | "ai"
 const categories: { id: BlogCategory; label: string; icon: React.ReactNode; color: string }[] = [
   { id: "all", label: "All Posts", icon: null, color: "#64748b" },
   { id: "career", label: "Career Advice", icon: <WorkIcon fontSize="small" />, color: "#22c55e" },
-  { id: "industry", label: "Industry Trends", icon: <TrendingUpIcon fontSize="small" />, color: "#2563eb" },
+  { id: "industry", label: "Industry Trends", icon: <TrendingUpIcon fontSize="small" />, color: "#4f46e5" },
   { id: "culture", label: "Company Culture", icon: <CorporateFareIcon fontSize="small" />, color: "#ea580c" },
   { id: "product", label: "Product Updates", icon: <UpdateIcon fontSize="small" />, color: "#7c3aed" },
   { id: "ai", label: "AI & Technology", icon: <PsychologyIcon fontSize="small" />, color: "#0891b2" },
@@ -45,11 +45,11 @@ const posts = [
     title: "Top 15 In-Demand Tech Skills in Ethiopia and East Africa for 2025",
     excerpt: "We analyzed 50,000+ job postings across Ethiopia, Kenya, and Nigeria to identify the skills employers are actively paying premium salaries for. Python, cloud, and AI skills dominate the list.",
     category: "industry" as BlogCategory,
-    author: { name: "Daniel Bekele", avatar: "DB", color: "#2563eb" },
+    author: { name: "Daniel Bekele", avatar: "DB", color: "#4f46e5" },
     date: "2024-11-08", readTime: "6 min read",
     tags: ["Skills", "2025", "East Africa", "Salary"],
     featured: true,
-    color: "#2563eb",
+    color: "#4f46e5",
   },
   {
     id: "3", slug: "skill-gap-analysis-guide",
@@ -89,11 +89,11 @@ const posts = [
     title: "Remote Work in Africa: Which Countries Are Winning and Why",
     excerpt: "Remote work adoption in Sub-Saharan Africa grew 340% between 2022 and 2024. We break down the infrastructure, policy, and talent factors driving this shift and what it means for your job search.",
     category: "industry" as BlogCategory,
-    author: { name: "Abebe Girma", avatar: "AG", color: "#2563eb" },
+    author: { name: "Abebe Girma", avatar: "AG", color: "#4f46e5" },
     date: "2024-09-22", readTime: "12 min read",
     tags: ["Remote Work", "Africa", "Trends"],
     featured: false,
-    color: "#2563eb",
+    color: "#4f46e5",
   },
   {
     id: "7", slug: "company-culture-hiring",
@@ -301,7 +301,7 @@ export default function BlogPage() {
           <Box sx={{ textAlign: "center", py: 8 }}>
             <Typography variant="h6" sx={{ color: "#64748b", mb: 2 }}>No articles found</Typography>
             <Button variant="contained" onClick={() => { setSearch(""); setActiveCategory("all"); }}
-              sx={{ bgcolor: "#2563eb", "&:hover": { bgcolor: "#1d4ed8" } }}>Clear Filters</Button>
+              sx={{ bgcolor: "#4f46e5", "&:hover": { bgcolor: "#4338ca" } }}>Clear Filters</Button>
           </Box>
         ) : (
           <Grid container spacing={3}>
@@ -323,7 +323,7 @@ export default function BlogPage() {
           </Typography>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "center", maxWidth: 500, mx: "auto" }}>
             <TextField placeholder="your@email.com" size="small" sx={{ bgcolor: "white", borderRadius: 2, flex: 1, "& .MuiOutlinedInput-root": { borderRadius: 2 } }} />
-            <Button variant="contained" sx={{ bgcolor: "#2563eb", fontWeight: 700, px: 3, "&:hover": { bgcolor: "#1d4ed8" }, whiteSpace: "nowrap" }}>
+            <Button variant="contained" sx={{ bgcolor: "#4f46e5", fontWeight: 700, px: 3, "&:hover": { bgcolor: "#4338ca" }, whiteSpace: "nowrap" }}>
               Subscribe Free
             </Button>
           </Stack>

@@ -47,9 +47,9 @@ export function PublicNavbar() {
             sx={{ display: "flex", alignItems: "center", cursor: "pointer", gap: 1 }}
             onClick={() => router.push("/")}
           >
-            <WorkIcon sx={{ fontSize: 30, color: "#2563eb" }} />
-            <Typography variant="h6" sx={{ fontWeight: 800, color: "#1e293b" }}>
-              AI Job Match
+            <WorkIcon sx={{ fontSize: 30, color: "#4f46e5" }} />
+            <Typography variant="h6" sx={{ fontWeight: 800, color: "#0f172a" }}>
+              TalentIQ
             </Typography>
           </Box>
 
@@ -60,9 +60,9 @@ export function PublicNavbar() {
                 key={link.label}
                 onClick={() => router.push(link.href)}
                 sx={{
-                  color: pathname === link.href ? "#2563eb" : "#475569",
+                  color: pathname === link.href ? "#4f46e5" : "#475569",
                   fontWeight: pathname === link.href ? 700 : 500,
-                  "&:hover": { color: "#2563eb" },
+                  "&:hover": { color: "#4f46e5", bgcolor: "transparent" },
                 }}
               >
                 {link.label}
@@ -75,14 +75,14 @@ export function PublicNavbar() {
             <Button
               variant="outlined"
               onClick={() => router.push("/login")}
-              sx={{ borderColor: "#2563eb", color: "#2563eb", fontWeight: 600 }}
+              sx={{ borderColor: "#4f46e5", color: "#4f46e5", fontWeight: 600 }}
             >
               Sign In
             </Button>
             <Button
               variant="contained"
               onClick={() => router.push("/register")}
-              sx={{ bgcolor: "#2563eb", fontWeight: 600, "&:hover": { bgcolor: "#1d4ed8" } }}
+              sx={{ fontWeight: 600 }}
             >
               Get Started
             </Button>

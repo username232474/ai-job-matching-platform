@@ -92,7 +92,7 @@ export default function RegisterPage() {
           }}
         >
           <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <WorkIcon sx={{ fontSize: 48, color: '#667eea', mb: 2 }} />
+            <WorkIcon sx={{ fontSize: 48, color: '#4f46e5', mb: 2 }} />
             <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
               AI Job Matching Platform
             </Typography>

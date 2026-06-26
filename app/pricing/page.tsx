@@ -62,7 +62,7 @@ const employerPlans = [
     name: "Professional",
     price: "$99",
     period: "/month",
-    color: "#2563eb",
+    color: "#4f46e5",
     bgColor: "#eff6ff",
     features: {
       jobPosts: "20 / month",
@@ -197,7 +197,7 @@ export default function PricingPage() {
         <SectionWrapper delay={0.1}>
           <Box sx={{ mb: 8 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 1, justifyContent: "center" }}>
-              <BusinessIcon sx={{ fontSize: 32, color: "#2563eb" }} />
+              <BusinessIcon sx={{ fontSize: 32, color: "#4f46e5" }} />
               <Typography variant="h4" sx={{ fontWeight: 800 }}>For Employers</Typography>
             </Box>
             <Typography sx={{ color: "#64748b", textAlign: "center", mb: 5 }}>Scale your hiring with AI-powered recruitment tools</Typography>
@@ -268,7 +268,7 @@ export default function PricingPage() {
                           color: plan.popular ? "white" : plan.color,
                           fontWeight: 700,
                           py: 1.5,
-                          "&:hover": { bgcolor: plan.popular ? "#1d4ed8" : `${plan.color}11` },
+                          "&:hover": { bgcolor: plan.popular ? "#4338ca" : `${plan.color}11` },
                         }}
                       >
                         {plan.cta}
@@ -341,7 +341,7 @@ export default function PricingPage() {
             <Typography sx={{ color: "rgba(255,255,255,0.7)", mb: 4 }}>Our team is happy to walk you through the right plan for your needs.</Typography>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "center" }}>
               <Button variant="contained" size="large" onClick={() => router.push("/contact")}
-                sx={{ bgcolor: "#2563eb", px: 5, fontWeight: 700, "&:hover": { bgcolor: "#1d4ed8" } }}>
+                sx={{ bgcolor: "#4f46e5", px: 5, fontWeight: 700, "&:hover": { bgcolor: "#4338ca" } }}>
                 Talk to Sales
               </Button>
               <Button variant="outlined" size="large" onClick={() => router.push("/register")}

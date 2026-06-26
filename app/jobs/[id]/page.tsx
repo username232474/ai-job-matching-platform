@@ -135,7 +135,7 @@ export default function JobDetailPage({ params }: PageProps) {
             </Typography>
 
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-              <BusinessIcon sx={{ fontSize: 20, color: '#667eea' }} />
+              <BusinessIcon sx={{ fontSize: 20, color: '#4f46e5' }} />
               <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 500 }}>
                 {companyName}
               </Typography>
@@ -206,7 +206,7 @@ export default function JobDetailPage({ params }: PageProps) {
                 sx={{
                   py: 1.5,
                   borderRadius: 2,
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
                 }}
               >
                 Login to apply

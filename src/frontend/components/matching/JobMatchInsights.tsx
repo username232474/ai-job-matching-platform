@@ -89,9 +89,15 @@ export function JobMatchInsights({ jobId, enabled = true }: Props) {
     );
   }
 
-  const displayScore =
-    matchScore ??
-    (analysis ? Math.round(analysis.overallMatchScore * 100) : null);
+  const displayScore = (() => {
+    const skillScore = analysis ? Math.round(analysis.overallMatchScore * 100) : null;
+    if (skillScore != null && matchScore != null) {
+      // Blend: 60% skill-overlap (explainable) + 40% semantic embedding
+      return Math.round(skillScore * 0.6 + matchScore * 0.4);
+    }
+    // Use whichever is available
+    return skillScore ?? matchScore ?? null;
+  })();
 
   if (displayScore == null && !analysis) {
     return (

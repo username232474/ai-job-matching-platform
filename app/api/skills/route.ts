@@ -13,6 +13,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
 import { newId } from '@backend/lib/db/ids';
 import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
+import { refreshUserProfileEmbedding } from '@backend/lib/jobs/service';
 
 
 // GET — all skills for autocomplete
@@ -85,6 +86,8 @@ export async function POST(request: Request) {
         SET proficiency = ${proficiency}, "yearsOfExperience" = ${yearsOfExperience}, "updatedAt" = NOW()
         WHERE "jobSeekerId" = ${profileId} AND "skillId" = ${skillId}
       `;
+      // Re-generate profile embedding with updated skills (non-blocking)
+      refreshUserProfileEmbedding(user.id).catch(() => {});
       return NextResponse.json({ success: true, skillId, updated: true });
     }
 
@@ -93,6 +96,9 @@ export async function POST(request: Request) {
       INSERT INTO job_seeker_skills (id, "jobSeekerId", "skillId", proficiency, "yearsOfExperience", "createdAt", "updatedAt")
       VALUES (${id}, ${profileId}, ${skillId}, ${proficiency}, ${yearsOfExperience}, NOW(), NOW())
     `;
+
+    // Re-generate profile embedding with new skill (non-blocking)
+    refreshUserProfileEmbedding(user.id).catch(() => {});
 
     return NextResponse.json({ success: true, skillId });
   } catch (error) {
@@ -118,6 +124,9 @@ export async function DELETE(request: Request) {
     await sql`
       DELETE FROM job_seeker_skills WHERE "jobSeekerId" = ${profileId} AND "skillId" = ${skillId}
     `;
+
+    // Re-generate profile embedding without the removed skill (non-blocking)
+    refreshUserProfileEmbedding(user.id).catch(() => {});
 
     return NextResponse.json({ success: true });
   } catch (error) {

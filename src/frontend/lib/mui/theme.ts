@@ -1,8 +1,12 @@
 import { createTheme } from '@mui/material/styles';
 
+/**
+ * Legacy theme file — kept for any direct imports.
+ * The active theme is defined in MuiThemeProvider.tsx which uses brand tokens.
+ */
 const theme = createTheme({
   palette: {
-    primary: { main: '#2563eb' },
+    primary: { main: '#4f46e5' },
   },
   typography: {
     button: { textTransform: 'none' },

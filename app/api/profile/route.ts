@@ -6,6 +6,7 @@
 import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
+import { refreshUserProfileEmbedding } from '@backend/lib/jobs/service';
 
 
 // GET — fetch user profile
@@ -107,18 +108,29 @@ export async function PUT(request: Request) {
 
     if (isEmp) {
       const { companyName, companySize, industry, website, logo, description, location } = body;
-      await sql`
-        UPDATE employer_profiles SET
-          "companyName" = ${companyName || user.name},
-          "companySize" = ${companySize || null},
-          industry      = ${industry || null},
-          website       = ${website || null},
-          logo          = ${logo || null},
-          description   = ${description || null},
-          location      = ${location || null},
-          "updatedAt"   = NOW()
-        WHERE "userId" = ${user.id}
-      `;
+      const { newId } = await import('@backend/lib/db/ids');
+      // Upsert — creates the row if missing (handles accounts registered before profile was set up)
+      const existing = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+      if (existing.length > 0) {
+        await sql`
+          UPDATE employer_profiles SET
+            "companyName" = ${companyName || user.name},
+            "companySize" = ${companySize || null},
+            industry      = ${industry || null},
+            website       = ${website || null},
+            logo          = ${logo || null},
+            description   = ${description || null},
+            location      = ${location || null},
+            "updatedAt"   = NOW()
+          WHERE "userId" = ${user.id}
+        `;
+      } else {
+        const epId = newId('emp');
+        await sql`
+          INSERT INTO employer_profiles (id, "userId", "companyName", "companySize", industry, website, logo, description, location, "createdAt", "updatedAt")
+          VALUES (${epId}, ${user.id}, ${companyName || user.name}, ${companySize || null}, ${industry || null}, ${website || null}, ${logo || null}, ${description || null}, ${location || null}, NOW(), NOW())
+        `;
+      }
       return NextResponse.json({ success: true });
     }
 
@@ -201,6 +213,9 @@ export async function PUT(request: Request) {
         WHERE "userId" = ${user.id}
       `;
     }
+
+    // Re-generate profile embedding after bio/experience changes (non-blocking)
+    refreshUserProfileEmbedding(user.id).catch(() => {});
 
     return NextResponse.json({ success: true, profileComplete: completeness });
   } catch (error) {

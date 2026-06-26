@@ -129,7 +129,7 @@ export default function AdminSettingsPage() {
     <AppShell maxWidth="lg">
       <Box sx={{ mb: 4 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
-          <SettingsIcon sx={{ color: '#2563eb', fontSize: 32 }} />
+          <SettingsIcon sx={{ color: '#4f46e5', fontSize: 32 }} />
           <Typography variant="h4" sx={{ fontWeight: 800 }}>Platform Settings</Typography>
         </Box>
         <Typography color="text.secondary">Configure platform behavior, notifications, and feature flags.</Typography>
@@ -140,7 +140,7 @@ export default function AdminSettingsPage() {
         sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #e2e8f0' }}>
         <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <SettingsIcon sx={{ color: '#2563eb', fontSize: 22 }} />
+            <SettingsIcon sx={{ color: '#4f46e5', fontSize: 22 }} />
             <Typography variant="h6" sx={{ fontWeight: 700 }}>General Settings</Typography>
           </Box>
         </AccordionSummary>
@@ -198,7 +198,7 @@ export default function AdminSettingsPage() {
           )}
           <Box sx={{ mt: 3 }}>
             <Button variant="contained" startIcon={<SaveIcon />} onClick={() => handleSave('general')} disabled={loading}
-              sx={{ bgcolor: '#2563eb', '&:hover': { bgcolor: '#1d4ed8' } }}>
+              sx={{ bgcolor: '#4f46e5', '&:hover': { bgcolor: '#4338ca' } }}>
               {loading ? 'Saving...' : 'Save General Settings'}
             </Button>
           </Box>
@@ -319,7 +319,7 @@ export default function AdminSettingsPage() {
           </Alert>
           <Grid container spacing={2}>
             {[
-              { label: 'Database', value: 'Neon Serverless PostgreSQL', color: '#2563eb' },
+              { label: 'Database', value: 'Neon Serverless PostgreSQL', color: '#4f46e5' },
               { label: 'Vector Extension', value: 'pgvector (enabled)', color: '#22c55e' },
               { label: 'ORM', value: 'Drizzle ORM v0.45', color: '#7c3aed' },
               { label: 'Cache', value: 'Redis (Upstash / ioredis)', color: '#ea580c' },

@@ -84,7 +84,7 @@ const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveT
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
           <Typography
             variant="h6"
-            sx={{ fontWeight: 700, color: '#1e293b', lineHeight: 1.3, cursor: 'pointer', '&:hover': { color: '#667eea' } }}
+            sx={{ fontWeight: 700, color: '#1e293b', lineHeight: 1.3, cursor: 'pointer', '&:hover': { color: '#4f46e5' } }}
             onClick={onViewDetails}
           >
             {job.title}
@@ -96,7 +96,7 @@ const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveT
               <IconButton
                 size="small"
                 onClick={(e) => { e.stopPropagation(); onSaveToggle(); }}
-                sx={{ color: isSaved ? '#667eea' : '#94a3b8', flexShrink: 0, mt: -0.5 }}
+                sx={{ color: isSaved ? '#4f46e5' : '#94a3b8', flexShrink: 0, mt: -0.5 }}
               >
                 {isSaved ? <BookmarkIcon fontSize="small" /> : <BookmarkBorderIcon fontSize="small" />}
               </IconButton>
@@ -182,8 +182,8 @@ const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveT
             endIcon={<OpenInNewIcon sx={{ fontSize: '14px !important' }} />}
             sx={{
               borderRadius: 2, fontWeight: 600, fontSize: '0.8rem',
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              '&:hover': { background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)' },
+              background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+              '&:hover': { background: 'linear-gradient(135deg, #4338ca 0%, #6d28d9 100%)' },
             }}
           >
             {isJobSeeker ? 'View & Apply' : 'View Details'}
@@ -195,7 +195,7 @@ const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveT
               <Button
                 variant="outlined"
                 size="small"
-                sx={{ borderRadius: 2, fontWeight: 600, fontSize: '0.8rem', borderColor: '#667eea', color: '#667eea', minWidth: 40, px: 1 }}
+                sx={{ borderRadius: 2, fontWeight: 600, fontSize: '0.8rem', borderColor: '#4f46e5', color: '#4f46e5', minWidth: 40, px: 1 }}
                 onClick={(e) => { e.stopPropagation(); onViewDetails(); }}
               >
                 View
@@ -394,7 +394,7 @@ export default function JobsPage() {
     <>
       {/* Featured Jobs Banner */}
       {!searchTerm && !location && !jobType && !experienceLevel && featuredJobs.length > 0 && (
-        <Paper sx={{ p: 4, mb: 6, borderRadius: 3, boxShadow: 3, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', position: 'relative', overflow: 'hidden' }}>
+        <Paper sx={{ p: 4, mb: 6, borderRadius: 3, boxShadow: 3, background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)', position: 'relative', overflow: 'hidden' }}>
           <Box sx={{ position: 'absolute', top: -50, right: -50, width: 200, height: 200, background: 'rgba(255,255,255,0.1)', borderRadius: '50%' }} />
           <Box sx={{ position: 'absolute', bottom: -30, left: -30, width: 150, height: 150, background: 'rgba(255,255,255,0.1)', borderRadius: '50%' }} />
           <Box sx={{ position: 'relative', zIndex: 1 }}>
@@ -456,8 +456,8 @@ export default function JobsPage() {
               onClick={() => router.push('/jobs/create')}
               sx={{
                 borderRadius: 2, fontWeight: 700,
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                '&:hover': { background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)' },
+                background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                '&:hover': { background: 'linear-gradient(135deg, #4338ca 0%, #6d28d9 100%)' },
               }}
             >
               Post a Job
@@ -518,8 +518,8 @@ export default function JobsPage() {
                 onClick={() => fetchJobs(1)}
                 sx={{
                   height: 56, borderRadius: 2, fontWeight: 700, minWidth: 0,
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  '&:hover': { background: 'linear-gradient(135deg, #5568d3 0%, #653a8a 100%)' },
+                  background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                  '&:hover': { background: 'linear-gradient(135deg, #4338ca 0%, #6d28d9 100%)' },
                 }}
               >
                 Search
@@ -562,7 +562,7 @@ export default function JobsPage() {
             <Button
               variant="outlined" onClick={clearFilters}
               startIcon={<FilterListOffIcon />}
-              sx={{ borderRadius: 2, borderColor: '#667eea', color: '#667eea' }}
+              sx={{ borderRadius: 2, borderColor: '#4f46e5', color: '#4f46e5' }}
             >
               Clear Filters
             </Button>
@@ -572,7 +572,7 @@ export default function JobsPage() {
               variant="contained"
               startIcon={<AddCircleOutlineIcon />}
               onClick={() => router.push('/jobs/create')}
-              sx={{ ml: 2, borderRadius: 2, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}
+              sx={{ ml: 2, borderRadius: 2, background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)' }}
             >
               Post a Job
             </Button>
@@ -590,7 +590,7 @@ export default function JobsPage() {
                 color="primary" size="large" showFirstButton showLastButton
                 sx={{
                   '& .MuiPaginationItem-root': { borderRadius: 2 },
-                  '& .Mui-selected': { background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' },
+                  '& .Mui-selected': { background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)', color: 'white' },
                 }}
               />
               <Typography variant="caption" color="text.secondary">

@@ -11,6 +11,7 @@ import {
   LinearProgress,
   Stack,
   Alert,
+  CircularProgress,
 } from '@mui/material';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
@@ -49,6 +50,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
     savedJobs: 0,
     emailVerified: true,
   });
+  const [statsLoaded, setStatsLoaded] = useState(false);
   const [showOnboardingBanner, setShowOnboardingBanner] = useState(false);
 
   useEffect(() => {
@@ -63,16 +65,12 @@ export function JobSeekerHome({ userName }: { userName: string }) {
             const alreadyShown = localStorage.getItem(ONBOARDING_BANNER_KEY);
             if (!alreadyShown) {
               setShowOnboardingBanner(true);
-              // Auto-dismiss after 6 seconds
-              setTimeout(() => {
-                localStorage.setItem(ONBOARDING_BANNER_KEY, 'true');
-                setShowOnboardingBanner(false);
-              }, 6000);
             }
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setStatsLoaded(true));
   }, []);
 
   const dismissBanner = () => {
@@ -81,10 +79,15 @@ export function JobSeekerHome({ userName }: { userName: string }) {
   };
 
   // ── Derived state ──────────────────────────────────────────────────────────
+  // Don't derive any state until the API responds — avoids flash of checklist
+  // then instant disappearance when the real profileComplete value comes back.
   const profileComplete = stats.profileComplete;
-  const isPostOnboarding = profileComplete >= 60;
-  const isPartialProfile = profileComplete >= 20 && profileComplete < 60;
-  const isNewUser = profileComplete < 20;
+  const isPostOnboarding = statsLoaded && profileComplete >= 60;
+  const isPartialProfile = statsLoaded && profileComplete >= 20 && profileComplete < 60;
+  const isNewUser = statsLoaded && profileComplete < 20;
+
+  // While stats are loading, show a minimal skeleton in the checklist area
+  const showLoadingPlaceholder = !statsLoaded;
 
   return (
     <Box sx={{ bgcolor: '#f1f5f9', minHeight: '100vh' }}>
@@ -174,6 +177,13 @@ export function JobSeekerHome({ userName }: { userName: string }) {
               Verify email
             </Button>
           </Paper>
+        )}
+
+        {/* ── Loading placeholder — shown until stats API returns ──────── */}
+        {showLoadingPlaceholder && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+            <CircularProgress size={28} sx={{ color: '#4f46e5' }} />
+          </Box>
         )}
 
         {/* ── STATE 1: New user — show onboarding checklist + Complete Setup button ── */}

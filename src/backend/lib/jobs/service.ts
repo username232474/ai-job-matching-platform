@@ -1,5 +1,7 @@
 import { sql } from '@backend/lib/db/client';
 import { generateEmbedding, embeddingToJson, embeddingFromJson } from '@backend/lib/matching/embeddings';
+import { cosineSimilarity, toMatchScore } from '@backend/lib/matching/similarity';
+import { getBehavioralScore } from '@backend/lib/search/behavioral';
 import { newId } from '@backend/lib/db/ids';
 import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
 import { getUserSkills as fetchUserSkillsFromDb } from '@backend/lib/skills/queries';
@@ -55,11 +57,17 @@ export async function refreshUserProfileEmbedding(userId: string): Promise<numbe
   const experiences = await sql`
     SELECT position, company, description FROM work_experiences WHERE "jobSeekerId" = ${userId}
   `;
+  // Include skills — this is the key signal for semantic matching
+  const userSkillRows = await fetchUserSkillsFromDb(userId);
+  const skillText = userSkillRows.length > 0
+    ? 'Skills: ' + userSkillRows.map((s) => s.name).join(', ')
+    : '';
+
   const bio = String(profile[0]?.bio ?? '');
   const expText = experiences
     .map((e) => `${e.position} at ${e.company}: ${e.description ?? ''}`)
     .join('. ');
-  const text = `Bio: ${bio}. Location: ${String(profile[0]?.location ?? '')}. Experience: ${expText}`;
+  const text = `Bio: ${bio}. Location: ${String(profile[0]?.location ?? '')}. ${skillText}. Experience: ${expText}`;
   const vector = await generateEmbedding(text);
   await sql`
     UPDATE job_seeker_profiles
@@ -98,6 +106,60 @@ export async function getProfileEmbedding(userId: string): Promise<number[] | nu
     SELECT "profileEmbedding" FROM job_seeker_profiles WHERE "userId" = ${userId}
   `;
   return embeddingFromJson(rows[0]?.profileEmbedding as string | null);
+}
+
+/**
+ * Compute match score between a user and a job.
+ * Single source of truth — used by both the dashboard recommendations
+ * and the job detail page so scores are always identical.
+ *
+ * Strategy:
+ *   1. Cosine similarity between profile embedding and job embedding (calibrated)
+ *   2. Skill-overlap ratio fallback when either embedding is missing
+ *   3. Blend: 70% semantic + 30% behavioral
+ */
+export async function computeMatchScore(
+  userId: string,
+  jobId: string,
+  opts: {
+    profileEmbedding?: number[] | null;
+    jobEmbeddingJson?: string | null;
+    jobSkills?: { name: string }[];
+    userSkills?: { name: string; proficiency: string }[];
+  } = {}
+): Promise<number> {
+  // Resolve embeddings
+  const profileEmb = opts.profileEmbedding ?? (await getProfileEmbedding(userId));
+  const jobEmbJson = opts.jobEmbeddingJson
+    ?? (await sql`SELECT "jobEmbedding" FROM jobs WHERE id = ${jobId}`)[0]?.jobEmbedding as string | null;
+  const jobEmb = jobEmbJson ? embeddingFromJson(jobEmbJson) : null;
+
+  // Semantic score
+  let semanticScore = 0;
+  let usingEmbeddings = false;
+  if (profileEmb && jobEmb) {
+    semanticScore = cosineSimilarity(profileEmb, jobEmb);
+    usingEmbeddings = true;
+  }
+
+  // Skill overlap fallback
+  if (!usingEmbeddings) {
+    const jobSkills  = opts.jobSkills  ?? (await getJobSkills(jobId));
+    const userSkills = opts.userSkills ?? (await getUserSkills(userId));
+    if (jobSkills.length > 0 && userSkills.length > 0) {
+      const jn = jobSkills.map(s => s.name.toLowerCase());
+      const un = userSkills.map(s => s.name.toLowerCase());
+      const matched = jn.filter(n => un.some(u => u.includes(n) || n.includes(u))).length;
+      semanticScore = matched / jn.length;
+    }
+  }
+
+  // Behavioral boost
+  const behavioralScore = await getBehavioralScore(userId, jobId);
+
+  // Hybrid
+  const raw = semanticScore * 0.7 + behavioralScore * 0.3;
+  return usingEmbeddings ? toMatchScore(raw) : Math.round(raw * 100);
 }
 
 export async function upsertSkillByName(skillName: string): Promise<string> {

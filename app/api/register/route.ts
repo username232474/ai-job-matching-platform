@@ -6,6 +6,7 @@ import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
+import { newId } from '@backend/lib/db/ids';
 import { protectAPI } from '@/lib/middleware/api-protection';
 import { sendWelcomeEmail, sendEmailVerification } from '@/lib/email/send';
 
@@ -72,13 +73,13 @@ export async function POST(request: Request) {
     if (userRole === 'job_seeker') {
       await sql`
         INSERT INTO job_seeker_profiles (id, "userId", "createdAt", "updatedAt")
-        VALUES (${randomUUID()}, ${user.id}, NOW(), NOW())
-      `.catch(() => {}); // ignore if already exists
+        VALUES (${newId('jsp')}, ${user.id}, NOW(), NOW())
+      `.catch(() => {});
     }
     if (userRole === 'employer') {
       await sql`
         INSERT INTO employer_profiles (id, "userId", "companyName", "createdAt", "updatedAt")
-        VALUES (${randomUUID()}, ${user.id}, ${name}, NOW(), NOW())
+        VALUES (${newId('emp')}, ${user.id}, ${name}, NOW(), NOW())
       `.catch(() => {});
     }
 
