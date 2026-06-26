@@ -55,7 +55,11 @@ export default function EmployerJobsPage() {
 
   const handleDelete = useCallback(async (id: string) => {
     if (!confirm('Delete this job?')) return;
-    await fetch(`/api/jobs/${id}`, { method: 'DELETE' });
+    const res = await fetch(`/api/jobs/${id}`, { method: 'DELETE', credentials: 'include' });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      alert(data.error ?? 'Failed to delete job');
+    }
     fetchJobs();
   }, [fetchJobs]);
 

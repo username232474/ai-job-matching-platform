@@ -153,6 +153,17 @@ export async function DELETE(request: NextRequest) {
   await sql`DELETE FROM work_experiences WHERE "jobSeekerId" = ${userId}`;
   await sql`DELETE FROM education WHERE "jobSeekerId" = ${userId}`;
   await sql`DELETE FROM job_seeker_profiles WHERE "userId" = ${userId}`;
+
+  // For employer users: cascade-delete their jobs before removing the employer profile
+  const empProfile = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${userId} LIMIT 1`;
+  if (empProfile.length) {
+    const epId = String(empProfile[0].id);
+    await sql`DELETE FROM job_skills WHERE "jobId" IN (SELECT id FROM jobs WHERE "employerId" = ${epId})`.catch(() => {});
+    await sql`DELETE FROM applications WHERE "jobId" IN (SELECT id FROM jobs WHERE "employerId" = ${epId})`.catch(() => {});
+    await sql`DELETE FROM saved_jobs WHERE "jobId" IN (SELECT id FROM jobs WHERE "employerId" = ${epId})`.catch(() => {});
+    await sql`DELETE FROM jobs WHERE "employerId" = ${epId}`.catch(() => {});
+  }
+
   await sql`DELETE FROM employer_profiles WHERE "userId" = ${userId}`;
   await sql`DELETE FROM users WHERE id = ${userId}`;
 

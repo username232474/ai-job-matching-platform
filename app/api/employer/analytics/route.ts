@@ -33,25 +33,29 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Jobs use "employerId" = user.id directly
+    // jobs."employerId" is a FK to employer_profiles.id — not users.id
+    const epRows = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+    if (!epRows.length) {
+      return NextResponse.json({ success: true, analytics: EMPTY });
+    }
+    const employerProfileId = String(epRows[0].id);
+
     const jobs = await sql`
       SELECT id, title, "isActive"
       FROM jobs
-      WHERE "employerId" = ${user.id}
+      WHERE "employerId" = ${employerProfileId}
     `;
 
     if (jobs.length === 0) {
       return NextResponse.json({ success: true, analytics: EMPTY });
     }
 
-    const jobIds = jobs.map((j) => j.id as string);
-
     // Applications — join on "jobId", no match_score column
     const applications = await sql`
       SELECT a.id, a."jobId", a.status, a."appliedAt", a."updatedAt", j.title AS job_title
       FROM applications a
       JOIN jobs j ON a."jobId" = j.id
-      WHERE j."employerId" = ${user.id}
+      WHERE j."employerId" = ${employerProfileId}
     `;
 
     const activeJobs = jobs.filter((j) => j.isActive).length;

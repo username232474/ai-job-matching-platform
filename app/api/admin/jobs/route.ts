@@ -46,8 +46,8 @@ export async function GET(request: NextRequest) {
         u.email AS "employerEmail",
         (SELECT COUNT(*)::int FROM applications WHERE "jobId" = j.id) AS "applicationCount"
       FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep."userId" = j."employerId"
-      LEFT JOIN users u ON u.id = j."employerId"
+      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+      LEFT JOIN users u ON u.id = ep."userId"
       ORDER BY j."createdAt" DESC
     `;
 

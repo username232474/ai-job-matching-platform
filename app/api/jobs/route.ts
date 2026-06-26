@@ -155,6 +155,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  // Parse body BEFORE protectAPI — Next.js Request body can only be read once
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+
   const protection = await protectAPI(request as never, { rateLimitType: 'api', requireAuth: true });
   if (!protection.authorized) return protection.response!;
 
@@ -190,7 +198,7 @@ export async function POST(request: Request) {
     // Always use employer_profiles.id as the FK — never users.id
     const employerProfileId = String(empRows[0].id);
 
-    const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, skills } = await request.json();
+    const { title, description, location, salaryMin, salaryMax, jobType, experienceLevel, skills } = body;
     if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 });
 
     const jobId = newId('job');
