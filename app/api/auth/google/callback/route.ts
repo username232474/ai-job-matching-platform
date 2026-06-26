@@ -40,62 +40,77 @@ export async function GET(request: NextRequest) {
     }
     const redirectUri = `${appUrl}/api/auth/google/callback`;
 
-    // Exchange code for tokens
-    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        code,
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: redirectUri,
-        grant_type: 'authorization_code',
-      }),
-    });
-
-    const tokenData = await tokenRes.json();
-    if (!tokenRes.ok || !tokenData.access_token) {
-      console.error('Google token exchange failed:', tokenData);
-      return NextResponse.redirect(`${appUrl}/login?error=google_token_failed&message=${encodeURIComponent(tokenData.error_description ?? tokenData.error ?? 'token exchange failed')}`);
+    // Exchange code for tokens — catch network errors separately
+    let tokenData: Record<string, unknown>;
+    try {
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+          grant_type: 'authorization_code',
+        }),
+      });
+      tokenData = await tokenRes.json() as Record<string, unknown>;
+      if (!tokenRes.ok || !tokenData.access_token) {
+        const msg = String(tokenData.error_description ?? tokenData.error ?? 'token exchange failed');
+        console.error('[GOOGLE OAUTH] Token exchange failed:', tokenData);
+        return NextResponse.redirect(`${appUrl}/login?error=google_token_failed&message=${encodeURIComponent(msg)}`);
+      }
+    } catch (netErr) {
+      // fetch() itself threw — DNS failure, no network, TLS error, etc.
+      const msg = netErr instanceof Error ? netErr.message : String(netErr);
+      console.error('[GOOGLE OAUTH] Network error reaching Google token endpoint:', msg);
+      return NextResponse.redirect(
+        `${appUrl}/login?error=google_failed&message=${encodeURIComponent('Cannot reach Google servers. Check your internet connection and try again.')}`
+      );
     }
 
     // Get user info from Google
-    const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-      headers: { Authorization: `Bearer ${tokenData.access_token}` },
-    });
-    const googleUser = await userRes.json();
+    let googleUser: Record<string, unknown>;
+    try {
+      const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      });
+      googleUser = await userRes.json() as Record<string, unknown>;
+    } catch (netErr) {
+      const msg = netErr instanceof Error ? netErr.message : String(netErr);
+      console.error('[GOOGLE OAUTH] Network error reaching Google userinfo:', msg);
+      return NextResponse.redirect(
+        `${appUrl}/login?error=google_failed&message=${encodeURIComponent('Cannot reach Google APIs. Check your internet connection.')}`
+      );
+    }
 
     if (!googleUser.email) {
       return NextResponse.redirect(`${appUrl}/login?error=google_no_email`);
     }
 
     // Find or create user
-    let users = await sql`SELECT id, email, name, role, "emailVerified" FROM users WHERE email = ${googleUser.email}`;
+    const users = await sql`SELECT id, email, name, role, "emailVerified" FROM users WHERE email = ${String(googleUser.email)}`;
     let user = users[0];
 
     if (!user) {
-      // New user — create account (auto-verified since Google verified the email)
       const newId = randomUUID();
+      const name = String(googleUser.name ?? String(googleUser.email).split('@')[0]);
       const result = await sql`
         INSERT INTO users (id, email, name, role, password, "isActive", "emailVerified", "createdAt", "updatedAt")
-        VALUES (${newId}, ${googleUser.email}, ${googleUser.name ?? googleUser.email.split('@')[0]},
-                'job_seeker', null, true, true, NOW(), NOW())
+        VALUES (${newId}, ${String(googleUser.email)}, ${name}, 'job_seeker', null, true, true, NOW(), NOW())
         RETURNING id, email, name, role, "emailVerified"
       `;
       user = result[0];
-
-      // Create job seeker profile
       await sql`
         INSERT INTO job_seeker_profiles (id, "userId", "createdAt", "updatedAt")
         VALUES (${randomUUID()}, ${user.id}, NOW(), NOW())
       `.catch(() => {});
     } else if (!user.emailVerified) {
-      // Existing user — mark email as verified since Google confirmed it
       await sql`UPDATE users SET "emailVerified" = true, "updatedAt" = NOW() WHERE id = ${user.id}`;
       user.emailVerified = true;
     }
 
-    // Issue JWT
+    // Issue JWT + refresh token
     const accessToken = jwt.sign(
       { id: user.id, email: user.email, name: user.name, role: user.role },
       JWT_SECRET,
@@ -120,8 +135,7 @@ export async function GET(request: NextRequest) {
     cookieStore.set('auth_token', accessToken, { ...cookieOpts, maxAge: 60 * 15 });
     cookieStore.set('refresh_token', refreshToken, { ...cookieOpts, maxAge: 60 * 60 * 24 * 7 });
 
-    // Redirect based on role
-    const role = user.role;
+    const role = String(user.role);
     if (role === 'admin') return NextResponse.redirect(`${appUrl}/admin`);
     if (role === 'employer') return NextResponse.redirect(`${appUrl}/employer/dashboard`);
     return NextResponse.redirect(`${appUrl}/onboarding`);
@@ -129,6 +143,6 @@ export async function GET(request: NextRequest) {
   } catch (err) {
     console.error('Google OAuth callback error:', err);
     const message = err instanceof Error ? err.message : String(err);
-    return NextResponse.redirect(`${appUrl}/login?error=google_failed&message=${encodeURIComponent(message.substring(0, 100))}`);
+    return NextResponse.redirect(`${appUrl}/login?error=google_failed&message=${encodeURIComponent(message.substring(0, 120))}`);
   }
 }
