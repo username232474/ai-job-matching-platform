@@ -60,11 +60,11 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       stats: {
-        totalUsers: parseInt(totalUsers.count),
-        totalJobs: parseInt(totalJobs.count),
-        totalApplications: parseInt(totalApplications.count),
-        totalSkills: parseInt(totalSkills.count),
-        avgMatchScore: Math.round(parseFloat(avgMatchScore?.avg || 0)),
+        totalUsers: parseInt(String(totalUsers.count)),
+        totalJobs: parseInt(String(totalJobs.count)),
+        totalApplications: parseInt(String(totalApplications.count)),
+        totalSkills: parseInt(String(totalSkills.count)),
+        avgMatchScore: Math.round(parseFloat(String(avgMatchScore?.avg || '0'))),
       },
       recentActivity: {
         users: recentUsers,

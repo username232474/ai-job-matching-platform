@@ -200,7 +200,7 @@ export default function JobDetailPage({ params }: PageProps) {
             ) : user && (user.role === 'employer' || user.role === 'admin') ? (
               <Box sx={{ textAlign: 'center', py: 2 }}>
                 <Chip label="Your job posting" color="primary" variant="outlined" sx={{ fontWeight: 600 }} />
-                <Typography variant="caption" display="block" color="text.secondary" sx={{ mt: 1 }}>
+                <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mt: 1 }}>
                   Job seekers can apply from this page.
                 </Typography>
               </Box>

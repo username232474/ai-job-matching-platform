@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     const partialSkills = [];
 
     for (const jobSkill of jobSkills) {
-      const userSkill = userSkills.find(s => s.name.toLowerCase() === jobSkill.name.toLowerCase());
+      const userSkill = userSkills.find(s => s.name.toLowerCase() === String(jobSkill.name).toLowerCase());
       
       if (userSkill) {
         matchedSkills.push({
@@ -73,8 +73,8 @@ export async function POST(request: Request) {
       } else {
         // Check for partial match (similar skills)
         const partialMatch = userSkills.find(s => 
-          s.name.toLowerCase().includes(jobSkill.name.toLowerCase()) || 
-          jobSkill.name.toLowerCase().includes(s.name.toLowerCase())
+          s.name.toLowerCase().includes(String(jobSkill.name).toLowerCase()) || 
+          String(jobSkill.name).toLowerCase().includes(s.name.toLowerCase())
         );
         
         if (partialMatch) {
@@ -104,10 +104,10 @@ export async function POST(request: Request) {
       skill: skill.name,
       importance: skill.importance,
       courses: [
-        { platform: 'Coursera', url: `https://coursera.org/search?query=${encodeURIComponent(skill.name)}` },
-        { platform: 'Udemy', url: `https://udemy.com/courses/search/?q=${encodeURIComponent(skill.name)}` },
-        { platform: 'YouTube', url: `https://youtube.com/results?search_query=${encodeURIComponent(skill.name)}+tutorial` },
-        { platform: 'freeCodeCamp', url: `https://freecodecamp.org/news/search/?query=${encodeURIComponent(skill.name)}` },
+        { platform: 'Coursera', url: `https://coursera.org/search?query=${encodeURIComponent(String(skill.name))}` },
+        { platform: 'Udemy', url: `https://udemy.com/courses/search/?q=${encodeURIComponent(String(skill.name))}` },
+        { platform: 'YouTube', url: `https://youtube.com/results?search_query=${encodeURIComponent(String(skill.name))}+tutorial` },
+        { platform: 'freeCodeCamp', url: `https://freecodecamp.org/news/search/?query=${encodeURIComponent(String(skill.name))}` },
       ],
     }));
 

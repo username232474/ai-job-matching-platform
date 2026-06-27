@@ -25,9 +25,9 @@ export async function GET() {
           COUNT(*) FILTER (WHERE status = 'hired')::int as hired
         FROM applications WHERE "jobId" = ANY(${jobIds})
       `;
-      totalApplications = appStats.total;
-      shortlisted = appStats.shortlisted;
-      hired = appStats.hired;
+      totalApplications = Number(appStats.total);
+      shortlisted = Number(appStats.shortlisted);
+      hired = Number(appStats.hired);
     }
 
     const recentJobs = await sql`

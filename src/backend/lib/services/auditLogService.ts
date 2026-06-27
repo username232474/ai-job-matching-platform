@@ -81,7 +81,7 @@ export async function countAuditLogs(filters: {
 }): Promise<number> {
   try {
     const rows = await sql`SELECT COUNT(*) as count FROM audit_logs`;
-    return parseInt(rows[0]?.count ?? '0', 10);
+    return parseInt(String(rows[0]?.count ?? '0'), 10);
   } catch (error) {
     console.error('Failed to count audit logs:', error);
     return 0;

@@ -31,32 +31,32 @@ export async function GET() {
 
     // Calculate recommendation effectiveness
     const totalRecommendations = applications.length;
-    const appliedRecommendations = applications.filter(a => a.match_score && a.match_score >= 60).length;
+    const appliedRecommendations = applications.filter(a => a.match_score && Number(a.match_score) >= 60).length;
     const hiredRecommendations = applications.filter(a => a.status === 'hired').length;
     
     // Match score distribution
     const scoreDistribution = {
-      excellent: applications.filter(a => a.match_score >= 80).length,  // 80-100%
-      good: applications.filter(a => a.match_score >= 60 && a.match_score < 80).length,  // 60-79%
-      fair: applications.filter(a => a.match_score >= 40 && a.match_score < 60).length,  // 40-59%
-      poor: applications.filter(a => a.match_score < 40).length,  // 0-39%
+      excellent: applications.filter(a => Number(a.match_score) >= 80).length,
+      good: applications.filter(a => Number(a.match_score) >= 60 && Number(a.match_score) < 80).length,
+      fair: applications.filter(a => Number(a.match_score) >= 40 && Number(a.match_score) < 60).length,
+      poor: applications.filter(a => Number(a.match_score) < 40).length,
     };
 
     // Average match score over time (last 30 days)
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     
-    const recentMatches = applications.filter(a => new Date(a.created_at) >= thirtyDaysAgo);
+    const recentMatches = applications.filter(a => new Date(String(a.created_at)) >= thirtyDaysAgo);
     const avgRecentMatch = recentMatches.length > 0
-      ? recentMatches.reduce((sum, a) => sum + (parseFloat(a.match_score) || 0), 0) / recentMatches.length
+      ? recentMatches.reduce((sum, a) => sum + (parseFloat(String(a.match_score)) || 0), 0) / recentMatches.length
       : 0;
 
     // Success rate by match score bracket
     const successByScore = {
-      '80-100%': applications.filter(a => a.match_score >= 80 && a.status === 'hired').length,
-      '60-79%': applications.filter(a => a.match_score >= 60 && a.match_score < 80 && a.status === 'hired').length,
-      '40-59%': applications.filter(a => a.match_score >= 40 && a.match_score < 60 && a.status === 'hired').length,
-      '0-39%': applications.filter(a => a.match_score < 40 && a.status === 'hired').length,
+      '80-100%': applications.filter(a => Number(a.match_score) >= 80 && a.status === 'hired').length,
+      '60-79%': applications.filter(a => Number(a.match_score) >= 60 && Number(a.match_score) < 80 && a.status === 'hired').length,
+      '40-59%': applications.filter(a => Number(a.match_score) >= 40 && Number(a.match_score) < 60 && a.status === 'hired').length,
+      '0-39%': applications.filter(a => Number(a.match_score) < 40 && a.status === 'hired').length,
     };
 
     // Recommendation accuracy (applications that led to interviews)

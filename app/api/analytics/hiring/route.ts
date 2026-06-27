@@ -43,7 +43,7 @@ export async function GET() {
     };
 
     const avgMatchScore = applications.length > 0
-      ? applications.reduce((sum, a) => sum + (a.match_score || 0), 0) / applications.length
+      ? applications.reduce((sum, a) => sum + (Number(a.match_score) || 0), 0) / applications.length
       : 0;
 
     return NextResponse.json({

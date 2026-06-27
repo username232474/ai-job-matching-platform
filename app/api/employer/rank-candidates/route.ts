@@ -79,7 +79,7 @@ export async function POST(request: Request) {
       const missingSkills = [];
       
       for (const jobSkill of jobSkills) {
-        const hasSkill = skills.some(s => s.name.toLowerCase() === jobSkill.name.toLowerCase());
+        const hasSkill = skills.some(s => String(s.name).toLowerCase() === String(jobSkill.name).toLowerCase());
         if (hasSkill) {
           matchedSkills.push(jobSkill.name);
         } else {
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
         : 0;
 
       // Calculate experience match
-      const totalExperience = skills.reduce((sum, s) => sum + (parseFloat(s.years_of_experience) || 0), 0);
+      const totalExperience = skills.reduce((sum, s) => sum + (parseFloat(String(s.years_of_experience)) || 0), 0);
       
       // Calculate final score (weighted: 70% skills, 30% experience)
       const finalScore = Math.round((matchPercentage * 0.7) + (Math.min(totalExperience / 10, 100) * 0.3));

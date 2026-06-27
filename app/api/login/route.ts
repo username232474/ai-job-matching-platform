@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     }
 
     const isValid = user.password
-      ? await bcrypt.compare(password, user.password)
+      ? await bcrypt.compare(password, String(user.password))
       : false;
 
     if (!isValid) {
