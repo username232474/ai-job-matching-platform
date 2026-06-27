@@ -78,7 +78,7 @@ export async function GET() {
               const days = Math.max(
                 0,
                 Math.ceil(
-                  (new Date(a.updatedAt).getTime() - new Date(a.appliedAt).getTime()) /
+                  (new Date(String(a.updatedAt)).getTime() - new Date(String(a.appliedAt)).getTime()) /
                     86400000,
                 ),
               );
