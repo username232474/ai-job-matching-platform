@@ -37,10 +37,16 @@ interface WorkExperience {
   id: string;
   company: string;
   position: string;
-  startDate: string;
-  endDate: string | null;
-  isCurrent: boolean;
+  location?: string;
+  start_date: string;
+  end_date: string | null;
+  current: boolean;
   description: string;
+  // camelCase aliases for backward compatibility
+  startDate?: string;
+  endDate?: string | null;
+  isCurrent?: boolean;
+  is_current?: boolean;
 }
 
 interface ProfileData {
@@ -56,6 +62,7 @@ interface ProfileData {
   workMode?: string;
   experienceLevel?: string;
   isAnonymous?: boolean;
+  hasNoExperience?: boolean;
   resumeUrl?: string;
   profileComplete?: number;
   companyName?: string;
@@ -737,78 +744,148 @@ export default function ProfilePage() {
 
           {/* ══ TAB 2 — Work Experience ══ */}
           {tab === 2 && (
-            <Box sx={{ ...cardSx, p: 4 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                <Typography variant="h5" sx={{ fontWeight: 700, color: '#0f172a' }}>Work Experience</Typography>
-                <Button
-                  variant="contained"
-                  startIcon={<AddIcon />}
-                  onClick={() => setExpDialogOpen(true)}
-                  sx={{ background: TEAL_GRADIENT, borderRadius: 2, textTransform: 'none', fontWeight: 600, boxShadow: 'none', '&:hover': { boxShadow: '0 4px 12px rgba(20,184,166,0.35)' } }}
-                >
-                  Add Experience
-                </Button>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+
+              {/* ── No Experience toggle card ── */}
+              <Box sx={{ ...cardSx, p: 3 }}>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={!!formData.hasNoExperience}
+                      onChange={async (e) => {
+                        const val = e.target.checked;
+                        handleFieldChange('hasNoExperience', val);
+                        // Auto-save immediately so onboarding step logic picks it up
+                        try {
+                          await fetch('/api/profile', {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ ...formData, hasNoExperience: val }),
+                          });
+                          setSuccess(val ? 'Marked as no experience — entry-level jobs will be prioritised.' : 'Experience status updated.');
+                          setTimeout(() => setSuccess(''), 4000);
+                        } catch { /* non-fatal */ }
+                      }}
+                      sx={{ '& .Mui-checked': { color: '#14b8a6' }, '& .Mui-checked + .MuiSwitch-track': { bgcolor: '#14b8a6' } }}
+                    />
+                  }
+                  label={
+                    <Box>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>
+                        I have no work experience
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: '#475569' }}>
+                        Fresh graduate or career starter? Enable this so AI recommends entry-level jobs for you.
+                      </Typography>
+                    </Box>
+                  }
+                />
               </Box>
 
-              {experiences.length === 0 ? (
-                <Box sx={{
-                  border: '2px dashed #e2e8f0', borderRadius: 3, py: 6,
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5,
-                }}>
-                  <Box sx={{
-                    width: 48, height: 48, borderRadius: '50%',
-                    bgcolor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    <WorkIcon sx={{ color: '#94a3b8', fontSize: 24 }} />
-                  </Box>
-                  <Typography variant="body1" sx={{ fontWeight: 600, color: '#475569' }}>No work experience yet</Typography>
-                  <Typography variant="body2" sx={{ color: '#94a3b8' }}>Add your past positions to strengthen your profile</Typography>
-                </Box>
-              ) : (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  {experiences.map((exp) => (
-                    <Box
-                      key={exp.id}
-                      sx={{
-                        display: 'flex', gap: 2,
-                        p: 3, borderRadius: 2, bgcolor: '#f8fafc',
-                        border: '1px solid #e2e8f0',
-                        borderLeft: '4px solid #14b8a6',
-                        position: 'relative',
-                        transition: 'box-shadow 0.15s',
-                        '&:hover': { boxShadow: '0 2px 8px rgba(0,0,0,0.08)' },
-                      }}
+              {/* ── Experience list (hidden when no-experience is on) ── */}
+              {!formData.hasNoExperience && (
+                <Box sx={{ ...cardSx, p: 4 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                    <Box>
+                      <Typography variant="h5" sx={{ fontWeight: 700, color: '#0f172a' }}>Work Experience</Typography>
+                      <Typography variant="body2" sx={{ color: '#475569' }}>Your professional history</Typography>
+                    </Box>
+                    <Button
+                      variant="contained"
+                      startIcon={<AddIcon />}
+                      onClick={() => setExpDialogOpen(true)}
+                      sx={{ background: TEAL_GRADIENT, borderRadius: 2, textTransform: 'none', fontWeight: 600, boxShadow: 'none', '&:hover': { boxShadow: '0 4px 12px rgba(20,184,166,0.35)' } }}
                     >
-                      <Box sx={{ flex: 1, pr: 4 }}>
-                        <Typography variant="body1" sx={{ fontWeight: 700, color: '#0f172a', mb: 0.25 }}>
-                          {exp.position}
-                        </Typography>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#14b8a6', mb: 0.5 }}>
-                          {exp.company}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mb: exp.description ? 1 : 0 }}>
-                          {exp.startDate?.split('T')[0]} — {exp.isCurrent ? 'Present' : (exp.endDate?.split('T')[0] ?? '')}
-                        </Typography>
-                        {exp.description && (
-                          <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.6 }}>
-                            {exp.description}
-                          </Typography>
-                        )}
+                      Add Experience
+                    </Button>
+                  </Box>
+
+                  {experiences.length === 0 ? (
+                    <Box sx={{
+                      border: '2px dashed #e2e8f0', borderRadius: 3, py: 6,
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5,
+                    }}>
+                      <Box sx={{ width: 48, height: 48, borderRadius: '50%', bgcolor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <WorkIcon sx={{ color: '#94a3b8', fontSize: 24 }} />
                       </Box>
-                      <IconButton
-                        size="small"
-                        onClick={() => removeExperience(exp.id)}
-                        sx={{
-                          position: 'absolute', top: 12, right: 12,
-                          color: '#94a3b8', '&:hover': { color: '#ef4444', bgcolor: '#fee2e2' },
-                        }}
+                      <Typography variant="body1" sx={{ fontWeight: 600, color: '#475569' }}>No work experience added yet</Typography>
+                      <Typography variant="body2" sx={{ color: '#94a3b8', textAlign: 'center', maxWidth: 320 }}>
+                        Add your past positions to strengthen your profile and improve AI match scores
+                      </Typography>
+                      <Button
+                        variant="outlined" size="small"
+                        onClick={() => setExpDialogOpen(true)}
+                        sx={{ mt: 0.5, borderColor: '#14b8a6', color: '#14b8a6', textTransform: 'none', borderRadius: 2 }}
                       >
-                        <DeleteIcon fontSize="small" />
-                      </IconButton>
+                        Add Experience
+                      </Button>
+                    </Box>
+                  ) : (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      {experiences.map((exp) => (
+                        <Box key={exp.id} sx={{
+                          display: 'flex', gap: 2, p: 3, borderRadius: 2,
+                          bgcolor: '#f8fafc', border: '1px solid #e2e8f0',
+                          borderLeft: '4px solid #14b8a6', position: 'relative',
+                          transition: 'box-shadow 0.15s',
+                          '&:hover': { boxShadow: '0 2px 8px rgba(0,0,0,0.08)' },
+                        }}>
+                          <Box sx={{ flex: 1, pr: 4 }}>
+                            <Typography variant="body1" sx={{ fontWeight: 700, color: '#0f172a', mb: 0.25 }}>{exp.position}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600, color: '#14b8a6', mb: 0.5 }}>{exp.company}</Typography>
+                            <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mb: exp.description ? 1 : 0 }}>
+                              {(exp.start_date ?? exp.startDate)?.split('T')[0]} — {(exp.current ?? exp.isCurrent) ? 'Present' : ((exp.end_date ?? exp.endDate)?.split('T')[0] ?? '')}
+                            </Typography>
+                            {exp.description && (
+                              <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.6 }}>{exp.description}</Typography>
+                            )}
+                          </Box>
+                          <IconButton size="small" onClick={() => removeExperience(exp.id)} sx={{
+                            position: 'absolute', top: 12, right: 12,
+                            color: '#94a3b8', '&:hover': { color: '#ef4444', bgcolor: '#fee2e2' },
+                          }}>
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Box>
+                      ))}
+                    </Box>
+                  )}
+                </Box>
+              )}
+
+              {/* ── Other Recommended Sections ── */}
+              <Box sx={{ ...cardSx, p: 3 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a', mb: 0.5 }}>
+                  Strengthen Your Profile
+                </Typography>
+                <Typography variant="body2" sx={{ color: '#475569', mb: 2.5 }}>
+                  A complete profile gets 3× more views from employers.
+                </Typography>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  {[
+                    { emoji: '🎓', label: 'Education', desc: 'Degrees, diplomas or certificates', action: () => setTab(0), btnLabel: 'Add in Basic Info' },
+                    { emoji: '💼', label: 'Portfolio / GitHub', desc: 'Link your projects for employers to review', action: () => setTab(0), btnLabel: 'Add Link' },
+                    { emoji: '📄', label: 'Resume / CV', desc: 'Upload your CV — AI extracts skills automatically', action: () => setTab(0), btnLabel: 'Upload CV' },
+                    { emoji: '🏅', label: 'Certifications', desc: 'AWS, Google, Microsoft and more — add as a skill', action: () => setTab(1), btnLabel: 'Add Skill' },
+                  ].map((item) => (
+                    <Box key={item.label} sx={{
+                      display: 'flex', alignItems: 'center', gap: 2, p: 2,
+                      borderRadius: 2, border: '1px solid #e2e8f0', bgcolor: '#fafafa',
+                    }}>
+                      <Typography sx={{ fontSize: 22, lineHeight: 1 }}>{item.emoji}</Typography>
+                      <Box sx={{ flex: 1 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>{item.label}</Typography>
+                        <Typography variant="caption" sx={{ color: '#64748b' }}>{item.desc}</Typography>
+                      </Box>
+                      <Button size="small" variant="text"
+                        onClick={item.action}
+                        sx={{ color: '#4f46e5', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', fontSize: 12 }}>
+                        {item.btnLabel}
+                      </Button>
                     </Box>
                   ))}
                 </Box>
-              )}
+              </Box>
             </Box>
           )}
 

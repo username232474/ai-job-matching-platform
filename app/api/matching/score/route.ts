@@ -35,12 +35,12 @@ export async function GET(request: Request) {
       profileEmbedding = await refreshUserProfileEmbedding(user.id);
     }
 
-    const jobRow = await sql`SELECT "jobEmbedding" FROM jobs WHERE id = ${jobId}`;
-    let jobEmbeddingJson = jobRow[0]?.jobEmbedding as string | null;
+    const jobRow = await sql`SELECT job_embedding FROM jobs WHERE id = ${jobId}`;
+    let jobEmbeddingJson = jobRow[0]?.job_embedding as string | null;
     if (!jobEmbeddingJson) {
       await refreshJobEmbedding(jobId);
-      const refreshed = await sql`SELECT "jobEmbedding" FROM jobs WHERE id = ${jobId}`;
-      jobEmbeddingJson = refreshed[0]?.jobEmbedding as string | null;
+      const refreshed = await sql`SELECT job_embedding FROM jobs WHERE id = ${jobId}`;
+      jobEmbeddingJson = refreshed[0]?.job_embedding as string | null;
     }
 
     // Use the single shared scoring function — guarantees same result as dashboard

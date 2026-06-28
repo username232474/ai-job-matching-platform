@@ -5,44 +5,33 @@ import { sql } from '@backend/lib/db/client';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
-interface JWTPayload {
-  id: string;
-  email: string;
-  name: string;
-  role: string;
-}
+interface JWTPayload { id: string; email: string; name: string; role: string; }
 
 async function getCurrentUser(): Promise<JWTPayload | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
+  const token = (await cookies()).get('auth_token')?.value;
   if (!token) return null;
-  try {
-    return jwt.verify(token, JWT_SECRET) as JWTPayload;
-  } catch {
-    return null;
-  }
+  try { return jwt.verify(token, JWT_SECRET) as JWTPayload; } catch { return null; }
 }
 
-// GET - Retrieve user's notifications
+// GET — fetch user notifications
 export async function GET() {
   try {
     const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+    // notifications table uses snake_case: user_id, is_read, created_at
     const notifications = await sql`
-      SELECT 
+      SELECT
         id,
-        "userId",
+        user_id  AS "userId",
         type,
         title,
         message,
-        "isRead",
-        "createdAt"
+        is_read  AS "isRead",
+        created_at AS "createdAt"
       FROM notifications
-      WHERE "userId" = ${user.id}
-      ORDER BY "createdAt" DESC
+      WHERE user_id = ${user.id}
+      ORDER BY created_at DESC
       LIMIT 50
     `;
 
@@ -53,26 +42,18 @@ export async function GET() {
   }
 }
 
-// PUT - Mark notifications as read
+// PUT — mark notifications as read
 export async function PUT(request: Request) {
   try {
     const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const body = await request.json();
-    const { ids } = body;
-
+    const { ids } = await request.json();
     if (ids && Array.isArray(ids) && ids.length > 0) {
-      await sql`
-        UPDATE notifications SET "isRead" = true
-        WHERE "userId" = ${user.id} AND id = ANY(${ids})
-      `;
+      await sql`UPDATE notifications SET is_read = true WHERE user_id = ${user.id} AND id = ANY(${ids})`;
     } else {
-      await sql`UPDATE notifications SET "isRead" = true WHERE "userId" = ${user.id}`;
+      await sql`UPDATE notifications SET is_read = true WHERE user_id = ${user.id}`;
     }
-
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Update notifications error:', error);
@@ -80,16 +61,12 @@ export async function PUT(request: Request) {
   }
 }
 
-// DELETE - Clear all notifications
+// DELETE — clear all notifications
 export async function DELETE() {
   try {
     const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    await sql`DELETE FROM notifications WHERE "userId" = ${user.id}`;
-
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    await sql`DELETE FROM notifications WHERE user_id = ${user.id}`;
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Clear notifications error:', error);

@@ -42,11 +42,11 @@ export class SkillGapAnalysisService {
     const userSkillNames = await getUserSkillNames(userId);
     const userSkillsLower = userSkillNames.map((n) => n.toLowerCase());
 
-    // Get job required skills (camelCase)
+    // Get job required skills — snake_case: job_id, skill_id
     const jobSkillRows = await sql`
       SELECT s.name, js.importance FROM job_skills js
-      JOIN skills s ON s.id = js."skillId"
-      WHERE js."jobId" = ${jobId}
+      JOIN skills s ON s.id = js.skill_id
+      WHERE js.job_id = ${jobId}
     `.catch(() => []);
 
     const jobSkills = jobSkillRows.map((s) => ({
@@ -142,24 +142,23 @@ export class SkillGapAnalysisService {
   }>> {
     try {
       const profileRows = await sql`
-        SELECT "experienceLevel", "jobType"
-        FROM job_seeker_profiles WHERE "userId" = ${userId} LIMIT 1
+        SELECT experience_level, job_type
+        FROM job_seeker_profiles WHERE user_id = ${userId} LIMIT 1
       `.catch(() => []);
 
       if (!profileRows.length) return [];
       const profile = profileRows[0];
       const skillNames = await getUserSkillNames(userId);
 
-      // Find jobs at the next experience level
-      const currentLevel = String(profile.experienceLevel || 'entry');
+      const currentLevel = String(profile.experience_level || 'entry');
       const nextLevel = { entry: 'junior', junior: 'mid', mid: 'senior', senior: 'lead' }[currentLevel] ?? 'mid';
 
       const nextLevelJobs = await sql`
-        SELECT j.*, ep."companyName" AS company
+        SELECT j.*, ep.company_name AS company
         FROM jobs j
-        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
-        WHERE j."isActive" = true
-          AND j."experienceLevel" = ${nextLevel}
+        LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+        WHERE j.is_active = true
+          AND j.experience_level = ${nextLevel}
         LIMIT 10
       `.catch(() => []);
 

@@ -18,22 +18,23 @@ export async function GET() {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  // Read real emailVerified from users table
-  const [userRow] = await sql`SELECT "emailVerified" FROM users WHERE id = ${user.id}`;
-  const emailVerified = userRow?.emailVerified === true;
+  // DB uses snake_case: email_verified
+  const [userRow] = await sql`SELECT email_verified FROM users WHERE id = ${user.id}`;
+  const emailVerified = userRow?.email_verified === true;
 
   if (user.role === 'employer') {
-    // employer_profiles uses camelCase: "userId", "employerId"
-    const emp = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+    // employer_profiles: user_id (snake_case)
+    const emp = await sql`SELECT id FROM employer_profiles WHERE user_id = ${user.id} LIMIT 1`;
     const epId = emp[0]?.id;
     let totalJobs = 0, totalApplications = 0;
     if (epId) {
-      const jobs = await sql`SELECT id FROM jobs WHERE "employerId" = ${epId}`;
+      // jobs: employer_id (snake_case)
+      const jobs = await sql`SELECT id FROM jobs WHERE employer_id = ${epId}`;
       totalJobs = jobs.length;
       if (jobs.length > 0) {
-        const ids = jobs.map((j: Record<string, unknown>) => j.id as string);
-        const apps = await sql`SELECT COUNT(*)::int as count FROM applications WHERE "jobId" = ANY(${ids})`;
-        totalApplications = Number(apps[0]?.count ?? 0);
+        const ids = jobs.map((j: Record<string, unknown>) => j.id);
+        const [apps] = await sql`SELECT COUNT(*)::int as count FROM applications WHERE job_id = ANY(${ids})`;
+        totalApplications = Number(apps?.count ?? 0);
       }
     }
     return NextResponse.json({
@@ -42,52 +43,48 @@ export async function GET() {
     });
   }
 
-  // Job seeker stats — camelCase columns
-  const [appRow]   = await sql`SELECT COUNT(*)::int as count FROM applications WHERE "jobSeekerId" = ${user.id}`;
-  const [savedRow] = await sql`SELECT COUNT(*)::int as count FROM saved_jobs WHERE "jobSeekerId" = ${user.id}`;
+  // Job seeker stats — all snake_case
+  const [appRow]   = await sql`SELECT COUNT(*)::int as count FROM applications WHERE job_seeker_id = ${user.id}`.catch(() => [{ count: 0 }]);
+  const [savedRow] = await sql`SELECT COUNT(*)::int as count FROM saved_jobs WHERE job_seeker_id = ${user.id}`.catch(() => [{ count: 0 }]);
 
   const profileRows = await sql`
-    SELECT bio, location, "resumeUrl", "profileComplete"
-    FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1
+    SELECT bio, location, resume_url AS "resumeUrl", profile_complete AS "profileComplete"
+    FROM job_seeker_profiles WHERE user_id = ${user.id} LIMIT 1
   `;
   const profile = profileRows[0];
 
-  // Skills count via profile join
   let skillsCount = 0;
   try {
-    const jsp = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1`;
-    if (jsp[0]) {
-      const [sc] = await sql`SELECT COUNT(*)::int as count FROM job_seeker_skills WHERE "jobSeekerId" = ${jsp[0].id}`;
+    const [jsp] = await sql`SELECT id FROM job_seeker_profiles WHERE user_id = ${user.id} LIMIT 1`;
+    if (jsp) {
+      const [sc] = await sql`SELECT COUNT(*)::int as count FROM job_seeker_skills WHERE job_seeker_id = ${jsp.id}`;
       skillsCount = Number(sc?.count ?? 0);
     }
   } catch { skillsCount = 0; }
 
-  // Experience count — work_experiences.jobSeekerId = user.id directly
   let expCount = 0;
   try {
-    const [ec] = await sql`SELECT COUNT(*)::int as count FROM work_experiences WHERE "jobSeekerId" = ${user.id}`;
+    const [ec] = await sql`SELECT COUNT(*)::int as count FROM work_experiences WHERE user_id = ${user.id}`;
     expCount = Number(ec?.count ?? 0);
   } catch { expCount = 0; }
 
-  // Always recompute profileComplete from live data so it reflects skills added in onboarding
-  let profileComplete = 20; // base for registration
-  if (profile?.bio)        profileComplete += 15;
-  if (profile?.location)   profileComplete += 10;
-  if (profile?.resumeUrl)  profileComplete += 15;
-  if (skillsCount >= 1)    profileComplete += 10;
-  if (skillsCount >= 3)    profileComplete += 15;
-  if (expCount > 0)        profileComplete += 15;
+  let profileComplete = 20;
+  if (profile?.bio)          profileComplete += 15;
+  if (profile?.location)     profileComplete += 10;
+  if (profile?.resumeUrl)    profileComplete += 20;
+  if (skillsCount >= 1)      profileComplete += 5;
+  if (skillsCount >= 3)      profileComplete += 5;
   profileComplete = Math.min(100, profileComplete);
 
-  // Persist the computed value so the stored column stays in sync
   if (profile && profile.profileComplete !== profileComplete) {
-    sql`UPDATE job_seeker_profiles SET "profileComplete" = ${profileComplete}, "updatedAt" = NOW() WHERE "userId" = ${user.id}`.catch(() => {});
+    sql`UPDATE job_seeker_profiles SET profile_complete = ${profileComplete}, updated_at = NOW() WHERE user_id = ${user.id}`.catch(() => {});
   }
+
   return NextResponse.json({
     success: true,
     stats: {
       totalApplications: Number(appRow?.count ?? 0),
-      savedJobs: Number(savedRow?.count ?? 0),
+      savedJobs:         Number(savedRow?.count ?? 0),
       skillsCount,
       profileComplete,
       matchScore: 0,

@@ -15,19 +15,19 @@ export async function GET(request: NextRequest) {
   if (token) {
     try {
       const rows = await sql`
-        SELECT evt."userId", u.email, u.name
+        SELECT evt.user_id AS "userId", u.email, u.name
         FROM email_verification_tokens evt
-        JOIN users u ON u.id = evt."userId"
+        JOIN users u ON u.id = evt.user_id
         WHERE evt.token = ${token}
-          AND evt."usedAt" IS NULL
-          AND evt."expiresAt" > NOW()
+          AND evt.used_at IS NULL
+          AND evt.expires_at > NOW()
       `;
       if (rows.length === 0) {
         return NextResponse.json({ error: 'Invalid or expired token' }, { status: 400 });
       }
       // Mark email as verified in users table
-      await sql`UPDATE users SET "emailVerified" = true, "updatedAt" = NOW() WHERE id = ${rows[0].userId}`;
-      await sql`UPDATE email_verification_tokens SET "usedAt" = NOW() WHERE token = ${token}`;
+      await sql`UPDATE users SET email_verified = true, updated_at = NOW() WHERE id = ${rows[0].userId}`;
+      await sql`UPDATE email_verification_tokens SET used_at = NOW() WHERE token = ${token}`;
       return NextResponse.json({ success: true, message: 'Email verified!' });
     } catch (error) {
       console.error('Token verify error:', error);
@@ -56,13 +56,14 @@ export async function POST() {
     const userRows = await sql`SELECT email, name FROM users WHERE id = ${user.id}`;
     if (!userRows.length) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
-    await sql`DELETE FROM email_verification_tokens WHERE "userId" = ${user.id} AND "usedAt" IS NULL`;
+    await sql`DELETE FROM email_verification_tokens WHERE user_id = ${user.id} AND used_at IS NULL`;
 
     const token = randomUUID();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    // id is serial — do NOT supply it
     await sql`
-      INSERT INTO email_verification_tokens (id, "userId", token, "expiresAt", "createdAt")
-      VALUES (${randomUUID()}, ${user.id}, ${token}, ${expiresAt.toISOString()}, NOW())
+      INSERT INTO email_verification_tokens (user_id, token, expires_at, created_at)
+      VALUES (${user.id}, ${token}, ${expiresAt.toISOString()}, NOW())
     `;
 
     const result = await sendEmailVerification(String(userRows[0].email), String(userRows[0].name), token);
