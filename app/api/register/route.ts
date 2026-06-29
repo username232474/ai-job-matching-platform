@@ -47,8 +47,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    if (password.length < 6) {
-      return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 });
+    if (password.length < 8) {
+      return NextResponse.json({ error: 'Password must be at least 8 characters' }, { status: 400 });
+    }
+    if (!/[A-Z]/.test(password)) {
+      return NextResponse.json({ error: 'Password must contain at least one uppercase letter' }, { status: 400 });
+    }
+    if (!/[0-9]/.test(password)) {
+      return NextResponse.json({ error: 'Password must contain at least one number' }, { status: 400 });
+    }
+    if (!/[^A-Za-z0-9]/.test(password)) {
+      return NextResponse.json({ error: 'Password must contain at least one special character' }, { status: 400 });
     }
 
     // Check duplicate
@@ -85,7 +94,7 @@ export async function POST(request: Request) {
 
     // Short-lived access token (15 min)
     const accessToken = jwt.sign(
-      { id: user.id, email: user.email, name: user.name, role: user.role },
+      { id: user.id, email: user.email, name: user.name, role: user.role, emailVerified: false },
       JWT_SECRET,
       { expiresIn: '15m' }
     );

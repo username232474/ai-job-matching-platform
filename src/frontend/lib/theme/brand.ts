@@ -6,19 +6,19 @@ export const BRAND = {
   short: 'Semantic matching · Explainable AI · Hiring analytics',
 } as const;
 
-// Primary brand color — used for buttons, links, accents across all pages
-export const BRAND_PRIMARY   = '#4f46e5';
-export const BRAND_SECONDARY = '#7c3aed';
-export const BRAND_TEAL      = '#0d9488';
+// Primary brand color — deep ocean blue, professional and distinct
+export const BRAND_PRIMARY   = '#0369a1';  // sky-700
+export const BRAND_SECONDARY = '#0284c7';  // sky-600
+export const BRAND_TEAL      = '#0d9488';  // teal-600 (kept for profile accents)
 
-// Main action gradient — use this everywhere instead of ad-hoc gradients
+// Main action gradient — blue to cyan, clean and modern
 export const brandGradient =
-  'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)';
+  'linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%)';
 
 // Soft tinted background for cards/sections
 export const brandGradientSoft =
-  'linear-gradient(135deg, rgba(79,70,229,0.07) 0%, rgba(124,58,237,0.05) 100%)';
+  'linear-gradient(135deg, rgba(3,105,161,0.07) 0%, rgba(14,165,233,0.05) 100%)';
 
 // Dark hero background — landing page only
 export const heroBackground =
-  'linear-gradient(135deg, #0f0c29 0%, #1a1040 40%, #0c1a2e 100%)';
+  'linear-gradient(135deg, #0c1a2e 0%, #0f2744 40%, #0c1a2e 100%)';

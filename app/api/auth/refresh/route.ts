@@ -18,7 +18,7 @@ export async function POST() {
     }
 
     const rows = await sql`
-      SELECT rt.user_id, u.email, u.name, u.role
+      SELECT rt.user_id, u.email, u.name, u.role, u."emailVerified"
       FROM refresh_tokens rt
       JOIN users u ON u.id = rt.user_id
       WHERE rt.token = ${refreshToken}
@@ -44,7 +44,7 @@ export async function POST() {
     `;
 
     const accessToken = jwt.sign(
-      { id: String(record.user_id), email: record.email, name: record.name, role: record.role },
+      { id: String(record.user_id), email: record.email, name: record.name, role: record.role, emailVerified: record.emailVerified === true },
       JWT_SECRET,
       { expiresIn: '15m' }
     );

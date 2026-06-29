@@ -72,7 +72,7 @@ export async function POST(request: Request) {
 
     // Short-lived access token (15 min)
     const accessToken = jwt.sign(
-      { id: user.id, email: user.email, name: user.name, role: user.role },
+      { id: user.id, email: user.email, name: user.name, role: user.role, emailVerified: user.emailVerified === true },
       JWT_SECRET,
       { expiresIn: '15m' }
     );

@@ -11,9 +11,9 @@ function buildTheme(mode: 'light' | 'dark') {
     palette: {
       mode,
       primary: {
-        main: BRAND_PRIMARY,        // #4f46e5 — consistent across all pages
-        light: '#818cf8',
-        dark: '#3730a3',
+        main: BRAND_PRIMARY,        // #0369a1 — ocean blue, consistent across all pages
+        light: '#38bdf8',
+        dark: '#075985',
         contrastText: '#ffffff',
       },
       secondary: {
@@ -33,8 +33,8 @@ function buildTheme(mode: 'light' | 'dark') {
       divider: mode === 'dark' ? '#334155' : '#e2e8f0',
       // Surface shades used across cards/sections
       action: {
-        hover:    mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(79,70,229,0.04)',
-        selected: mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(79,70,229,0.08)',
+        hover:    mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(3,105,161,0.04)',
+        selected: mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(3,105,161,0.08)',
       },
     },
     typography: {
@@ -67,13 +67,13 @@ function buildTheme(mode: 'light' | 'dark') {
             padding: '8px 20px',
             boxShadow: 'none',
             '&:hover': {
-              boxShadow: '0 4px 12px rgba(79,70,229,0.2)',
+              boxShadow: '0 4px 12px rgba(3,105,161,0.2)',
             },
             // Apply brand gradient to all contained primary buttons
             '&.MuiButton-containedPrimary': {
               background: `linear-gradient(135deg, ${BRAND_PRIMARY} 0%, ${BRAND_SECONDARY} 100%)`,
               '&:hover': {
-                background: `linear-gradient(135deg, #4338ca 0%, #6d28d9 100%)`,
+                background: `linear-gradient(135deg, #075985 0%, #0369a1 100%)`,
               },
             },
           },

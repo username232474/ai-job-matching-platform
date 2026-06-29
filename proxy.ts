@@ -56,7 +56,14 @@ function validateCSRF(request: NextRequest): boolean {
 
   // Allow same-origin requests (Origin or Referer header matches app URL)
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  const allowedOrigins = [appUrl, 'http://localhost:3000', 'http://localhost:3001'];
+  const allowedOrigins = [
+    appUrl,
+    'http://localhost:3000',
+    'http://localhost:3001',
+    // Vercel deployment URLs — add production domain here if NEXT_PUBLIC_APP_URL is not set
+    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+    ...(process.env.VERCEL_BRANCH_URL ? [`https://${process.env.VERCEL_BRANCH_URL}`] : []),
+  ];
 
   const origin = request.headers.get('origin');
   if (origin && allowedOrigins.includes(origin)) return true;
@@ -167,6 +174,24 @@ export function proxy(request: NextRequest): NextResponse {
       const payload = decodeJwtPayload(token);
       if (payload) {
         const userRole = String(payload.role || '').toUpperCase();
+
+        // Email verification enforcement — block protected pages until verified
+        // The JWT payload includes emailVerified if set during login/register
+        const emailVerificationExempt = [
+          '/verify-email',
+          '/api/',
+          '/login',
+          '/register',
+          '/onboarding',
+          '/',
+        ];
+        const needsVerification =
+          payload.emailVerified === false &&
+          !emailVerificationExempt.some((p) => path === p || path.startsWith(p));
+
+        if (needsVerification) {
+          return NextResponse.redirect(new URL('/verify-email', request.url));
+        }
 
         // Employer & Admin route protection
         if (

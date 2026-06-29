@@ -43,8 +43,24 @@ export default function RegisterPage() {
       return;
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    // Strong password requirements
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
+      setLoading(false);
+      return;
+    }
+    if (!/[A-Z]/.test(password)) {
+      setError('Password must contain at least one uppercase letter');
+      setLoading(false);
+      return;
+    }
+    if (!/[0-9]/.test(password)) {
+      setError('Password must contain at least one number');
+      setLoading(false);
+      return;
+    }
+    if (!/[^A-Za-z0-9]/.test(password)) {
+      setError('Password must contain at least one special character (e.g. !@#$%)');
       setLoading(false);
       return;
     }
@@ -92,7 +108,7 @@ export default function RegisterPage() {
           }}
         >
           <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <WorkIcon sx={{ fontSize: 48, color: '#4f46e5', mb: 2 }} />
+            <WorkIcon sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
             <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
               AI Job Matching Platform
             </Typography>
@@ -148,7 +164,7 @@ export default function RegisterPage() {
               margin="normal"
               required
               disabled={loading}
-              helperText="Minimum 6 characters"
+              helperText="Min 8 chars, uppercase, number, and special character required"
             />
             <TextField
               fullWidth
