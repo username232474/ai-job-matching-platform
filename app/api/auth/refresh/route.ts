@@ -17,12 +17,13 @@ export async function POST() {
       return NextResponse.json({ error: 'No refresh token' }, { status: 401 });
     }
 
+    // Confirmed columns: refresh_tokens(id, userId, token, expiresAt, createdAt)
     const rows = await sql`
-      SELECT rt.user_id, u.email, u.name, u.role, u."emailVerified"
+      SELECT rt."userId", u.email, u.name, u.role, u."emailVerified"
       FROM refresh_tokens rt
-      JOIN users u ON u.id = rt.user_id
+      JOIN users u ON u.id = rt."userId"
       WHERE rt.token = ${refreshToken}
-        AND rt.expires_at > NOW()
+        AND rt."expiresAt" > NOW()
     `;
 
     if (rows.length === 0) {
@@ -32,19 +33,18 @@ export async function POST() {
 
     const record = rows[0];
 
-    // Rotate — delete old, insert new
     await sql`DELETE FROM refresh_tokens WHERE token = ${refreshToken}`;
 
     const newRefreshToken = randomUUID();
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     await sql`
-      INSERT INTO refresh_tokens (user_id, token, expires_at)
-      VALUES (${record.user_id}, ${newRefreshToken}, ${expiresAt.toISOString()})
+      INSERT INTO refresh_tokens (id, "userId", token, "expiresAt", "createdAt")
+      VALUES (${randomUUID()}, ${record.userId}, ${newRefreshToken}, ${expiresAt.toISOString()}, NOW())
     `;
 
     const accessToken = jwt.sign(
-      { id: String(record.user_id), email: record.email, name: record.name, role: record.role, emailVerified: record.emailVerified === true },
+      { id: String(record.userId), email: record.email, name: record.name, role: record.role, emailVerified: record.emailVerified === true },
       JWT_SECRET,
       { expiresIn: '15m' }
     );

@@ -78,9 +78,8 @@ export async function GET(request: NextRequest) {
     }
 
     // ── Step 3: Find or create user in DB ─────────────────────────────────
-    // DB schema: users.id = integer serial, all columns snake_case
     const existing = await sql`
-      SELECT id, email, name, role, email_verified
+      SELECT id, email, name, role, "emailVerified"
       FROM users
       WHERE email = ${String(googleUser.email)}
     `;
@@ -88,36 +87,35 @@ export async function GET(request: NextRequest) {
 
     if (!user) {
       const name = String(googleUser.name ?? String(googleUser.email).split('@')[0]);
+      const newId = randomUUID();
       const inserted = await sql`
-        INSERT INTO users (email, name, role, password_hash, is_active, email_verified, created_at, updated_at)
-        VALUES (${String(googleUser.email)}, ${name}, 'job_seeker', null, true, true, NOW(), NOW())
-        RETURNING id, email, name, role, email_verified
+        INSERT INTO users (id, email, name, role, password, "isActive", "emailVerified", "createdAt", "updatedAt")
+        VALUES (${newId}, ${String(googleUser.email)}, ${name}, 'job_seeker', null, true, true, NOW(), NOW())
+        RETURNING id, email, name, role, "emailVerified"
       `;
       user = inserted[0];
-      // Create job seeker profile (id is serial — don't supply it)
       await sql`
-        INSERT INTO job_seeker_profiles (user_id, created_at, updated_at)
-        VALUES (${user.id}, NOW(), NOW())
+        INSERT INTO job_seeker_profiles (id, "userId", "createdAt", "updatedAt")
+        VALUES (${randomUUID()}, ${user.id}, NOW(), NOW())
       `.catch(() => {});
-    } else if (!user.email_verified) {
-      await sql`UPDATE users SET email_verified = true, updated_at = NOW() WHERE id = ${user.id}`;
-      user.email_verified = true;
+    } else if (!user.emailVerified) {
+      await sql`UPDATE users SET "emailVerified" = true, "updatedAt" = NOW() WHERE id = ${user.id}`;
+      user.emailVerified = true;
     }
 
     // ── Step 4: Issue JWT + refresh token ─────────────────────────────────
     const accessToken = jwt.sign(
-      { id: String(user.id), email: user.email, name: user.name, role: user.role },
+      { id: String(user.id), email: user.email, name: user.name, role: user.role, emailVerified: true },
       JWT_SECRET,
       { expiresIn: '15m' }
     );
     const refreshToken = randomUUID();
     const refreshExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-    // refresh_tokens: id is serial (auto), user_id is integer
-    await sql`DELETE FROM refresh_tokens WHERE user_id = ${user.id}`;
+    await sql`DELETE FROM refresh_tokens WHERE "userId" = ${user.id}`;
     await sql`
-      INSERT INTO refresh_tokens (user_id, token, expires_at, created_at)
-      VALUES (${user.id}, ${refreshToken}, ${refreshExpiresAt.toISOString()}, NOW())
+      INSERT INTO refresh_tokens (id, "userId", token, "expiresAt", "createdAt")
+      VALUES (${randomUUID()}, ${user.id}, ${refreshToken}, ${refreshExpiresAt.toISOString()}, NOW())
     `;
 
     // ── Step 5: Set cookies and redirect ──────────────────────────────────

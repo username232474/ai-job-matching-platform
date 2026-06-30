@@ -56,8 +56,8 @@ export async function POST(request: Request) {
 
     await sql`DELETE FROM refresh_tokens WHERE "userId" = ${user.id}`;
     await sql`
-      INSERT INTO refresh_tokens ("userId", token, "expiresAt", "createdAt")
-      VALUES (${user.id}, ${refreshToken}, ${refreshExpiresAt.toISOString()}, NOW())
+      INSERT INTO refresh_tokens (id, "userId", token, "expiresAt", "createdAt")
+      VALUES (${randomUUID()}, ${user.id}, ${refreshToken}, ${refreshExpiresAt.toISOString()}, NOW())
     `;
 
     const cookieStore = await cookies();
