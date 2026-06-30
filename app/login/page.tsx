@@ -40,7 +40,13 @@ function LoginForm() {
       return 'Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local. See GOOGLE_OAUTH_SETUP.md or use email/password.';
     }
     if (e === 'google_denied') return 'Google sign-in was cancelled.';
-    if (e === 'google_token_failed') return `Google sign-in failed: ${msg || 'redirect URI mismatch — check Google Cloud Console allowed redirect URIs.'}`;
+    if (e === 'google_token_failed') {
+      const details = msg || 'unknown error';
+      if (details.toLowerCase().includes('redirect') || details.toLowerCase().includes('uri') || details.toLowerCase().includes('mismatch')) {
+        return `Google sign-in blocked: redirect URI mismatch. In Google Cloud Console → OAuth credentials, add "http://localhost:3000/api/auth/google/callback" as an Authorized Redirect URI, then try again.`;
+      }
+      return `Google sign-in failed: ${details}`;
+    }
     if (e === 'google_failed') return `Google sign-in failed: ${msg || 'Please try again.'}`;
     if (e === 'google_no_email') return 'Google did not provide an email address. Please use email/password login.';
     return '';
@@ -79,7 +85,10 @@ function LoginForm() {
     if (!name.trim()) { setError('Full name is required'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setError('Please enter a valid email address'); return; }
     if (isBlockedDomain) { setError('Please use a real email address (temporary email services are not accepted)'); return; }
-    if (password.length < 6) { setError('Password must be at least 6 characters'); return; }
+    if (password.length < 8) { setError('Password must be at least 8 characters'); return; }
+    if (!/[A-Z]/.test(password)) { setError('Password must contain at least one uppercase letter'); return; }
+    if (!/[0-9]/.test(password)) { setError('Password must contain at least one number'); return; }
+    if (!/[^A-Za-z0-9]/.test(password)) { setError('Password must contain at least one special character (e.g. !@#$%)'); return; }
     setLoading(true);
     setError('');
     try {

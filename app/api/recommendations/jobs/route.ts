@@ -10,6 +10,7 @@ import {
   refreshUserProfileEmbedding,
   getUserSkills,
   computeMatchScore,
+  userHasNoExperience,
 } from '@backend/lib/jobs/service';
 import type { JobRecommendation } from '@shared/types/jobs';
 
@@ -46,21 +47,22 @@ export async function GET() {
     }
 
     const rows = await sql`
-      SELECT j.*, ep."companyName" as employer_company
+      SELECT j.*, ep.company_name AS employer_company
       FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
-      WHERE j."isActive" = true
-      ORDER BY j."createdAt" DESC
+      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+      WHERE j.is_active = true
+      ORDER BY j.created_at DESC
       LIMIT 15
     `;
 
-    // Pre-load profile embedding once — refresh in background if missing
+    // Pre-load profile embedding + no-experience flag once
     let profileEmbedding = await getProfileEmbedding(user.id);
     if (!profileEmbedding) {
       refreshUserProfileEmbedding(user.id).catch(() => {});
     }
 
     const userSkills = await getUserSkills(user.id);
+    const noExperience = await userHasNoExperience(user.id);
     const scored: JobRecommendation[] = [];
     const skillCache = new Map<string, Awaited<ReturnType<typeof getJobSkills>>>();
 
@@ -76,9 +78,11 @@ export async function GET() {
       // Use shared scoring function — same result as job detail page
       const matchScore = await computeMatchScore(user.id, jobId, {
         profileEmbedding,
-        jobEmbeddingJson: row.jobEmbedding as string | null,
+        jobEmbeddingJson: (row.job_embedding ?? row.jobEmbedding) as string | null,
         jobSkills: skills,
         userSkills,
+        noExperience,
+        jobExperienceLevel: row.experience_level as string | null,
       });
 
       job.matchScore = matchScore;

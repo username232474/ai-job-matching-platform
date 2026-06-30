@@ -20,6 +20,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import { AppShell } from '@/components/layout/AppShell';
 
 interface AnalyticsPayload {
   activeJobs: number;
@@ -72,16 +73,18 @@ export default function EmployerDashboardPage() {
 
   if (authLoading || loading) {
     return (
-      <Container sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-        <CircularProgress />
-      </Container>
+      <AppShell maxWidth="lg">
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+          <CircularProgress />
+        </Box>
+      </AppShell>
     );
   }
 
   if (!user || user.role !== 'employer') return null;
 
   return (
-    <>
+    <AppShell maxWidth="lg">
       <Box sx={{ mb: 4 }}>
         <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
           Employer Insights
@@ -191,6 +194,6 @@ export default function EmployerDashboardPage() {
           </Box>
         </Card>
       </Box>
-    </>
+    </AppShell>
   );
 }

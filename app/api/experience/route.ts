@@ -1,16 +1,12 @@
 /**
- * Experience API — POST / GET / PUT / DELETE
- * Live DB column names (Drizzle schema / drizzle-kit push):
- *   work_experiences: id TEXT, "jobSeekerId" TEXT, company, position, description,
- *                     "startDate" TIMESTAMP, "endDate" TIMESTAMP, "isCurrent" BOOLEAN,
- *                     "createdAt", "updatedAt"
- * Note: No "location" column in the Drizzle schema for work_experiences.
+ * Experience API
+ * DB schema (snake_case, integer serial id):
+ *   work_experiences: id, user_id (integer), company, position, location,
+ *                     start_date, end_date, current (boolean), description
  */
 import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
-import { newId } from '@backend/lib/db/ids';
-
 
 export async function POST(request: Request) {
   try {
@@ -18,7 +14,7 @@ export async function POST(request: Request) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await request.json();
-    const { company, position, startDate, endDate, current, description } = body;
+    const { company, position, location, startDate, endDate, current, description } = body;
 
     if (!company?.trim()) return NextResponse.json({ error: 'Company is required' }, { status: 400 });
     if (!position?.trim()) return NextResponse.json({ error: 'Position is required' }, { status: 400 });
@@ -26,30 +22,28 @@ export async function POST(request: Request) {
 
     const startDateObj = new Date(startDate);
     if (isNaN(startDateObj.getTime())) return NextResponse.json({ error: 'Invalid start date' }, { status: 400 });
+    if (startDateObj > new Date()) return NextResponse.json({ error: 'Start date cannot be in the future' }, { status: 400 });
 
+    let endDateObj: Date | null = null;
     if (!current && endDate) {
-      const endDateObj = new Date(endDate);
+      endDateObj = new Date(endDate);
       if (isNaN(endDateObj.getTime())) return NextResponse.json({ error: 'Invalid end date' }, { status: 400 });
       if (endDateObj < startDateObj) return NextResponse.json({ error: 'End date must be after start date' }, { status: 400 });
       if (endDateObj > new Date()) return NextResponse.json({ error: 'End date cannot be in the future' }, { status: 400 });
     }
-    if (startDateObj > new Date()) return NextResponse.json({ error: 'Start date cannot be in the future' }, { status: 400 });
 
-    const endDateObj = (!current && endDate) ? new Date(endDate) : null;
-    const id = newId('exp');
-
-    // work_experiences.jobSeekerId stores user.id directly (not profile id)
+    // id is serial — do NOT supply it; user_id is integer
     const result = await sql`
-      INSERT INTO work_experiences (
-        id, "jobSeekerId", company, position, description,
-        "startDate", "endDate", "isCurrent", "createdAt", "updatedAt"
-      ) VALUES (
-        ${id}, ${user.id}, ${company.trim()}, ${position.trim()},
-        ${description?.trim() || null},
+      INSERT INTO work_experiences (user_id, company, position, location, start_date, end_date, current, description)
+      VALUES (
+        ${user.id},
+        ${company.trim()},
+        ${position.trim()},
+        ${location?.trim() || null},
         ${startDateObj.toISOString()},
         ${endDateObj ? endDateObj.toISOString() : null},
         ${current === true},
-        NOW(), NOW()
+        ${description?.trim() || null}
       )
       RETURNING *
     `;
@@ -66,9 +60,8 @@ export async function GET() {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // work_experiences.jobSeekerId = user.id directly
     const experiences = await sql`
-      SELECT * FROM work_experiences WHERE "jobSeekerId" = ${user.id} ORDER BY "startDate" DESC
+      SELECT * FROM work_experiences WHERE user_id = ${user.id} ORDER BY start_date DESC
     `;
     return NextResponse.json({ experiences });
   } catch (error) {
@@ -81,7 +74,7 @@ export async function PUT(request: Request) {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { id, company, position, startDate, endDate, current, description } = await request.json();
+    const { id, company, position, location, startDate, endDate, current, description } = await request.json();
     if (!id) return NextResponse.json({ error: 'ID is required' }, { status: 400 });
 
     const startObj = startDate ? new Date(startDate) : null;
@@ -91,12 +84,12 @@ export async function PUT(request: Request) {
       UPDATE work_experiences SET
         company     = ${company},
         position    = ${position},
+        location    = ${location || null},
         description = ${description || null},
-        "startDate" = ${startObj ? startObj.toISOString() : null},
-        "endDate"   = ${endObj ? endObj.toISOString() : null},
-        "isCurrent" = ${current === true},
-        "updatedAt" = NOW()
-      WHERE id = ${id} AND "jobSeekerId" = ${user.id}
+        start_date  = ${startObj ? startObj.toISOString() : null},
+        end_date    = ${endObj ? endObj.toISOString() : null},
+        current     = ${current === true}
+      WHERE id = ${id} AND user_id = ${user.id}
     `;
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -113,7 +106,7 @@ export async function DELETE(request: Request) {
     const id = searchParams.get('experienceId') || searchParams.get('id');
     if (!id) return NextResponse.json({ error: 'Experience ID is required' }, { status: 400 });
 
-    await sql`DELETE FROM work_experiences WHERE id = ${id} AND "jobSeekerId" = ${user.id}`;
+    await sql`DELETE FROM work_experiences WHERE id = ${id} AND user_id = ${user.id}`;
     return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json({ error: 'Failed to delete experience', details: String(error) }, { status: 500 });

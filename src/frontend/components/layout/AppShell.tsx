@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter, usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -42,18 +42,28 @@ export function AppShell({
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notifAnchorEl, setNotifAnchorEl] = useState<HTMLButtonElement | null>(null);
 
-  const loadNotifications = async () => {
+  const loadNotifications = useCallback(async () => {
     if (!user) return;
     const list = await fetchNotifications();
     setNotifications(list);
-  };
+  }, [user]);
 
   useEffect(() => {
-    if (user) {
-      loadNotifications();
-      const interval = setInterval(loadNotifications, 30000); // Poll every 30s
-      return () => clearInterval(interval);
-    }
+    if (!user) return;
+    const controller = new AbortController();
+
+    const load = async () => {
+      if (controller.signal.aborted) return;
+      const list = await fetchNotifications(controller.signal);
+      if (!controller.signal.aborted) setNotifications(list);
+    };
+
+    load();
+    const interval = setInterval(load, 30000);
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+    };
   }, [user]);
 
   const handleNotifClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -66,7 +76,8 @@ export function AppShell({
 
   const handleMarkAllRead = async () => {
     await markNotificationsAsRead();
-    await loadNotifications();
+    const list = await fetchNotifications();
+    setNotifications(list);
   };
 
   const handleClearAll = async () => {
@@ -78,15 +89,12 @@ export function AppShell({
   const handleNotificationItemClick = async (notif: NotificationItem) => {
     if (!notif.isRead) {
       await markNotificationsAsRead([notif.id]);
-      await loadNotifications();
+      const list = await fetchNotifications();
+      setNotifications(list);
     }
     handleNotifClose();
-    // Redirect based on type if applicable
-    if (notif.type === 'application_status') {
-      router.push('/applications');
-    } else if (notif.type === 'new_candidate') {
-      router.push('/employer/jobs');
-    }
+    if (notif.type === 'application_status') router.push('/applications');
+    else if (notif.type === 'new_candidate') router.push('/employer/jobs');
   };
 
   if (loading) {
@@ -124,7 +132,11 @@ export function AppShell({
         <Toolbar>
           <Box
             sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}
-            onClick={() => router.push('/dashboard')}
+            onClick={() => {
+              if (user.role === 'admin') router.push('/admin');
+              else if (user.role === 'employer') router.push('/employer/dashboard');
+              else router.push('/dashboard');
+            }}
           >
             <AutoAwesomeIcon sx={{ fontSize: 28 }} />
             <Box>

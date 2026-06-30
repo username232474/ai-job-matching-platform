@@ -104,7 +104,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setUser(data.user);
-    // Send to verify-email first — must verify before onboarding/dashboard
+    // Always send to verify-email page after registration.
+    // The page handles the case where email doesn't arrive (resend button).
     router.push('/verify-email');
   };
 

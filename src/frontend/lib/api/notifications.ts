@@ -8,15 +8,18 @@ export interface NotificationItem {
   createdAt: string;
 }
 
-export async function fetchNotifications(): Promise<NotificationItem[]> {
+export async function fetchNotifications(signal?: AbortSignal): Promise<NotificationItem[]> {
   try {
-    const res = await fetch('/api/notifications', { credentials: 'include' });
+    const res = await fetch('/api/notifications', { credentials: 'include', signal });
     if (res.ok) {
       const data = await res.json();
       return data.notifications ?? [];
     }
   } catch (error) {
-    console.error('Error fetching notifications:', error);
+    // AbortError is expected when the component unmounts — not a real error
+    if (error instanceof Error && error.name !== 'AbortError') {
+      console.error('Error fetching notifications:', error);
+    }
   }
   return [];
 }

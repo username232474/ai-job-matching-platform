@@ -126,7 +126,7 @@ export default function ResumeReportPage() {
             title: item.job?.title ?? item.title ?? 'Unknown role',
             company: item.job?.companyName ?? item.companyName ?? 'Unknown company',
             location: item.job?.location ?? item.location ?? 'Ethiopia',
-            matchScore: Math.round((item.matchScore ?? item.score ?? 0.5) * 100),
+            matchScore: Math.min(100, Math.max(0, Math.round(item.matchScore ?? item.score ?? 0))),
             id: item.job?.id ?? item.id ?? '',
           }));
         }
@@ -369,9 +369,9 @@ export default function ResumeReportPage() {
                   </Alert>
                 ) : (
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-                    {report.detectedSkills.map((skill) => (
+                    {report.detectedSkills.map((skill, idx) => (
                       <Chip
-                        key={skill}
+                        key={`detected-${skill}-${idx}`}
                         label={skill}
                         size="small"
                         color="success"
@@ -397,8 +397,8 @@ export default function ResumeReportPage() {
                   <Alert severity="success">Great profile coverage — no major skill gaps detected!</Alert>
                 ) : (
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    {report.missingSkills.map((skill) => (
-                      <Box key={skill.name}>
+                    {report.missingSkills.map((skill, idx) => (
+                      <Box key={`missing-${skill.name}-${idx}`}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                           <Typography variant="body2" sx={{ fontWeight: 600 }}>
                             {skill.name}
@@ -409,7 +409,7 @@ export default function ResumeReportPage() {
                         </Box>
                         <LinearProgress
                           variant="determinate"
-                          value={Math.min(100, skill.demand * 10)}
+                          value={Math.min(100, Math.max(0, skill.demand * 10))}
                           color="warning"
                           sx={{ height: 6, borderRadius: 3 }}
                         />
@@ -434,7 +434,7 @@ export default function ResumeReportPage() {
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {report.topMatches.map((job, i) => (
                       <Paper
-                        key={job.id || i}
+                        key={job.id || `match-${i}`}
                         variant="outlined"
                         sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                         onClick={() => job.id && router.push(`/jobs/${job.id}`)}
@@ -453,7 +453,7 @@ export default function ResumeReportPage() {
                         <Box sx={{ minWidth: 80, textAlign: 'right' }}>
                           <LinearProgress
                             variant="determinate"
-                            value={job.matchScore}
+                            value={Math.min(100, Math.max(0, job.matchScore))}
                             sx={{ height: 6, borderRadius: 3, mb: 0.5 }}
                             color={job.matchScore >= 70 ? 'success' : job.matchScore >= 50 ? 'warning' : 'error'}
                           />

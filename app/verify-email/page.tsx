@@ -35,11 +35,11 @@ function VerifyEmailContent() {
     setStatus('verifying');
     fetch(`/api/auth/verify-email?token=${token}`)
       .then((r) => r.json())
-      .then((data) => {
+      .then(async (data) => {
         if (data.success) {
           setStatus('verified');
           setMessage('Your email is verified. Redirecting...');
-          // Give them 2s to read the success message, then go to onboarding
+          await fetch('/api/auth/refresh', { method: 'POST' }).catch(() => {});
           setTimeout(() => router.push('/onboarding'), 2000);
         } else {
           setStatus('error');

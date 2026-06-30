@@ -518,9 +518,7 @@ export default function OnboardingPage() {
                 fullWidth
               >
                 {['entry', 'mid', 'senior', 'lead'].map((v) => (
-                  <MenuItem key={v} value={v}>
-                    {v.charAt(0).toUpperCase() + v.slice(1)}
-                  </MenuItem>
+                  <MenuItem key={v} value={v}>{v.charAt(0).toUpperCase() + v.slice(1)}</MenuItem>
                 ))}
               </TextField>
               <TextField
@@ -531,9 +529,7 @@ export default function OnboardingPage() {
                 fullWidth
               >
                 {['full-time', 'part-time', 'contract', 'remote'].map((v) => (
-                  <MenuItem key={v} value={v}>
-                    {v}
-                  </MenuItem>
+                  <MenuItem key={v} value={v}>{v}</MenuItem>
                 ))}
               </TextField>
               <TextField
@@ -544,9 +540,7 @@ export default function OnboardingPage() {
                 fullWidth
               >
                 {['onsite', 'hybrid', 'remote'].map((v) => (
-                  <MenuItem key={v} value={v}>
-                    {v}
-                  </MenuItem>
+                  <MenuItem key={v} value={v}>{v}</MenuItem>
                 ))}
               </TextField>
               <Stack direction="row" spacing={2}>
