@@ -1,8 +1,15 @@
-import { Resend } from 'resend';
+import nodemailer from 'nodemailer';
 
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
-// Use verified Resend sender — update FROM_EMAIL in .env.local when your domain is verified
-const FROM_EMAIL = process.env.FROM_EMAIL ?? 'TalentIQ <onboarding@resend.dev>';
+// Gmail SMTP transport — requires GMAIL_USER and GMAIL_APP_PASSWORD env vars
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.GMAIL_USER ?? '',
+    pass: process.env.GMAIL_APP_PASSWORD ?? '',
+  },
+});
+
+const FROM_EMAIL = `TalentIQ <${process.env.GMAIL_USER ?? 'noreply@talentiq.app'}>`;
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 const BRAND = 'TalentIQ';
 const BRAND_COLOR = '#0369a1';
@@ -33,17 +40,17 @@ export interface EmailResult {
 }
 
 async function send(to: string, subject: string, html: string): Promise<EmailResult> {
-  if (!resend) {
-    // In development without a key, log to console
-    console.log(`[EMAIL - NO KEY] To: ${to} | Subject: ${subject}`);
-    console.warn('[EMAIL] Set RESEND_API_KEY in .env.local to send real emails');
-    // Return failure so callers know the email was NOT sent
-    return { success: false, error: 'RESEND_API_KEY is not configured' };
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
+
+  if (!user || !pass) {
+    console.log(`[EMAIL - NOT CONFIGURED] To: ${to} | Subject: ${subject}`);
+    return { success: false, error: 'GMAIL_USER or GMAIL_APP_PASSWORD is not configured' };
   }
 
   try {
-    const data = await resend.emails.send({ from: FROM_EMAIL, to, subject, html });
-    return { success: true, id: data.data?.id };
+    const info = await transporter.sendMail({ from: FROM_EMAIL, to, subject, html });
+    return { success: true, id: info.messageId };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     console.error('[EMAIL ERROR]', message);
