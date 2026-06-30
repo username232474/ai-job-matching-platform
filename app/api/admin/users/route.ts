@@ -145,29 +145,35 @@ export async function DELETE(request: NextRequest) {
 
   await createAuditLog({ userId: admin.id, action: 'ADMIN_DELETE_USER', entityType: 'user', entityId: userId, oldValues: { email: userRows[0].email, role: userRows[0].role } });
 
-  await sql`DELETE FROM notifications WHERE "userId" = ${userId}`;
-  await sql`DELETE FROM saved_jobs WHERE "jobSeekerId" = ${userId}`;
-  await sql`DELETE FROM saved_searches WHERE "userId" = ${userId}`;
-  await sql`DELETE FROM applications WHERE "jobSeekerId" = ${userId}`;
-  await sql`DELETE FROM refresh_tokens WHERE "userId" = ${userId}`;
-  await sql`DELETE FROM password_reset_tokens WHERE "userId" = ${userId}`;
-  await sql`DELETE FROM work_experiences WHERE "jobSeekerId" = ${userId}`;
-  await sql`DELETE FROM education WHERE "jobSeekerId" = ${userId}`;
-  // job_seeker_skills references job_seeker_profiles.id — must delete before profile
-  await sql`DELETE FROM job_seeker_skills WHERE "jobSeekerId" IN (SELECT id FROM job_seeker_profiles WHERE "userId" = ${userId})`.catch(() => {});
-  await sql`DELETE FROM job_seeker_profiles WHERE "userId" = ${userId}`;
+  // Delete all related records in parallel where possible
+  await Promise.all([
+    sql`DELETE FROM notifications WHERE "userId" = ${userId}`.catch(() => {}),
+    sql`DELETE FROM saved_jobs WHERE "jobSeekerId" = ${userId}`.catch(() => {}),
+    sql`DELETE FROM saved_searches WHERE "userId" = ${userId}`.catch(() => {}),
+    sql`DELETE FROM applications WHERE "jobSeekerId" = ${userId}`.catch(() => {}),
+    sql`DELETE FROM refresh_tokens WHERE "userId" = ${userId}`.catch(() => {}),
+    sql`DELETE FROM password_reset_tokens WHERE "userId" = ${userId}`.catch(() => {}),
+    sql`DELETE FROM email_verification_tokens WHERE "userId" = ${userId}`.catch(() => {}),
+    sql`DELETE FROM work_experiences WHERE "jobSeekerId" = ${userId}`.catch(() => {}),
+    sql`DELETE FROM education WHERE "jobSeekerId" = ${userId}`.catch(() => {}),
+  ]);
 
-  // For employer users: cascade-delete their jobs before removing the employer profile
+  // job_seeker_skills must go before profiles
+  await sql`DELETE FROM job_seeker_skills WHERE "jobSeekerId" IN (SELECT id FROM job_seeker_profiles WHERE "userId" = ${userId})`.catch(() => {});
+  await sql`DELETE FROM job_seeker_profiles WHERE "userId" = ${userId}`.catch(() => {});
+
+  // Employer cascade
   const empProfile = await sql`SELECT id FROM employer_profiles WHERE "userId" = ${userId} LIMIT 1`;
   if (empProfile.length) {
     const epId = String(empProfile[0].id);
-    await sql`DELETE FROM job_skills WHERE "jobId" IN (SELECT id FROM jobs WHERE "employerId" = ${epId})`.catch(() => {});
-    await sql`DELETE FROM applications WHERE "jobId" IN (SELECT id FROM jobs WHERE "employerId" = ${epId})`.catch(() => {});
-    await sql`DELETE FROM saved_jobs WHERE "jobId" IN (SELECT id FROM jobs WHERE "employerId" = ${epId})`.catch(() => {});
+    await Promise.all([
+      sql`DELETE FROM job_skills WHERE "jobId" IN (SELECT id FROM jobs WHERE "employerId" = ${epId})`.catch(() => {}),
+      sql`DELETE FROM applications WHERE "jobId" IN (SELECT id FROM jobs WHERE "employerId" = ${epId})`.catch(() => {}),
+      sql`DELETE FROM saved_jobs WHERE "jobId" IN (SELECT id FROM jobs WHERE "employerId" = ${epId})`.catch(() => {}),
+    ]);
     await sql`DELETE FROM jobs WHERE "employerId" = ${epId}`.catch(() => {});
   }
-
-  await sql`DELETE FROM employer_profiles WHERE "userId" = ${userId}`;
+  await sql`DELETE FROM employer_profiles WHERE "userId" = ${userId}`.catch(() => {});
   await sql`DELETE FROM users WHERE id = ${userId}`;
 
   return NextResponse.json({ success: true });
