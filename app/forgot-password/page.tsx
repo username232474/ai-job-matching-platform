@@ -47,7 +47,7 @@ export default function ForgotPasswordPage() {
         <Paper elevation={3} sx={{ p: 4, borderRadius: 3 }}>
           {/* Header */}
           <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <AutoAwesomeIcon sx={{ fontSize: 40, color: '#4f46e5', mb: 1.5 }} />
+            <AutoAwesomeIcon sx={{ fontSize: 40, color: '#0369a1', mb: 1.5 }} />
             <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a' }}>TalentIQ</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>AI Employment Intelligence</Typography>
             <Typography variant="h6" sx={{ fontWeight: 700 }}>Reset your password</Typography>
@@ -58,7 +58,7 @@ export default function ForgotPasswordPage() {
 
           {sent ? (
             <Box sx={{ textAlign: 'center' }}>
-              <EmailIcon sx={{ fontSize: 56, color: '#4f46e5', mb: 2 }} />
+              <EmailIcon sx={{ fontSize: 56, color: '#0369a1', mb: 2 }} />
               <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>Check your inbox</Typography>
               <Typography color="text.secondary" sx={{ mb: 1 }}>
                 We sent a password reset link to:
@@ -91,7 +91,7 @@ export default function ForgotPasswordPage() {
                   type="submit"
                   variant="contained"
                   disabled={loading || !email.trim()}
-                  sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #4f46e5, #7c3aed)' }}
+                  sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #0369a1, #0284c7)' }}
                 >
                   {loading ? <CircularProgress size={22} color="inherit" /> : 'Send reset link'}
                 </Button>

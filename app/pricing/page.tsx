@@ -62,7 +62,7 @@ const employerPlans = [
     name: "Professional",
     price: "$99",
     period: "/month",
-    color: "#4f46e5",
+    color: "#0369a1",
     bgColor: "#eff6ff",
     features: {
       jobPosts: "20 / month",
@@ -82,7 +82,7 @@ const employerPlans = [
     name: "Enterprise",
     price: "Custom",
     period: "",
-    color: "#7c3aed",
+    color: "#0284c7",
     bgColor: "#faf5ff",
     features: {
       jobPosts: "Unlimited",
@@ -197,7 +197,7 @@ export default function PricingPage() {
         <SectionWrapper delay={0.1}>
           <Box sx={{ mb: 8 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 1, justifyContent: "center" }}>
-              <BusinessIcon sx={{ fontSize: 32, color: "#4f46e5" }} />
+              <BusinessIcon sx={{ fontSize: 32, color: "#0369a1" }} />
               <Typography variant="h4" sx={{ fontWeight: 800 }}>For Employers</Typography>
             </Box>
             <Typography sx={{ color: "#64748b", textAlign: "center", mb: 5 }}>Scale your hiring with AI-powered recruitment tools</Typography>
@@ -268,7 +268,7 @@ export default function PricingPage() {
                           color: plan.popular ? "white" : plan.color,
                           fontWeight: 700,
                           py: 1.5,
-                          "&:hover": { bgcolor: plan.popular ? "#4338ca" : `${plan.color}11` },
+                          "&:hover": { bgcolor: plan.popular ? "#075985" : `${plan.color}11` },
                         }}
                       >
                         {plan.cta}
@@ -341,7 +341,7 @@ export default function PricingPage() {
             <Typography sx={{ color: "rgba(255,255,255,0.7)", mb: 4 }}>Our team is happy to walk you through the right plan for your needs.</Typography>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "center" }}>
               <Button variant="contained" size="large" onClick={() => router.push("/contact")}
-                sx={{ bgcolor: "#4f46e5", px: 5, fontWeight: 700, "&:hover": { bgcolor: "#4338ca" } }}>
+                sx={{ bgcolor: "#0369a1", px: 5, fontWeight: 700, "&:hover": { bgcolor: "#075985" } }}>
                 Talk to Sales
               </Button>
               <Button variant="outlined" size="large" onClick={() => router.push("/register")}

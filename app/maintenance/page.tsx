@@ -20,7 +20,7 @@ export default function MaintenancePage() {
           We&apos;ll be back shortly.
         </Typography>
         <Typography variant="caption" color="text.secondary">
-          Contact: <a href="mailto:ayenadistemesgen630@gmail.com" style={{ color: '#4f46e5' }}>ayenadistemesgen630@gmail.com</a>
+          Contact: <a href="mailto:ayenadistemesgen630@gmail.com" style={{ color: '#0369a1' }}>ayenadistemesgen630@gmail.com</a>
         </Typography>
       </Paper>
     </Box>

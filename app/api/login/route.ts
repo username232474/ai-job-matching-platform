@@ -21,9 +21,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
     }
 
-    // DB uses snake_case columns; id is integer serial
     const users = await sql`
-      SELECT id, email, name, role, password_hash, password, is_active, "emailVerified", "mustChangePassword"
+      SELECT id, email, name, role, password, "isActive", "emailVerified", "mustChangePassword"
       FROM users
       WHERE email = ${email}
     `;
@@ -33,12 +32,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
-    if (user.is_active === false) {
+    if (user.isActive === false) {
       return NextResponse.json({ error: 'Account is deactivated' }, { status: 401 });
     }
 
-    // Support both password_hash (original) and password (migration column)
-    const storedHash = user.password_hash || user.password;
+    const storedHash = user.password;
     const isValid = storedHash
       ? await bcrypt.compare(password, String(storedHash))
       : false;
@@ -56,10 +54,9 @@ export async function POST(request: Request) {
     const refreshToken = randomUUID();
     const refreshExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-    // refresh_tokens: id is serial (auto), user_id is integer
-    await sql`DELETE FROM refresh_tokens WHERE user_id = ${user.id}`;
+    await sql`DELETE FROM refresh_tokens WHERE "userId" = ${user.id}`;
     await sql`
-      INSERT INTO refresh_tokens (user_id, token, expires_at, created_at)
+      INSERT INTO refresh_tokens ("userId", token, "expiresAt", "createdAt")
       VALUES (${user.id}, ${refreshToken}, ${refreshExpiresAt.toISOString()}, NOW())
     `;
 

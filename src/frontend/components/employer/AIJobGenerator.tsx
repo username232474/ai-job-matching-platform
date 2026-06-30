@@ -68,7 +68,7 @@ export default function AIJobGenerator() {
     <Box>
       <Paper sx={{ p: 4, mb: 4 }}>
         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <AutoAwesomeIcon sx={{ color: '#4f46e5' }} />
+          <AutoAwesomeIcon sx={{ color: '#0369a1' }} />
           AI Job Description Generator
         </Typography>
         
@@ -123,7 +123,7 @@ export default function AIJobGenerator() {
           startIcon={loading ? <CircularProgress size={20} color="inherit" /> : <AutoAwesomeIcon />}
           onClick={handleGenerate}
           disabled={loading || !jobTitle}
-          sx={{ mt: 3, bgcolor: '#4f46e5' }}
+          sx={{ mt: 3, bgcolor: '#0369a1' }}
         >
           {loading ? 'Generating...' : 'Generate Job Description'}
         </Button>
@@ -192,7 +192,7 @@ export default function AIJobGenerator() {
               sessionStorage.setItem('aiGeneratedJob', JSON.stringify(generated));
               window.location.href = '/jobs/create';
             }}
-            sx={{ mt: 3, bgcolor: '#4f46e5' }}
+            sx={{ mt: 3, bgcolor: '#0369a1' }}
           >
             Use This Template to Post Job
           </Button>

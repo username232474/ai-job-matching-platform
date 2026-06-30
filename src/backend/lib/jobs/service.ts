@@ -8,15 +8,12 @@ import { getUserSkills as fetchUserSkillsFromDb } from '@backend/lib/skills/quer
 import { mapJobRow } from './serialize';
 import type { Job, JobSkill } from '@shared/types/jobs';
 
-// ── Job skills ────────────────────────────────────────────────────────────────
-
 export async function getJobSkills(jobId: string): Promise<JobSkill[]> {
-  // job_skills: job_id, skill_id (both integer references)
   const rows = await sql`
     SELECT s.id, s.name, js.importance
     FROM job_skills js
-    JOIN skills s ON s.id = js.skill_id
-    WHERE js.job_id = ${jobId}
+    JOIN skills s ON s.id = js."skillId"
+    WHERE js."jobId" = ${jobId}
   `;
   return rows.map((r) => ({
     id: String(r.id),
@@ -25,14 +22,11 @@ export async function getJobSkills(jobId: string): Promise<JobSkill[]> {
   }));
 }
 
-// ── Get job by ID ─────────────────────────────────────────────────────────────
-
 export async function getJobById(jobId: string): Promise<Job | null> {
-  // jobs: employer_id, is_active, created_at, updated_at (snake_case)
   const rows = await sql`
-    SELECT j.*, ep.company_name AS employer_company
+    SELECT j.*, ep."companyName" AS employer_company
     FROM jobs j
-    LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+    LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
     WHERE j.id = ${jobId}
   `;
   if (rows.length === 0) return null;
@@ -40,31 +34,25 @@ export async function getJobById(jobId: string): Promise<Job | null> {
   return mapJobRow(rows[0] as Record<string, unknown>, skills);
 }
 
-// ── Job embedding ─────────────────────────────────────────────────────────────
-
 export async function refreshJobEmbedding(jobId: string): Promise<void> {
   const job = await getJobById(jobId);
   if (!job) return;
   const skillText = job.skills.map((s) => s.name).join(', ');
   const text = `${job.title}. ${job.description}. Skills: ${skillText}`;
   const vector = await generateEmbedding(text);
-  // jobs.job_embedding column (snake_case)
   await sql`
-    UPDATE jobs SET job_embedding = ${embeddingToJson(vector)}::vector, updated_at = NOW()
+    UPDATE jobs SET "jobEmbedding" = ${embeddingToJson(vector)}::vector, "updatedAt" = NOW()
     WHERE id = ${jobId}
   `;
 }
 
-// ── Profile embedding ─────────────────────────────────────────────────────────
-
 export async function refreshUserProfileEmbedding(userId: string): Promise<number[]> {
   const profile = await sql`
-    SELECT bio, location FROM job_seeker_profiles WHERE user_id = ${userId}
+    SELECT bio, location FROM job_seeker_profiles WHERE "userId" = ${userId}
   `;
-  // work_experiences: user_id directly (no join needed)
   const experiences = await sql`
-    SELECT position, company, description FROM work_experiences WHERE user_id = ${userId}
-  `;
+    SELECT position, company, description FROM work_experiences WHERE "jobSeekerId" = ${userId}
+  `.catch(() => []);
 
   const userSkillRows = await fetchUserSkillsFromDb(userId);
   const skillText = userSkillRows.length > 0
@@ -80,13 +68,11 @@ export async function refreshUserProfileEmbedding(userId: string): Promise<numbe
   const vector = await generateEmbedding(text);
   await sql`
     UPDATE job_seeker_profiles
-    SET profile_embedding = ${embeddingToJson(vector)}::vector, updated_at = NOW()
-    WHERE user_id = ${userId}
+    SET "profileEmbedding" = ${embeddingToJson(vector)}::vector, "updatedAt" = NOW()
+    WHERE "userId" = ${userId}
   `;
   return vector;
 }
-
-// ── User skills ───────────────────────────────────────────────────────────────
 
 export async function getUserSkills(
   userId: string
@@ -98,8 +84,7 @@ export async function getUserSkills(
       proficiency: r.proficiency ?? 'intermediate',
     }));
   }
-  // Fallback: extract from bio text
-  const seekerProfile = await sql`SELECT bio FROM job_seeker_profiles WHERE user_id = ${userId}`;
+  const seekerProfile = await sql`SELECT bio FROM job_seeker_profiles WHERE "userId" = ${userId}`;
   const bio = String(seekerProfile[0]?.bio ?? '').toLowerCase();
   const allSkills = await sql`SELECT name FROM skills ORDER BY name`;
   return allSkills
@@ -107,27 +92,24 @@ export async function getUserSkills(
     .map((s) => ({ name: String(s.name), proficiency: 'intermediate' }));
 }
 
-// ── Embeddings getters ────────────────────────────────────────────────────────
-
 export async function getJobEmbedding(jobId: string): Promise<number[] | null> {
-  const rows = await sql`SELECT job_embedding FROM jobs WHERE id = ${jobId}`;
-  return embeddingFromJson(rows[0]?.job_embedding as string | null);
+  const rows = await sql`SELECT "jobEmbedding" FROM jobs WHERE id = ${jobId}`;
+  return embeddingFromJson(rows[0]?.jobEmbedding as string | null);
 }
 
 export async function getProfileEmbedding(userId: string): Promise<number[] | null> {
   const rows = await sql`
-    SELECT profile_embedding FROM job_seeker_profiles WHERE user_id = ${userId}
+    SELECT "profileEmbedding" FROM job_seeker_profiles WHERE "userId" = ${userId}
   `;
-  return embeddingFromJson(rows[0]?.profile_embedding as string | null);
+  return embeddingFromJson(rows[0]?.profileEmbedding as string | null);
 }
 
-/** Returns true if user has explicitly marked themselves as having no experience */
 export async function userHasNoExperience(userId: string): Promise<boolean> {
-  const rows = await sql`SELECT has_no_experience FROM job_seeker_profiles WHERE user_id = ${userId} LIMIT 1`;
-  return rows[0]?.has_no_experience === true;
+  const rows = await sql`
+    SELECT "hasNoExperience" FROM job_seeker_profiles WHERE "userId" = ${userId} LIMIT 1
+  `.catch(() => []);
+  return rows[0]?.hasNoExperience === true;
 }
-
-// ── Match score ───────────────────────────────────────────────────────────────
 
 export async function computeMatchScore(
   userId: string,
@@ -143,7 +125,7 @@ export async function computeMatchScore(
 ): Promise<number> {
   const profileEmb = opts.profileEmbedding ?? (await getProfileEmbedding(userId));
   const jobEmbJson = opts.jobEmbeddingJson
-    ?? ((await sql`SELECT job_embedding FROM jobs WHERE id = ${jobId}`)[0]?.job_embedding as string | null);
+    ?? ((await sql`SELECT "jobEmbedding" FROM jobs WHERE id = ${jobId}`)[0]?.jobEmbedding as string | null);
   const jobEmb = jobEmbJson ? embeddingFromJson(jobEmbJson) : null;
 
   let semanticScore = 0;
@@ -167,34 +149,29 @@ export async function computeMatchScore(
   const behavioralScore = await getBehavioralScore(userId, jobId);
   let raw = semanticScore * 0.7 + behavioralScore * 0.3;
 
-  // Boost entry-level jobs for no-experience users so they surface at the top
   const noExp = opts.noExperience ?? (await userHasNoExperience(userId));
   if (noExp) {
     const jobLevel = opts.jobExperienceLevel
-      ?? ((await sql`SELECT experience_level FROM jobs WHERE id = ${jobId}`)[0]?.experience_level as string | null);
+      ?? ((await sql`SELECT "experienceLevel" FROM jobs WHERE id = ${jobId}`)[0]?.experienceLevel as string | null);
     if (jobLevel === 'entry' || jobLevel === 'internship') {
-      raw = Math.min(1, raw + 0.25); // +25 point boost
+      raw = Math.min(1, raw + 0.25);
     }
   }
 
   return usingEmbeddings ? toMatchScore(raw) : Math.round(raw * 100);
 }
 
-// ── Upsert skill by name ──────────────────────────────────────────────────────
-
-export async function upsertSkillByName(skillName: string): Promise<number> {
+export async function upsertSkillByName(skillName: string): Promise<string> {
   const canonicalSkill = canonicalizeSkillName(skillName);
   const existing = await sql`SELECT id FROM skills WHERE name ILIKE ${canonicalSkill}`;
-  if (existing.length > 0) return Number(existing[0].id);
-  // id is serial — don't supply it
-  const [inserted] = await sql`INSERT INTO skills (name) VALUES (${canonicalSkill}) RETURNING id`;
-  return Number(inserted.id);
+  if (existing.length > 0) return String(existing[0].id);
+  const skId = newId('sk');
+  const [inserted] = await sql`INSERT INTO skills (id, name) VALUES (${skId}, ${canonicalSkill}) RETURNING id`;
+  return String(inserted.id);
 }
 
-// ── Create job ────────────────────────────────────────────────────────────────
-
 export async function createJob(jobData: {
-  employerId: string | number;
+  employerId: string;
   title: string;
   description: string;
   location: string;
@@ -209,9 +186,9 @@ export async function createJob(jobData: {
 
   await sql`
     INSERT INTO jobs (
-      id, employer_id, title, description, location,
-      salary_min, salary_max, job_type, experience_level,
-      is_active, created_at, updated_at
+      id, "employerId", title, description, location,
+      "salaryMin", "salaryMax", "jobType", "experienceLevel",
+      "isActive", "createdAt", "updatedAt"
     ) VALUES (
       ${jobId}, ${jobData.employerId}, ${jobData.title}, ${jobData.description}, ${jobData.location},
       ${jobData.salaryMin ?? null}, ${jobData.salaryMax ?? null},
@@ -224,7 +201,7 @@ export async function createJob(jobData: {
     const skillId = await upsertSkillByName(skillName);
     const jsId = newId('js');
     await sql`
-      INSERT INTO job_skills (id, job_id, skill_id, importance)
+      INSERT INTO job_skills (id, "jobId", "skillId", importance)
       VALUES (${jsId}, ${jobId}, ${skillId}, 'required')
       ON CONFLICT DO NOTHING
     `.catch(() => {});
@@ -233,8 +210,6 @@ export async function createJob(jobData: {
   await refreshJobEmbedding(jobId).catch(() => {});
   return { id: jobId, ...jobData };
 }
-
-// ── Update job ────────────────────────────────────────────────────────────────
 
 export async function updateJob(jobId: string, updates: {
   title?: string;
@@ -247,21 +222,21 @@ export async function updateJob(jobId: string, updates: {
   isActive?: boolean;
 }) {
   if (updates.title !== undefined)
-    await sql`UPDATE jobs SET title = ${updates.title}, updated_at = NOW() WHERE id = ${jobId}`;
+    await sql`UPDATE jobs SET title = ${updates.title}, "updatedAt" = NOW() WHERE id = ${jobId}`;
   if (updates.description !== undefined)
-    await sql`UPDATE jobs SET description = ${updates.description}, updated_at = NOW() WHERE id = ${jobId}`;
+    await sql`UPDATE jobs SET description = ${updates.description}, "updatedAt" = NOW() WHERE id = ${jobId}`;
   if (updates.location !== undefined)
-    await sql`UPDATE jobs SET location = ${updates.location}, updated_at = NOW() WHERE id = ${jobId}`;
+    await sql`UPDATE jobs SET location = ${updates.location}, "updatedAt" = NOW() WHERE id = ${jobId}`;
   if (updates.salaryMin !== undefined)
-    await sql`UPDATE jobs SET salary_min = ${updates.salaryMin}, updated_at = NOW() WHERE id = ${jobId}`;
+    await sql`UPDATE jobs SET "salaryMin" = ${updates.salaryMin}, "updatedAt" = NOW() WHERE id = ${jobId}`;
   if (updates.salaryMax !== undefined)
-    await sql`UPDATE jobs SET salary_max = ${updates.salaryMax}, updated_at = NOW() WHERE id = ${jobId}`;
+    await sql`UPDATE jobs SET "salaryMax" = ${updates.salaryMax}, "updatedAt" = NOW() WHERE id = ${jobId}`;
   if (updates.jobType !== undefined)
-    await sql`UPDATE jobs SET job_type = ${updates.jobType}, updated_at = NOW() WHERE id = ${jobId}`;
+    await sql`UPDATE jobs SET "jobType" = ${updates.jobType}, "updatedAt" = NOW() WHERE id = ${jobId}`;
   if (updates.experienceLevel !== undefined)
-    await sql`UPDATE jobs SET experience_level = ${updates.experienceLevel}, updated_at = NOW() WHERE id = ${jobId}`;
+    await sql`UPDATE jobs SET "experienceLevel" = ${updates.experienceLevel}, "updatedAt" = NOW() WHERE id = ${jobId}`;
   if (updates.isActive !== undefined)
-    await sql`UPDATE jobs SET is_active = ${updates.isActive}, updated_at = NOW() WHERE id = ${jobId}`;
+    await sql`UPDATE jobs SET "isActive" = ${updates.isActive}, "updatedAt" = NOW() WHERE id = ${jobId}`;
 
   if (updates.title !== undefined || updates.description !== undefined)
     await refreshJobEmbedding(jobId).catch(() => {});
@@ -269,17 +244,13 @@ export async function updateJob(jobId: string, updates: {
   return { id: jobId, ...updates };
 }
 
-// ── Delete job ────────────────────────────────────────────────────────────────
-
 export async function deleteJob(jobId: string): Promise<boolean> {
-  await sql`DELETE FROM job_skills WHERE job_id = ${jobId}`.catch(() => {});
-  await sql`DELETE FROM applications WHERE job_id = ${jobId}`.catch(() => {});
-  await sql`DELETE FROM saved_jobs WHERE job_id = ${jobId}`.catch(() => {});
+  await sql`DELETE FROM job_skills WHERE "jobId" = ${jobId}`.catch(() => {});
+  await sql`DELETE FROM applications WHERE "jobId" = ${jobId}`.catch(() => {});
+  await sql`DELETE FROM saved_jobs WHERE "jobId" = ${jobId}`.catch(() => {});
   const result = await sql`DELETE FROM jobs WHERE id = ${jobId} RETURNING id`;
   return result.length > 0;
 }
-
-// ── Search jobs ───────────────────────────────────────────────────────────────
 
 export async function searchJobs(filters: {
   search?: string;
@@ -295,11 +266,11 @@ export async function searchJobs(filters: {
   const offset = (page - 1) * limit;
 
   let rows = await sql`
-    SELECT j.*, ep.company_name AS company
+    SELECT j.*, ep."companyName" AS company
     FROM jobs j
-    LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-    WHERE j.is_active = true
-    ORDER BY j.created_at DESC
+    LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+    WHERE j."isActive" = true
+    ORDER BY j."createdAt" DESC
     LIMIT ${limit * 3} OFFSET ${offset}
   `;
 
@@ -314,42 +285,38 @@ export async function searchJobs(filters: {
     const loc = filters.location.toLowerCase();
     rows = rows.filter((j) => String(j.location ?? '').toLowerCase().includes(loc));
   }
-  if (filters.jobType) rows = rows.filter((j) => String(j.job_type ?? '') === filters.jobType);
-  if (filters.minSalary) rows = rows.filter((j) => Number(j.salary_min ?? 0) >= filters.minSalary!);
-  if (filters.maxSalary) rows = rows.filter((j) => Number(j.salary_max ?? Infinity) <= filters.maxSalary!);
+  if (filters.jobType) rows = rows.filter((j) => String(j.jobType ?? '') === filters.jobType);
+  if (filters.minSalary) rows = rows.filter((j) => Number(j.salaryMin ?? 0) >= filters.minSalary!);
+  if (filters.maxSalary) rows = rows.filter((j) => Number(j.salaryMax ?? Infinity) <= filters.maxSalary!);
 
   const total = rows.length;
   return { jobs: rows.slice(0, limit), total, page, limit, totalPages: Math.ceil(total / limit) };
 }
 
-// ── Get jobs by employer ──────────────────────────────────────────────────────
-
 export async function getJobsByEmployer(
-  employerProfileId: string | number,
+  employerProfileId: string,
   options?: { limit?: number; offset?: number }
 ) {
   return sql`
     SELECT j.*, COUNT(DISTINCT a.id)::int AS applicant_count
     FROM jobs j
-    LEFT JOIN applications a ON j.id = a.job_id
-    WHERE j.employer_id = ${employerProfileId}
+    LEFT JOIN applications a ON j.id = a."jobId"
+    WHERE j."employerId" = ${employerProfileId}
     GROUP BY j.id
-    ORDER BY j.created_at DESC
+    ORDER BY j."createdAt" DESC
     LIMIT ${options?.limit ?? 100}
     OFFSET ${options?.offset ?? 0}
   `;
 }
 
-// ── Employer job stats ────────────────────────────────────────────────────────
-
-export async function getEmployerJobStats(employerProfileId: string | number) {
+export async function getEmployerJobStats(employerProfileId: string) {
   const result = await sql`
     SELECT
-      COUNT(*)::int                                          AS total_jobs,
-      SUM(CASE WHEN is_active = true  THEN 1 ELSE 0 END)::int AS active_jobs,
-      SUM(CASE WHEN is_active = false THEN 1 ELSE 0 END)::int AS closed_jobs
+      COUNT(*)::int AS total_jobs,
+      SUM(CASE WHEN "isActive" = true  THEN 1 ELSE 0 END)::int AS active_jobs,
+      SUM(CASE WHEN "isActive" = false THEN 1 ELSE 0 END)::int AS closed_jobs
     FROM jobs
-    WHERE employer_id = ${employerProfileId}
+    WHERE "employerId" = ${employerProfileId}
   `;
   return result[0] ?? { total_jobs: 0, active_jobs: 0, closed_jobs: 0 };
 }

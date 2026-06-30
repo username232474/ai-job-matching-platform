@@ -54,8 +54,8 @@ const faqs: { id: string; q: string; a: string; category: Category }[] = [
 const categories: { id: Category; label: string; icon: React.ReactNode; color: string }[] = [
   { id: "all", label: "All Questions", icon: null, color: "#64748b" },
   { id: "seekers", label: "For Job Seekers", icon: <PersonIcon fontSize="small" />, color: "#22c55e" },
-  { id: "employers", label: "For Employers", icon: <BusinessIcon fontSize="small" />, color: "#4f46e5" },
-  { id: "technical", label: "Technical", icon: <BuildIcon fontSize="small" />, color: "#7c3aed" },
+  { id: "employers", label: "For Employers", icon: <BusinessIcon fontSize="small" />, color: "#0369a1" },
+  { id: "technical", label: "Technical", icon: <BuildIcon fontSize="small" />, color: "#0284c7" },
   { id: "privacy", label: "Privacy & Security", icon: <SecurityIcon fontSize="small" />, color: "#ea580c" },
   { id: "billing", label: "Pricing & Billing", icon: <PaymentIcon fontSize="small" />, color: "#059669" },
 ];
@@ -152,7 +152,7 @@ export default function FAQPage() {
               <Box sx={{ textAlign: "center", py: 8 }}>
                 <Typography variant="h6" sx={{ color: "#64748b", mb: 2 }}>No questions found</Typography>
                 <Button variant="contained" onClick={() => { setSearch(""); setActiveCategory("all"); }}
-                  sx={{ bgcolor: "#4f46e5", "&:hover": { bgcolor: "#4338ca" } }}>
+                  sx={{ bgcolor: "#0369a1", "&:hover": { bgcolor: "#075985" } }}>
                   Clear Filters
                 </Button>
               </Box>
@@ -201,7 +201,7 @@ export default function FAQPage() {
             Can't find the answer you're looking for? Our support team is happy to help.
           </Typography>
           <Button variant="contained" size="large" onClick={() => router.push("/contact")}
-            sx={{ bgcolor: "#4f46e5", px: 5, fontWeight: 700, "&:hover": { bgcolor: "#4338ca" } }}>
+            sx={{ bgcolor: "#0369a1", px: 5, fontWeight: 700, "&:hover": { bgcolor: "#075985" } }}>
             Contact Support
           </Button>
         </Box>

@@ -17,9 +17,14 @@ import {
   ListItem,
   ListItemText,
   Divider,
+  Drawer,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import MenuIcon from '@mui/icons-material/Menu';
+import CloseIcon from '@mui/icons-material/Close';
 import { fetchNotifications, markNotificationsAsRead, clearAllNotifications, NotificationItem } from '@frontend/lib/api/notifications';
 import { BRAND, brandGradient } from '@frontend/lib/theme/brand';
 import { AICopilot } from '@/components/chat/AICopilot';
@@ -38,6 +43,9 @@ export function AppShell({
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notifAnchorEl, setNotifAnchorEl] = useState<HTMLButtonElement | null>(null);
@@ -112,18 +120,40 @@ export function AppShell({
   const unreadCount = notifications.filter((n) => !n.isRead).length;
   const popoverOpen = Boolean(notifAnchorEl);
 
-  const nav = (path: string, label: string) => (
+  const nav = (path: string, label: string, onClick?: () => void) => (
     <Button
       color="inherit"
-      onClick={() => router.push(path)}
+      onClick={() => { router.push(path); onClick?.(); }}
       sx={{
         mr: 1,
         fontWeight: pathname.startsWith(path) ? 700 : 400,
         textDecoration: pathname.startsWith(path) ? 'underline' : 'none',
+        justifyContent: 'flex-start',
       }}
     >
       {label}
     </Button>
+  );
+
+  const navLinks = (onClose?: () => void) => (
+    <>
+      {user?.role === 'job_seeker' && nav('/dashboard', 'Dashboard', onClose)}
+      {user?.role === 'job_seeker' && nav('/jobs', 'Jobs', onClose)}
+      {user?.role === 'job_seeker' && nav('/saved-jobs', 'Saved', onClose)}
+      {user?.role === 'job_seeker' && nav('/applications', 'Applications', onClose)}
+      {user?.role === 'job_seeker' && nav('/profile', 'Profile', onClose)}
+      {user?.role === 'employer' && nav('/employer/dashboard', 'Dashboard', onClose)}
+      {user?.role === 'employer' && nav('/employer/jobs', 'Manage jobs', onClose)}
+      {user?.role === 'employer' && nav('/jobs/create', 'Post job', onClose)}
+      {user?.role === 'employer' && nav('/profile', 'Profile', onClose)}
+      {user?.role === 'admin' && nav('/admin', 'Admin', onClose)}
+      {user?.role === 'admin' && nav('/admin/users', 'Users', onClose)}
+      {user?.role === 'admin' && nav('/admin/jobs', 'Jobs', onClose)}
+      {user?.role === 'admin' && nav('/jobs/create', 'Post job', onClose)}
+      {user?.role === 'admin' && nav('/admin/ai', 'AI Engine', onClose)}
+      {user?.role === 'admin' && nav('/admin/audit', 'Audit', onClose)}
+      {user?.role === 'admin' && nav('/admin/settings', 'Settings', onClose)}
+    </>
   );
 
   return (
@@ -148,49 +178,53 @@ export function AppShell({
               </Typography>
             </Box>
           </Box>
-          {/* Job seeker nav */}
-          {user.role === 'job_seeker' && nav('/dashboard', 'Dashboard')}
-          {user.role === 'job_seeker' && nav('/jobs', 'Jobs')}
-          {user.role === 'job_seeker' && nav('/saved-jobs', 'Saved')}
-          {user.role === 'job_seeker' && nav('/applications', 'Applications')}
-          {user.role === 'job_seeker' && nav('/profile', 'Profile')}
+          {/* Desktop nav */}
+          <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center' }}>
+            {navLinks()}
+            <ThemeToggle />
+            <IconButton color="inherit" onClick={handleNotifClick} sx={{ mr: 1 }} aria-label="Notifications">
+              <Badge badgeContent={unreadCount} color="error"><NotificationsIcon /></Badge>
+            </IconButton>
+            <Typography variant="body2" sx={{ mr: 2, opacity: 0.9 }}>{user.name}</Typography>
+            <Button color="inherit" onClick={logout}>Logout</Button>
+          </Box>
 
-          {/* Employer nav */}
-          {user.role === 'employer' && nav('/employer/dashboard', 'Dashboard')}
-          {user.role === 'employer' && nav('/employer/jobs', 'Manage jobs')}
-          {user.role === 'employer' && nav('/jobs/create', 'Post job')}
-          {user.role === 'employer' && nav('/profile', 'Profile')}
-
-          {/* Admin nav */}
-          {user.role === 'admin' && nav('/admin', 'Admin')}
-          {user.role === 'admin' && nav('/admin/users', 'Users')}
-          {user.role === 'admin' && nav('/admin/jobs', 'Jobs')}
-          {user.role === 'admin' && nav('/jobs/create', 'Post job')}
-          {user.role === 'admin' && nav('/admin/ai', 'AI Engine')}
-          {user.role === 'admin' && nav('/admin/audit', 'Audit')}
-          {user.role === 'admin' && nav('/admin/settings', 'Settings')}
-          
-          <ThemeToggle />
-
-          <IconButton
-            color="inherit"
-            onClick={handleNotifClick}
-            sx={{ mr: 1 }}
-            aria-label="Notifications"
-          >
-            <Badge badgeContent={unreadCount} color="error">
-              <NotificationsIcon />
-            </Badge>
-          </IconButton>
-
-          <Typography variant="body2" sx={{ mr: 2, opacity: 0.9 }}>
-            {user.name}
-          </Typography>
-          <Button color="inherit" onClick={logout}>
-            Logout
-          </Button>
+          {/* Mobile: notifications + hamburger */}
+          <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center', gap: 0.5 }}>
+            <IconButton color="inherit" onClick={handleNotifClick} aria-label="Notifications">
+              <Badge badgeContent={unreadCount} color="error"><NotificationsIcon /></Badge>
+            </IconButton>
+            <IconButton color="inherit" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+              <MenuIcon />
+            </IconButton>
+          </Box>
         </Toolbar>
       </AppBar>
+
+      {/* Mobile drawer */}
+      <Drawer
+        anchor="right"
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        slotProps={{ paper: { sx: { width: 260, background: brandGradient } } }}
+      >
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 2 }}>
+          <Typography variant="h6" sx={{ fontWeight: 800, color: '#fff' }}>{BRAND.name}</Typography>
+          <IconButton sx={{ color: '#fff' }} onClick={() => setMobileOpen(false)}>
+            <CloseIcon />
+          </IconButton>
+        </Box>
+        <Divider sx={{ borderColor: 'rgba(255,255,255,0.2)' }} />
+        <Box sx={{ display: 'flex', flexDirection: 'column', p: 1 }}>
+          {navLinks(() => setMobileOpen(false))}
+          <Divider sx={{ borderColor: 'rgba(255,255,255,0.2)', my: 1 }} />
+          <Typography variant="body2" sx={{ px: 1, py: 0.5, color: 'rgba(255,255,255,0.8)' }}>{user.name}</Typography>
+          <Button color="inherit" onClick={() => { logout(); setMobileOpen(false); }} sx={{ justifyContent: 'flex-start' }}>
+            Logout
+          </Button>
+        </Box>
+      </Drawer>
+
       <Box
         component="main"
         sx={{

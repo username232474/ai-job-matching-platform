@@ -5,14 +5,14 @@ const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KE
 const FROM_EMAIL = process.env.FROM_EMAIL ?? 'TalentIQ <onboarding@resend.dev>';
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 const BRAND = 'TalentIQ';
-const BRAND_COLOR = '#4f46e5';
+const BRAND_COLOR = '#0369a1';
 
 // ─── Base layout ─────────────────────────────────────────────────────────────
 
 function layout(content: string): string {
   return `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#ffffff">
-      <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:24px 32px;border-radius:8px 8px 0 0">
+      <div style="background:linear-gradient(135deg,#0369a1,#0284c7);padding:24px 32px;border-radius:8px 8px 0 0">
         <h1 style="color:white;margin:0;font-size:24px;font-weight:800">${BRAND}</h1>
         <p style="color:rgba(255,255,255,0.8);margin:4px 0 0;font-size:13px">AI Employment Intelligence</p>
       </div>

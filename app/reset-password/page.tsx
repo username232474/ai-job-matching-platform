@@ -61,7 +61,7 @@ function ResetPasswordForm() {
       <Container maxWidth="sm">
         <Paper elevation={3} sx={{ p: 4, borderRadius: 3 }}>
           <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <AutoAwesomeIcon sx={{ fontSize: 40, color: '#4f46e5', mb: 1.5 }} />
+            <AutoAwesomeIcon sx={{ fontSize: 40, color: '#0369a1', mb: 1.5 }} />
             <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a' }}>TalentIQ</Typography>
             <Typography variant="body2" color="text.secondary">AI Employment Intelligence</Typography>
           </Box>
@@ -78,7 +78,7 @@ function ResetPasswordForm() {
           ) : (
             <>
               <Box sx={{ textAlign: 'center', mb: 3 }}>
-                <LockResetIcon sx={{ fontSize: 40, color: '#4f46e5', mb: 1 }} />
+                <LockResetIcon sx={{ fontSize: 40, color: '#0369a1', mb: 1 }} />
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>Set a new password</Typography>
                 <Typography variant="body2" color="text.secondary">Must be at least 8 characters.</Typography>
               </Box>
@@ -103,7 +103,7 @@ function ResetPasswordForm() {
                 <Button
                   fullWidth type="submit" variant="contained"
                   disabled={loading || !token || !password || !confirm || mismatch || weak}
-                  sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #4f46e5, #7c3aed)' }}
+                  sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #0369a1, #0284c7)' }}
                 >
                   {loading ? <CircularProgress size={22} color="inherit" /> : 'Update password'}
                 </Button>

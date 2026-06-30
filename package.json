@@ -17,6 +17,7 @@
     "env:check": "node src/scripts/ensure-env.mjs",
     "setup:demo": "node src/scripts/ensure-env.mjs && node src/scripts/setup-demo.mjs",
     "test": "vitest",
+    "test:platform": "node src/scripts/platform-test.mjs",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
     "backup": "node src/scripts/backup-database.mjs",

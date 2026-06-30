@@ -800,7 +800,7 @@ export default function OnboardingPage() {
           gap: 1.5,
         }}
       >
-        <WorkIcon sx={{ color: '#4f46e5', fontSize: 28 }} />
+        <WorkIcon sx={{ color: '#0369a1', fontSize: 28 }} />
         <Typography variant="h6" sx={{ fontWeight: 800, color: '#1e293b' }}>
           AI Job Match
         </Typography>
@@ -906,7 +906,7 @@ export default function OnboardingPage() {
                 saving ? <CircularProgress size={16} color="inherit" /> : undefined
               }
               sx={{
-                background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
+                background: 'linear-gradient(135deg, #0369a1, #0284c7)',
                 px: 4,
               }}
             >

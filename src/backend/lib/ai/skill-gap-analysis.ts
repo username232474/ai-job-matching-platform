@@ -42,11 +42,10 @@ export class SkillGapAnalysisService {
     const userSkillNames = await getUserSkillNames(userId);
     const userSkillsLower = userSkillNames.map((n) => n.toLowerCase());
 
-    // Get job required skills — snake_case: job_id, skill_id
     const jobSkillRows = await sql`
       SELECT s.name, js.importance FROM job_skills js
-      JOIN skills s ON s.id = js.skill_id
-      WHERE js.job_id = ${jobId}
+      JOIN skills s ON s.id = js."skillId"
+      WHERE js."jobId" = ${jobId}
     `.catch(() => []);
 
     const jobSkills = jobSkillRows.map((s) => ({
@@ -106,8 +105,13 @@ export class SkillGapAnalysisService {
   ): string[] {
     const r: string[] = [];
 
-    if (missingSkills.length === 0 && partialSkills.length === 0) {
+    if (missingSkills.length === 0 && partialSkills.length === 0 && overallScore > 0) {
       r.push('🎯 You meet all the requirements — apply with confidence!');
+      return r;
+    }
+
+    if (overallScore === 0 || (missingSkills.length === 0 && partialSkills.length === 0 && overallScore === 0)) {
+      r.push('📝 Complete your profile with skills and experience to see your match score.');
       return r;
     }
 

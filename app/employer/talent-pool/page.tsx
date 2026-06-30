@@ -170,7 +170,7 @@ export default function EmployerTalentPoolPage() {
             <Card key={c.seeker_id} sx={{ border:'1px solid #e2e8f0', borderRadius:2 }}>
               <CardContent>
                 <Box sx={{ display:'flex', alignItems:'center', gap:1.5, mb:1.5 }}>
-                  <Avatar sx={{ bgcolor:'#4f46e5', width:40, height:40, fontSize:14, fontWeight:700 }}>
+                  <Avatar sx={{ bgcolor:'#0369a1', width:40, height:40, fontSize:14, fontWeight:700 }}>
                     {initials(c.seeker_name)}
                   </Avatar>
                   <Box sx={{ flex:1, minWidth:0 }}>

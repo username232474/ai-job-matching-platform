@@ -208,7 +208,7 @@ export default function SettingsPage() {
       {/* Account Information */}
       <Paper sx={{ p: 4, mb: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-          <PersonIcon sx={{ color: '#4f46e5' }} />
+          <PersonIcon sx={{ color: '#0369a1' }} />
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
             Account Information
           </Typography>
@@ -244,7 +244,7 @@ export default function SettingsPage() {
       {/* Notification Settings */}
       <Paper sx={{ p: 4, mb: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-          <NotificationsIcon sx={{ color: '#4f46e5' }} />
+          <NotificationsIcon sx={{ color: '#0369a1' }} />
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
             Notification Preferences
           </Typography>
@@ -298,7 +298,7 @@ export default function SettingsPage() {
           startIcon={<SaveIcon />}
           onClick={saveNotificationSettings}
           disabled={loading}
-          sx={{ mt: 3, bgcolor: '#4f46e5' }}
+          sx={{ mt: 3, bgcolor: '#0369a1' }}
         >
           Save Notification Settings
         </Button>
@@ -307,7 +307,7 @@ export default function SettingsPage() {
       {/* Privacy Settings */}
       <Paper sx={{ p: 4, mb: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-          <PrivacyTipIcon sx={{ color: '#4f46e5' }} />
+          <PrivacyTipIcon sx={{ color: '#0369a1' }} />
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
             Privacy & Security
           </Typography>
@@ -346,7 +346,7 @@ export default function SettingsPage() {
           startIcon={<SaveIcon />}
           onClick={savePrivacySettings}
           disabled={loading}
-          sx={{ mt: 3, bgcolor: '#4f46e5' }}
+          sx={{ mt: 3, bgcolor: '#0369a1' }}
         >
           Save Privacy Settings
         </Button>
@@ -355,7 +355,7 @@ export default function SettingsPage() {
       {/* Change Password */}
       <Paper sx={{ p: 4, mb: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-          <PasswordIcon sx={{ color: '#4f46e5' }} />
+          <PasswordIcon sx={{ color: '#0369a1' }} />
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
             Change Password
           </Typography>
@@ -392,7 +392,7 @@ export default function SettingsPage() {
           startIcon={<SaveIcon />}
           onClick={changePassword}
           disabled={loading || !currentPassword || !newPassword}
-          sx={{ mt: 3, bgcolor: '#4f46e5' }}
+          sx={{ mt: 3, bgcolor: '#0369a1' }}
         >
           Change Password
         </Button>
@@ -401,7 +401,7 @@ export default function SettingsPage() {
       {/* GDPR Data Rights */}
       <Paper sx={{ p: 4, mb: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-          <PrivacyTipIcon sx={{ color: '#4f46e5' }} />
+          <PrivacyTipIcon sx={{ color: '#0369a1' }} />
           <Typography variant="h6" sx={{ fontWeight: 600 }}>Data Rights (GDPR)</Typography>
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>

@@ -26,15 +26,15 @@ const subjects = [
 ];
 
 const contactInfo = [
-  { icon: <EmailIcon sx={{ fontSize: 28 }} />, label: "Email", value: "ayenadistemesgen630@gmail.com", sub: "We reply within 24 hours", color: "#4f46e5" },
+  { icon: <EmailIcon sx={{ fontSize: 28 }} />, label: "Email", value: "ayenadistemesgen630@gmail.com", sub: "We reply within 24 hours", color: "#0369a1" },
   { icon: <PhoneIcon sx={{ fontSize: 28 }} />, label: "Phone", value: "+251 11 123 4567", sub: "Mon–Fri, 9AM–6PM EAT", color: "#22c55e" },
-  { icon: <LocationOnIcon sx={{ fontSize: 28 }} />, label: "Office", value: "Addis Ababa, Ethiopia", sub: "iCog Labs Campus, Bole", color: "#7c3aed" },
+  { icon: <LocationOnIcon sx={{ fontSize: 28 }} />, label: "Office", value: "Addis Ababa, Ethiopia", sub: "iCog Labs Campus, Bole", color: "#0284c7" },
   { icon: <ChatIcon sx={{ fontSize: 28 }} />, label: "Live Chat", value: "Available in the app", sub: "Typical response: 5 min", color: "#ea580c" },
 ];
 
 const supportTypes = [
-  { icon: <SupportAgentIcon sx={{ color: "#4f46e5", fontSize: 30 }} />, title: "Job Seeker Support", desc: "Help with your profile, applications, or AI matching.", tag: "Free support" },
-  { icon: <BusinessIcon sx={{ color: "#7c3aed", fontSize: 30 }} />, title: "Employer Sales", desc: "Questions about plans, pricing, and custom solutions.", tag: "Talk to sales" },
+  { icon: <SupportAgentIcon sx={{ color: "#0369a1", fontSize: 30 }} />, title: "Job Seeker Support", desc: "Help with your profile, applications, or AI matching.", tag: "Free support" },
+  { icon: <BusinessIcon sx={{ color: "#0284c7", fontSize: 30 }} />, title: "Employer Sales", desc: "Questions about plans, pricing, and custom solutions.", tag: "Talk to sales" },
 ];
 
 export default function ContactPage() {
@@ -140,7 +140,7 @@ export default function ContactPage() {
                         <Button
                           type="submit" variant="contained" size="large" fullWidth
                           disabled={loading}
-                          sx={{ bgcolor: "#4f46e5", py: 1.6, fontWeight: 700, fontSize: "1rem", "&:hover": { bgcolor: "#4338ca" } }}
+                          sx={{ bgcolor: "#0369a1", py: 1.6, fontWeight: 700, fontSize: "1rem", "&:hover": { bgcolor: "#075985" } }}
                         >
                           {loading ? <CircularProgress size={24} sx={{ color: "white" }} /> : "Send Message"}
                         </Button>
@@ -177,7 +177,7 @@ export default function ContactPage() {
                       <Box>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.3 }}>
                           <Typography sx={{ fontWeight: 700 }}>{s.title}</Typography>
-                          <Chip label={s.tag} size="small" sx={{ fontSize: "0.7rem", height: 20, bgcolor: "#eff6ff", color: "#4f46e5", fontWeight: 600 }} />
+                          <Chip label={s.tag} size="small" sx={{ fontSize: "0.7rem", height: 20, bgcolor: "#eff6ff", color: "#0369a1", fontWeight: 600 }} />
                         </Box>
                         <Typography variant="body2" sx={{ color: "#64748b" }}>{s.desc}</Typography>
                       </Box>

@@ -187,7 +187,7 @@ export default function ApplicationsPage() {
               py: 1.5,
               px: 4,
               borderRadius: 2,
-              background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+              background: 'linear-gradient(135deg, #0369a1 0%, #0284c7 100%)',
             }}
           >
             Browse Jobs

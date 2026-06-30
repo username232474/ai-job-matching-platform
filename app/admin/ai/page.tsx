@@ -146,7 +146,7 @@ export default function AdminAIPage() {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
         <Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
-            <PsychologyIcon sx={{ color: '#7c3aed', fontSize: 32 }} />
+            <PsychologyIcon sx={{ color: '#0284c7', fontSize: 32 }} />
             <Typography variant="h4" sx={{ fontWeight: 800 }}>AI Engine Monitoring</Typography>
           </Box>
           <Typography color="text.secondary">
@@ -179,8 +179,8 @@ export default function AdminAIPage() {
       {metrics && (
         <Grid container spacing={2.5} sx={{ mb: 4 }}>
           {[
-            { label: 'Embeddings Generated', value: metrics.totalEmbeddingsGenerated.toLocaleString(), icon: <AutoAwesomeIcon />, color: '#4f46e5' },
-            { label: 'Matches Calculated', value: metrics.totalMatchesCalculated.toLocaleString(), icon: <SpeedIcon />, color: '#7c3aed' },
+            { label: 'Embeddings Generated', value: metrics.totalEmbeddingsGenerated.toLocaleString(), icon: <AutoAwesomeIcon />, color: '#0369a1' },
+            { label: 'Matches Calculated', value: metrics.totalMatchesCalculated.toLocaleString(), icon: <SpeedIcon />, color: '#0284c7' },
             { label: 'Avg Match Time', value: `${metrics.avgMatchCalculationMs}ms`, icon: <SpeedIcon />, color: '#059669' },
             { label: 'Recommendation Accuracy', value: `${metrics.recommendationAccuracy.toFixed(1)}%`, icon: <PsychologyIcon />, color: '#ea580c' },
             { label: 'Failed Jobs', value: metrics.failedJobs.toString(), icon: <ErrorIcon />, color: metrics.failedJobs > 0 ? '#ef4444' : '#22c55e' },
@@ -204,7 +204,7 @@ export default function AdminAIPage() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Paper sx={{ p: 3, borderRadius: 3, height: '100%' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-              <TuneIcon sx={{ color: '#7c3aed' }} />
+              <TuneIcon sx={{ color: '#0284c7' }} />
               <Typography variant="h6" sx={{ fontWeight: 700 }}>Model Configuration</Typography>
             </Box>
             {metrics && (
@@ -286,7 +286,7 @@ export default function AdminAIPage() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Paper sx={{ p: 3, borderRadius: 3, height: '100%' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-              <StorageIcon sx={{ color: '#4f46e5' }} />
+              <StorageIcon sx={{ color: '#0369a1' }} />
               <Typography variant="h6" sx={{ fontWeight: 700 }}>Job Queues</Typography>
             </Box>
             {monitoring ? (

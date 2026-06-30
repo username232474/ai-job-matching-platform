@@ -176,7 +176,7 @@ export default function EmployerInterviewsPage() {
           <Typography color="text.secondary">Schedule, track, and record feedback for all candidate interviews.</Typography>
         </Box>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => setScheduleOpen(true)}
-          sx={{ bgcolor: '#4f46e5', '&:hover': { bgcolor: '#4338ca' }, fontWeight: 700 }}>
+          sx={{ bgcolor: '#0369a1', '&:hover': { bgcolor: '#075985' }, fontWeight: 700 }}>
           Schedule Interview
         </Button>
       </Box>
@@ -208,9 +208,9 @@ export default function EmployerInterviewsPage() {
       {/* Upcoming Interviews */}
       <Paper sx={{ p: 3, mb: 3, borderRadius: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2.5 }}>
-          <EventIcon sx={{ color: '#4f46e5' }} />
+          <EventIcon sx={{ color: '#0369a1' }} />
           <Typography variant="h6" sx={{ fontWeight: 700 }}>Upcoming Interviews</Typography>
-          <Chip label={`${upcomingInterviews.length} scheduled`} size="small" sx={{ bgcolor: '#eff6ff', color: '#4f46e5', fontWeight: 700 }} />
+          <Chip label={`${upcomingInterviews.length} scheduled`} size="small" sx={{ bgcolor: '#eff6ff', color: '#0369a1', fontWeight: 700 }} />
         </Box>
         {upcomingInterviews.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 4 }}>
@@ -225,7 +225,7 @@ export default function EmployerInterviewsPage() {
                   <Grid container spacing={2} sx={{ alignItems: "center" }}>
                     <Grid size={{ xs: 12, sm: 5 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Avatar sx={{ bgcolor: '#eff6ff', color: '#4f46e5' }}><PersonIcon /></Avatar>
+                        <Avatar sx={{ bgcolor: '#eff6ff', color: '#0369a1' }}><PersonIcon /></Avatar>
                         <Box>
                           <Typography sx={{ fontWeight: 700 }}>{iv.candidateName}</Typography>
                           <Typography variant="body2" color="text.secondary">{iv.jobTitle}</Typography>
@@ -242,8 +242,8 @@ export default function EmployerInterviewsPage() {
                         </Typography>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                        {iv.type === 'video' && <VideocamIcon sx={{ fontSize: 16, color: '#7c3aed' }} />}
-                        <Chip label={iv.type} size="small" sx={{ height: 18, fontSize: '0.7rem', bgcolor: '#f5f3ff', color: '#7c3aed' }} />
+                        {iv.type === 'video' && <VideocamIcon sx={{ fontSize: 16, color: '#0284c7' }} />}
+                        <Chip label={iv.type} size="small" sx={{ height: 18, fontSize: '0.7rem', bgcolor: '#f5f3ff', color: '#0284c7' }} />
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, sm: 3 }}>
@@ -258,7 +258,7 @@ export default function EmployerInterviewsPage() {
                             </Tooltip>
                             <Button size="small" variant="contained" href={iv.meetingLink} target="_blank"
                               startIcon={<OpenInNewIcon sx={{ fontSize: 14 }} />}
-                              sx={{ bgcolor: '#7c3aed', '&:hover': { bgcolor: '#6d28d9' }, fontSize: '0.75rem' }}>
+                              sx={{ bgcolor: '#0284c7', '&:hover': { bgcolor: '#075985' }, fontSize: '0.75rem' }}>
                               Join
                             </Button>
                           </>
@@ -382,7 +382,7 @@ export default function EmployerInterviewsPage() {
           <Button onClick={() => setScheduleOpen(false)}>Cancel</Button>
           <Button variant="contained" onClick={handleSchedule}
             disabled={!newInterview.candidateName || !newInterview.jobTitle || !newInterview.scheduledAt}
-            sx={{ bgcolor: '#4f46e5', '&:hover': { bgcolor: '#4338ca' } }}>
+            sx={{ bgcolor: '#0369a1', '&:hover': { bgcolor: '#075985' } }}>
             Schedule Interview
           </Button>
         </DialogActions>

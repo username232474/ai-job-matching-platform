@@ -1,7 +1,5 @@
 /**
- * Canonical user skill queries.
- * DB uses user_skills table: user_id, skill_id, proficiency, years_of_experience
- * NOTE: job_seeker_skills does NOT exist — use user_skills.
+ * Canonical user skill queries — DB uses job_seeker_skills + job_seeker_profiles (camelCase).
  */
 import { sql } from '@backend/lib/db/client';
 
@@ -19,16 +17,17 @@ export async function getUserSkillNames(userId: string): Promise<string[]> {
 export async function getUserSkills(userId: string): Promise<UserSkillRow[]> {
   try {
     const rows = await sql`
-      SELECT s.name, us.proficiency, us.years_of_experience
-      FROM user_skills us
-      JOIN skills s ON s.id = us.skill_id
-      WHERE us.user_id = ${userId}
+      SELECT s.name, jss.proficiency, jss."yearsOfExperience"
+      FROM job_seeker_skills jss
+      JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"
+      JOIN skills s ON s.id = jss."skillId"
+      WHERE jsp."userId" = ${userId}
       ORDER BY s.name
     `;
     return rows.map((r) => ({
       name: String(r.name),
       proficiency: r.proficiency ? String(r.proficiency) : undefined,
-      yearsOfExperience: r.years_of_experience != null ? Number(r.years_of_experience) : undefined,
+      yearsOfExperience: r.yearsOfExperience != null ? Number(r.yearsOfExperience) : undefined,
     }));
   } catch (e) {
     console.error('getUserSkills error:', e);
@@ -38,7 +37,12 @@ export async function getUserSkills(userId: string): Promise<UserSkillRow[]> {
 
 export async function countUserSkills(userId: string): Promise<number> {
   try {
-    const rows = await sql`SELECT COUNT(*)::int AS c FROM user_skills WHERE user_id = ${userId}`;
+    const rows = await sql`
+      SELECT COUNT(*)::int AS c
+      FROM job_seeker_skills jss
+      JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"
+      WHERE jsp."userId" = ${userId}
+    `;
     return Number(rows[0]?.c ?? 0);
   } catch {
     return 0;

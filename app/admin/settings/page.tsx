@@ -129,7 +129,7 @@ export default function AdminSettingsPage() {
     <AppShell maxWidth="lg">
       <Box sx={{ mb: 4 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
-          <SettingsIcon sx={{ color: '#4f46e5', fontSize: 32 }} />
+          <SettingsIcon sx={{ color: '#0369a1', fontSize: 32 }} />
           <Typography variant="h4" sx={{ fontWeight: 800 }}>Platform Settings</Typography>
         </Box>
         <Typography color="text.secondary">Configure platform behavior, notifications, and feature flags.</Typography>
@@ -140,7 +140,7 @@ export default function AdminSettingsPage() {
         sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #e2e8f0' }}>
         <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <SettingsIcon sx={{ color: '#4f46e5', fontSize: 22 }} />
+            <SettingsIcon sx={{ color: '#0369a1', fontSize: 22 }} />
             <Typography variant="h6" sx={{ fontWeight: 700 }}>General Settings</Typography>
           </Box>
         </AccordionSummary>
@@ -198,7 +198,7 @@ export default function AdminSettingsPage() {
           )}
           <Box sx={{ mt: 3 }}>
             <Button variant="contained" startIcon={<SaveIcon />} onClick={() => handleSave('general')} disabled={loading}
-              sx={{ bgcolor: '#4f46e5', '&:hover': { bgcolor: '#4338ca' } }}>
+              sx={{ bgcolor: '#0369a1', '&:hover': { bgcolor: '#075985' } }}>
               {loading ? 'Saving...' : 'Save General Settings'}
             </Button>
           </Box>
@@ -210,7 +210,7 @@ export default function AdminSettingsPage() {
         sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #e2e8f0' }}>
         <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <NotificationsIcon sx={{ color: '#7c3aed', fontSize: 22 }} />
+            <NotificationsIcon sx={{ color: '#0284c7', fontSize: 22 }} />
             <Typography variant="h6" sx={{ fontWeight: 700 }}>Notification Settings</Typography>
           </Box>
         </AccordionSummary>
@@ -244,7 +244,7 @@ export default function AdminSettingsPage() {
           </Grid>
           <Box sx={{ mt: 3 }}>
             <Button variant="contained" startIcon={<SaveIcon />} onClick={() => handleSave('notifications')} disabled={loading}
-              sx={{ bgcolor: '#7c3aed', '&:hover': { bgcolor: '#6d28d9' } }}>
+              sx={{ bgcolor: '#0284c7', '&:hover': { bgcolor: '#075985' } }}>
               {loading ? 'Saving...' : 'Save Notification Settings'}
             </Button>
           </Box>
@@ -319,9 +319,9 @@ export default function AdminSettingsPage() {
           </Alert>
           <Grid container spacing={2}>
             {[
-              { label: 'Database', value: 'Neon Serverless PostgreSQL', color: '#4f46e5' },
+              { label: 'Database', value: 'Neon Serverless PostgreSQL', color: '#0369a1' },
               { label: 'Vector Extension', value: 'pgvector (enabled)', color: '#22c55e' },
-              { label: 'ORM', value: 'Drizzle ORM v0.45', color: '#7c3aed' },
+              { label: 'ORM', value: 'Drizzle ORM v0.45', color: '#0284c7' },
               { label: 'Cache', value: 'Redis (Upstash / ioredis)', color: '#ea580c' },
               { label: 'Queue', value: 'BullMQ', color: '#059669' },
               { label: 'File Storage', value: 'UploadThing', color: '#0891b2' },

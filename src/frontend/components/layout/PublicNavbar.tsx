@@ -47,7 +47,7 @@ export function PublicNavbar() {
             sx={{ display: "flex", alignItems: "center", cursor: "pointer", gap: 1 }}
             onClick={() => router.push("/")}
           >
-            <WorkIcon sx={{ fontSize: 30, color: "#4f46e5" }} />
+            <WorkIcon sx={{ fontSize: 30, color: "#0369a1" }} />
             <Typography variant="h6" sx={{ fontWeight: 800, color: "#0f172a" }}>
               TalentIQ
             </Typography>
@@ -60,9 +60,9 @@ export function PublicNavbar() {
                 key={link.label}
                 onClick={() => router.push(link.href)}
                 sx={{
-                  color: pathname === link.href ? "#4f46e5" : "#475569",
+                  color: pathname === link.href ? "#0369a1" : "#475569",
                   fontWeight: pathname === link.href ? 700 : 500,
-                  "&:hover": { color: "#4f46e5", bgcolor: "transparent" },
+                  "&:hover": { color: "#0369a1", bgcolor: "transparent" },
                 }}
               >
                 {link.label}
@@ -75,7 +75,7 @@ export function PublicNavbar() {
             <Button
               variant="outlined"
               onClick={() => router.push("/login")}
-              sx={{ borderColor: "#4f46e5", color: "#4f46e5", fontWeight: 600 }}
+              sx={{ borderColor: "#0369a1", color: "#0369a1", fontWeight: 600 }}
             >
               Sign In
             </Button>

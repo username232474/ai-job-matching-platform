@@ -879,7 +879,7 @@ export default function ProfilePage() {
                       </Box>
                       <Button size="small" variant="text"
                         onClick={item.action}
-                        sx={{ color: '#4f46e5', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', fontSize: 12 }}>
+                        sx={{ color: '#0369a1', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', fontSize: 12 }}>
                         {item.btnLabel}
                       </Button>
                     </Box>

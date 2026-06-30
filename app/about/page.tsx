@@ -26,8 +26,8 @@ const SectionWrapper = ({ children, delay = 0 }: { children: React.ReactNode; de
 );
 
 const team = [
-  { name: "Abebe Girma", role: "CEO & Co-Founder", avatar: "AG", color: "#4f46e5", bio: "10+ years in AI and recruitment technology." },
-  { name: "Sara Tesfaye", role: "CTO & Co-Founder", avatar: "ST", color: "#7c3aed", bio: "ML engineer with expertise in NLP and semantic search." },
+  { name: "Abebe Girma", role: "CEO & Co-Founder", avatar: "AG", color: "#0369a1", bio: "10+ years in AI and recruitment technology." },
+  { name: "Sara Tesfaye", role: "CTO & Co-Founder", avatar: "ST", color: "#0284c7", bio: "ML engineer with expertise in NLP and semantic search." },
   { name: "Daniel Bekele", role: "Head of Product", avatar: "DB", color: "#059669", bio: "Built products used by 2M+ users across Africa." },
   { name: "Meron Haile", role: "Head of Design", avatar: "MH", color: "#ea580c", bio: "Passionate about accessible, beautiful interfaces." },
   { name: "Yonas Alemu", role: "Lead Engineer", avatar: "YA", color: "#dc2626", bio: "Full-stack engineer specializing in distributed systems." },
@@ -35,8 +35,8 @@ const team = [
 ];
 
 const values = [
-  { icon: <LightbulbIcon sx={{ fontSize: 36 }} />, title: "Innovation First", description: "We apply cutting-edge AI to solve real employment challenges in emerging markets.", color: "#4f46e5" },
-  { icon: <HandshakeIcon sx={{ fontSize: 36 }} />, title: "Transparency", description: "Every AI recommendation explains its reasoning — no black boxes.", color: "#7c3aed" },
+  { icon: <LightbulbIcon sx={{ fontSize: 36 }} />, title: "Innovation First", description: "We apply cutting-edge AI to solve real employment challenges in emerging markets.", color: "#0369a1" },
+  { icon: <HandshakeIcon sx={{ fontSize: 36 }} />, title: "Transparency", description: "Every AI recommendation explains its reasoning — no black boxes.", color: "#0284c7" },
   { icon: <PublicIcon sx={{ fontSize: 36 }} />, title: "Inclusive Access", description: "Job seeking should be free and fair. AI levels the playing field.", color: "#059669" },
   { icon: <SecurityIcon sx={{ fontSize: 36 }} />, title: "Privacy by Design", description: "Your data is yours. We never sell it. You control what employers see.", color: "#ea580c" },
 ];
@@ -71,7 +71,7 @@ export default function AboutPage() {
         <Container maxWidth="md">
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
             <Box sx={{ display: "flex", justifyContent: "center", mb: 3 }}>
-              <WorkIcon sx={{ fontSize: 56, color: "#4f46e5" }} />
+              <WorkIcon sx={{ fontSize: 56, color: "#0369a1" }} />
             </Box>
             <Typography variant="h2" sx={{ fontWeight: 900, mb: 2, fontSize: { xs: "2rem", md: "3rem" } }}>
               Our Mission: Employment Intelligence for Africa
@@ -83,7 +83,7 @@ export default function AboutPage() {
               variant="contained"
               size="large"
               onClick={() => router.push("/register")}
-              sx={{ bgcolor: "#4f46e5", px: 5, py: 1.5, fontWeight: 700, "&:hover": { bgcolor: "#4338ca" } }}
+              sx={{ bgcolor: "#0369a1", px: 5, py: 1.5, fontWeight: 700, "&:hover": { bgcolor: "#075985" } }}
             >
               Join the Platform
             </Button>
@@ -92,7 +92,7 @@ export default function AboutPage() {
       </Box>
 
       {/* Stats */}
-      <Box sx={{ bgcolor: "#4f46e5", py: 5 }}>
+      <Box sx={{ bgcolor: "#0369a1", py: 5 }}>
         <Container>
           <Grid container spacing={3} sx={{ justifyContent: "center" }}>
             {stats.map((s) => (
@@ -110,7 +110,7 @@ export default function AboutPage() {
         <SectionWrapper>
           <Grid container spacing={6} sx={{ alignItems: "center", mb: 8 }}>
             <Grid size={{ xs: 12, md: 6 }}>
-              <Chip label="Our Story" sx={{ bgcolor: "#eff6ff", color: "#4f46e5", fontWeight: 700, mb: 2 }} />
+              <Chip label="Our Story" sx={{ bgcolor: "#eff6ff", color: "#0369a1", fontWeight: 700, mb: 2 }} />
               <Typography variant="h3" sx={{ fontWeight: 800, mb: 3, lineHeight: 1.3 }}>
                 Built by Africans, for African Talent
               </Typography>
@@ -202,7 +202,7 @@ export default function AboutPage() {
                 <Chip
                   key={tech}
                   label={tech}
-                  sx={{ bgcolor: "#eff6ff", color: "#4f46e5", fontWeight: 600, fontSize: "0.9rem", py: 2.5, px: 1 }}
+                  sx={{ bgcolor: "#eff6ff", color: "#0369a1", fontWeight: 600, fontSize: "0.9rem", py: 2.5, px: 1 }}
                 />
               ))}
             </Box>
@@ -216,7 +216,7 @@ export default function AboutPage() {
             <Typography sx={{ color: "#64748b", mb: 3 }}>AI Job Match has been recognized by leading tech and business publications</Typography>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "center", flexWrap: "wrap" }}>
               {["TechCabal", "Disrupt Africa", "Iceaddis", "Ethiopian Business Review", "Andela Network"].map((pub) => (
-                <Chip key={pub} label={pub} variant="outlined" sx={{ fontWeight: 600, borderColor: "#4f46e5", color: "#4f46e5" }} />
+                <Chip key={pub} label={pub} variant="outlined" sx={{ fontWeight: 600, borderColor: "#0369a1", color: "#0369a1" }} />
               ))}
             </Stack>
           </Card>
@@ -229,11 +229,11 @@ export default function AboutPage() {
             <Typography sx={{ color: "#64748b", mb: 4 }}>Whether you're seeking a job or hiring talent, we're here to help.</Typography>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "center" }}>
               <Button variant="contained" size="large" onClick={() => router.push("/register")}
-                sx={{ bgcolor: "#4f46e5", px: 4, fontWeight: 700, "&:hover": { bgcolor: "#4338ca" } }}>
+                sx={{ bgcolor: "#0369a1", px: 4, fontWeight: 700, "&:hover": { bgcolor: "#075985" } }}>
                 Get Started Free
               </Button>
               <Button variant="outlined" size="large" onClick={() => router.push("/contact")}
-                sx={{ borderColor: "#4f46e5", color: "#4f46e5", px: 4, fontWeight: 700 }}>
+                sx={{ borderColor: "#0369a1", color: "#0369a1", px: 4, fontWeight: 700 }}>
                 Contact Us
               </Button>
             </Stack>

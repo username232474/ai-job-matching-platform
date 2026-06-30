@@ -134,7 +134,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
                 size="small"
                 variant="text"
                 onClick={() => router.push('/profile')}
-                sx={{ mt: 0.5, p: 0, fontSize: 12, color: '#4f46e5', fontWeight: 600 }}
+                sx={{ mt: 0.5, p: 0, fontSize: 12, color: '#0369a1', fontWeight: 600 }}
               >
                 Complete profile →
               </Button>
@@ -182,7 +182,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
         {/* ── Loading placeholder — shown until stats API returns ──────── */}
         {showLoadingPlaceholder && (
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-            <CircularProgress size={28} sx={{ color: '#4f46e5' }} />
+            <CircularProgress size={28} sx={{ color: '#0369a1' }} />
           </Box>
         )}
 
@@ -229,8 +229,8 @@ export function JobSeekerHome({ userName }: { userName: string }) {
               onClick={() => router.push('/onboarding')}
               sx={{
                 mt: 2,
-                background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
-                boxShadow: '0 4px 14px rgba(79,70,229,0.35)',
+                background: 'linear-gradient(135deg, #0369a1, #0284c7)',
+                boxShadow: '0 4px 14px rgba(3,105,161,0.35)',
               }}
               fullWidth
             >
@@ -283,7 +283,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
                   ? `${stats.matchScore}% from your best AI recommendation`
                   : 'Complete your profile to see match scores'
               }
-              accent="#7c3aed"
+              accent="#0284c7"
             />
           </Grid>
           <Grid size={{ xs: 6, sm: 3 }}>
@@ -292,7 +292,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
               value={stats.skillsCount}
               label="Skills on profile"
               hint="Drives semantic ranking"
-              accent="#4f46e5"
+              accent="#0369a1"
             />
           </Grid>
           <Grid size={{ xs: 6, sm: 3 }}>
@@ -319,7 +319,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
             variant="contained"
             startIcon={<SearchIcon />}
             onClick={() => router.push('/jobs')}
-            sx={{ background: brandGradient, boxShadow: '0 4px 14px rgba(79,70,229,0.35)' }}
+            sx={{ background: brandGradient, boxShadow: '0 4px 14px rgba(3,105,161,0.35)' }}
           >
             AI semantic job search
           </Button>
@@ -365,7 +365,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
             <Button
               variant="contained"
               onClick={() => router.push('/onboarding')}
-              sx={{ background: 'linear-gradient(135deg, #4f46e5, #7c3aed)' }}
+              sx={{ background: 'linear-gradient(135deg, #0369a1, #0284c7)' }}
             >
               Get Started
             </Button>

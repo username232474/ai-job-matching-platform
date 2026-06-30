@@ -15,7 +15,6 @@ interface SkillGapAnalysis {
 
 interface Props {
   jobId: string;
-  /** Hide when user is not a job seeker */
   enabled?: boolean;
 }
 
@@ -89,15 +88,7 @@ export function JobMatchInsights({ jobId, enabled = true }: Props) {
     );
   }
 
-  const displayScore = (() => {
-    const skillScore = analysis ? Math.round(analysis.overallMatchScore * 100) : null;
-    if (skillScore != null && matchScore != null) {
-      // Blend: 60% skill-overlap (explainable) + 40% semantic embedding
-      return Math.round(skillScore * 0.6 + matchScore * 0.4);
-    }
-    // Use whichever is available
-    return skillScore ?? matchScore ?? null;
-  })();
+  const displayScore = matchScore;
 
   if (displayScore == null && !analysis) {
     return (
@@ -117,7 +108,7 @@ export function JobMatchInsights({ jobId, enabled = true }: Props) {
           AI match insights
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Hybrid scoring: semantic similarity, keyword overlap, and your activity on the platform.
+          One score from semantic similarity, skill overlap, and your activity on the platform — same as job listings and recommendations.
         </Typography>
         {displayScore != null && (
           <MatchScoreDisplay score={displayScore} size="large" />

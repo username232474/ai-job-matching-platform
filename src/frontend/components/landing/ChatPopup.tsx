@@ -130,8 +130,8 @@ export default function ChatPopup() {
           bottom: 24,
           right: 24,
           zIndex: 1000,
-          bgcolor: '#4f46e5',
-          '&:hover': { bgcolor: '#4338ca', transform: 'scale(1.1)' },
+          bgcolor: '#0369a1',
+          '&:hover': { bgcolor: '#075985', transform: 'scale(1.1)' },
           transition: 'all 0.3s',
           boxShadow: '0 4px 20px rgba(37,99,235,0.4)',
         }}
@@ -165,7 +165,7 @@ export default function ChatPopup() {
         <DialogTitle
           id="chat-dialog-title"
           sx={{
-            bgcolor: '#4f46e5',
+            bgcolor: '#0369a1',
             color: 'white',
             display: 'flex',
             justifyContent: 'space-between',
@@ -214,7 +214,7 @@ export default function ChatPopup() {
                 sx={{
                   p: 1.5,
                   maxWidth: '82%',
-                  bgcolor: msg.isBot ? '#f1f5f9' : '#4f46e5',
+                  bgcolor: msg.isBot ? '#f1f5f9' : '#0369a1',
                   color: msg.isBot ? '#1e293b' : 'white',
                   borderRadius: msg.isBot ? '4px 16px 16px 16px' : '16px 4px 16px 16px',
                 }}
@@ -264,7 +264,7 @@ export default function ChatPopup() {
                   cursor: 'pointer',
                   fontSize: '0.7rem',
                   bgcolor: '#e0e7ff',
-                  color: '#4f46e5',
+                  color: '#0369a1',
                   '&:hover': { bgcolor: '#c7d2fe' },
                 }}
               />
@@ -300,9 +300,9 @@ export default function ChatPopup() {
             color="primary"
             disabled={!message.trim() || isTyping}
             sx={{
-              bgcolor: '#4f46e5',
+              bgcolor: '#0369a1',
               color: 'white',
-              '&:hover': { bgcolor: '#4338ca' },
+              '&:hover': { bgcolor: '#075985' },
               '&:disabled': { bgcolor: '#e2e8f0', color: '#94a3b8' },
               flexShrink: 0,
             }}

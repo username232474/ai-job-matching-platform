@@ -145,14 +145,14 @@ function LoginForm() {
                     type="button"
                     underline="hover"
                     onClick={() => router.push('/forgot-password')}
-                    sx={{ fontSize: 13, color: '#4f46e5' }}
+                    sx={{ fontSize: 13, color: '#0369a1' }}
                   >
                     Forgot password?
                   </Link>
                 </Box>
                 <Button fullWidth type="submit" variant="contained"
                   disabled={loading || !email || !password || !!emailError}
-                  sx={{ mt: 2, mb: 2, py: 1.3, background: 'linear-gradient(135deg, #4f46e5, #7c3aed)', fontWeight: 600 }}>
+                  sx={{ mt: 2, mb: 2, py: 1.3, background: 'linear-gradient(135deg, #0369a1, #0284c7)', fontWeight: 600 }}>
                   {loading ? <CircularProgress size={24} color="inherit" /> : 'Sign In'}
                 </Button>
               </form>
@@ -171,7 +171,7 @@ function LoginForm() {
                   borderColor: '#e2e8f0',
                   color: '#374151',
                   fontWeight: 600,
-                  '&:hover': { borderColor: '#4f46e5', bgcolor: '#f5f3ff' },
+                  '&:hover': { borderColor: '#0369a1', bgcolor: '#f5f3ff' },
                 }}
               >
                 Continue with Google
@@ -180,7 +180,7 @@ function LoginForm() {
               <Box sx={{ mt: 2.5, textAlign: 'center' }}>
                 <Typography variant="body2" color="text.secondary">
                   Don&apos;t have an account?{' '}
-                  <Link component="button" underline="hover" onClick={() => handleTabChange(1)} sx={{ color: '#4f46e5', fontWeight: 600 }}>Sign Up</Link>
+                  <Link component="button" underline="hover" onClick={() => handleTabChange(1)} sx={{ color: '#0369a1', fontWeight: 600 }}>Sign Up</Link>
                 </Typography>
               </Box>
             </>
@@ -206,7 +206,7 @@ function LoginForm() {
                   error={passwordShort} helperText={passwordShort ? 'Password must be at least 6 characters' : 'Minimum 6 characters'} />
                 <Button fullWidth type="submit" variant="contained"
                   disabled={loading || !name.trim() || !!emailError || !email || password.length < 6}
-                  sx={{ mt: 3, mb: 2, py: 1.3, background: 'linear-gradient(135deg, #4f46e5, #7c3aed)', fontWeight: 600 }}>
+                  sx={{ mt: 3, mb: 2, py: 1.3, background: 'linear-gradient(135deg, #0369a1, #0284c7)', fontWeight: 600 }}>
                   {loading ? <CircularProgress size={24} color="inherit" /> : 'Sign Up'}
                 </Button>
               </form>
@@ -225,7 +225,7 @@ function LoginForm() {
                   borderColor: '#e2e8f0',
                   color: '#374151',
                   fontWeight: 600,
-                  '&:hover': { borderColor: '#4f46e5', bgcolor: '#f5f3ff' },
+                  '&:hover': { borderColor: '#0369a1', bgcolor: '#f5f3ff' },
                 }}
               >
                 Continue with Google
@@ -234,7 +234,7 @@ function LoginForm() {
               <Box sx={{ mt: 2.5, textAlign: 'center' }}>
                 <Typography variant="body2" color="text.secondary">
                   Already have an account?{' '}
-                  <Link component="button" underline="hover" onClick={() => handleTabChange(0)} sx={{ color: '#4f46e5', fontWeight: 600 }}>Sign In</Link>
+                  <Link component="button" underline="hover" onClick={() => handleTabChange(0)} sx={{ color: '#0369a1', fontWeight: 600 }}>Sign In</Link>
                 </Typography>
               </Box>
             </>

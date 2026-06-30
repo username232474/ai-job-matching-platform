@@ -118,7 +118,7 @@ function VerifyEmailContent() {
         {/* Brand header */}
         <Box
           sx={{
-            background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
+            background: 'linear-gradient(135deg, #0369a1, #0284c7)',
             mx: -5,
             mt: -5,
             mb: 4,
@@ -140,7 +140,7 @@ function VerifyEmailContent() {
           </>
         ) : (
           <>
-            <MarkEmailReadIcon sx={{ fontSize: 64, color: '#4f46e5', mb: 2 }} />
+            <MarkEmailReadIcon sx={{ fontSize: 64, color: '#0369a1', mb: 2 }} />
             <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>Check your inbox</Typography>
             <Typography color="text.secondary" sx={{ mb: 1 }}>
               We sent a verification link to:
@@ -163,7 +163,7 @@ function VerifyEmailContent() {
           onClick={handleResend}
           disabled={resending || resendCooldown > 0}
           startIcon={resending ? <CircularProgress size={18} color="inherit" /> : <RefreshIcon />}
-          sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #4f46e5, #7c3aed)' }}
+          sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #0369a1, #0284c7)' }}
         >
           {resending
             ? 'Sending...'

@@ -22,9 +22,9 @@ type BlogCategory = "all" | "career" | "industry" | "culture" | "product" | "ai"
 const categories: { id: BlogCategory; label: string; icon: React.ReactNode; color: string }[] = [
   { id: "all", label: "All Posts", icon: null, color: "#64748b" },
   { id: "career", label: "Career Advice", icon: <WorkIcon fontSize="small" />, color: "#22c55e" },
-  { id: "industry", label: "Industry Trends", icon: <TrendingUpIcon fontSize="small" />, color: "#4f46e5" },
+  { id: "industry", label: "Industry Trends", icon: <TrendingUpIcon fontSize="small" />, color: "#0369a1" },
   { id: "culture", label: "Company Culture", icon: <CorporateFareIcon fontSize="small" />, color: "#ea580c" },
-  { id: "product", label: "Product Updates", icon: <UpdateIcon fontSize="small" />, color: "#7c3aed" },
+  { id: "product", label: "Product Updates", icon: <UpdateIcon fontSize="small" />, color: "#0284c7" },
   { id: "ai", label: "AI & Technology", icon: <PsychologyIcon fontSize="small" />, color: "#0891b2" },
 ];
 
@@ -34,22 +34,22 @@ const posts = [
     title: "How AI Semantic Matching Finds Your Perfect Job (Not Just Keywords)",
     excerpt: "Traditional job boards search for exact keyword matches. Our AI understands meaning — so 'React.js' and 'ReactJS' are the same, and 'Backend Engineer' matches 'Node.js Developer'. Here's the technical story.",
     category: "ai" as BlogCategory,
-    author: { name: "Sara Tesfaye", avatar: "ST", color: "#7c3aed" },
+    author: { name: "Sara Tesfaye", avatar: "ST", color: "#0284c7" },
     date: "2024-11-15", readTime: "8 min read",
     tags: ["AI", "Matching", "NLP", "pgvector"],
     featured: true,
-    color: "#7c3aed",
+    color: "#0284c7",
   },
   {
     id: "2", slug: "top-skills-2025-ethiopia",
     title: "Top 15 In-Demand Tech Skills in Ethiopia and East Africa for 2025",
     excerpt: "We analyzed 50,000+ job postings across Ethiopia, Kenya, and Nigeria to identify the skills employers are actively paying premium salaries for. Python, cloud, and AI skills dominate the list.",
     category: "industry" as BlogCategory,
-    author: { name: "Daniel Bekele", avatar: "DB", color: "#4f46e5" },
+    author: { name: "Daniel Bekele", avatar: "DB", color: "#0369a1" },
     date: "2024-11-08", readTime: "6 min read",
     tags: ["Skills", "2025", "East Africa", "Salary"],
     featured: true,
-    color: "#4f46e5",
+    color: "#0369a1",
   },
   {
     id: "3", slug: "skill-gap-analysis-guide",
@@ -89,11 +89,11 @@ const posts = [
     title: "Remote Work in Africa: Which Countries Are Winning and Why",
     excerpt: "Remote work adoption in Sub-Saharan Africa grew 340% between 2022 and 2024. We break down the infrastructure, policy, and talent factors driving this shift and what it means for your job search.",
     category: "industry" as BlogCategory,
-    author: { name: "Abebe Girma", avatar: "AG", color: "#4f46e5" },
+    author: { name: "Abebe Girma", avatar: "AG", color: "#0369a1" },
     date: "2024-09-22", readTime: "12 min read",
     tags: ["Remote Work", "Africa", "Trends"],
     featured: false,
-    color: "#4f46e5",
+    color: "#0369a1",
   },
   {
     id: "7", slug: "company-culture-hiring",
@@ -111,11 +111,11 @@ const posts = [
     title: "New Feature: AI Career Roadmap — See Your Path to Senior in 3 Years",
     excerpt: "Today we're launching Career Roadmap — a visual tool that maps your current skills to your target role and shows exactly what you need to learn, in what order, to get there.",
     category: "product" as BlogCategory,
-    author: { name: "Sara Tesfaye", avatar: "ST", color: "#7c3aed" },
+    author: { name: "Sara Tesfaye", avatar: "ST", color: "#0284c7" },
     date: "2024-08-28", readTime: "4 min read",
     tags: ["Product", "New Feature", "Career Path"],
     featured: false,
-    color: "#7c3aed",
+    color: "#0284c7",
   },
   {
     id: "9", slug: "salary-negotiation-east-africa",
@@ -301,7 +301,7 @@ export default function BlogPage() {
           <Box sx={{ textAlign: "center", py: 8 }}>
             <Typography variant="h6" sx={{ color: "#64748b", mb: 2 }}>No articles found</Typography>
             <Button variant="contained" onClick={() => { setSearch(""); setActiveCategory("all"); }}
-              sx={{ bgcolor: "#4f46e5", "&:hover": { bgcolor: "#4338ca" } }}>Clear Filters</Button>
+              sx={{ bgcolor: "#0369a1", "&:hover": { bgcolor: "#075985" } }}>Clear Filters</Button>
           </Box>
         ) : (
           <Grid container spacing={3}>
@@ -323,7 +323,7 @@ export default function BlogPage() {
           </Typography>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "center", maxWidth: 500, mx: "auto" }}>
             <TextField placeholder="your@email.com" size="small" sx={{ bgcolor: "white", borderRadius: 2, flex: 1, "& .MuiOutlinedInput-root": { borderRadius: 2 } }} />
-            <Button variant="contained" sx={{ bgcolor: "#4f46e5", fontWeight: 700, px: 3, "&:hover": { bgcolor: "#4338ca" }, whiteSpace: "nowrap" }}>
+            <Button variant="contained" sx={{ bgcolor: "#0369a1", fontWeight: 700, px: 3, "&:hover": { bgcolor: "#075985" }, whiteSpace: "nowrap" }}>
               Subscribe Free
             </Button>
           </Stack>
