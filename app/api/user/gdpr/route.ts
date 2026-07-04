@@ -27,8 +27,8 @@ export async function GET(request: NextRequest) {
     const applications = await sql`
       SELECT a.*, j.title as "jobTitle", j.location
       FROM applications a
-      JOIN jobs j ON j.id = a.job_id
-      WHERE a.job_seeker_id = ${user.id}
+      JOIN jobs j ON j.id = a.jobId
+      WHERE "jobSeekerId" = ${user.id}
     `;
     const notifications = await sql`SELECT * FROM notifications WHERE user_id = ${user.id} LIMIT 100`;
     const savedJobs = await sql`

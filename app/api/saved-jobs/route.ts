@@ -21,7 +21,7 @@ export async function GET() {
         ep.company_name  AS employer_company
       FROM saved_jobs sj
       JOIN jobs j ON j.id = sj.job_id
-      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+      LEFT JOIN employer_profiles ep ON ep.id = j.employerId
       WHERE sj.user_id = ${user.id}
       ORDER BY sj.created_at DESC
     `;

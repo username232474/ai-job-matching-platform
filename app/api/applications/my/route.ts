@@ -12,17 +12,17 @@ export async function GET() {
 
     const rows = await sql`
       SELECT
-        a.id, a.job_id, a.seeker_id, a.status, a.match_score,
-        a.cover_letter, a.applied_at, a.updated_at,
-        j.title, j.location, j.job_type, j.experience_level,
-        j.salary_min, j.salary_max, j.is_active, j.application_deadline,
-        j.created_at as job_created_at,
+        a.id, a.jobId, a.jobSeekerId, a.status, a.match_score,
+        a.coverLetter, a.appliedAt, a.updated_at,
+        j.title, j.location, j.jobType, j.experienceLevel,
+        j.salaryMin, j.salaryMax, j.isActive, j.applicationDeadline,
+        j.createdAt as job_created_at,
         COALESCE(ep.company_name, 'Unknown Company') as company_name
       FROM applications a
-      JOIN jobs j ON j.id = a.job_id
-      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-      WHERE a.seeker_id = ${user.id}
-      ORDER BY a.applied_at DESC
+      JOIN jobs j ON j.id = a.jobId
+      LEFT JOIN employer_profiles ep ON ep.id = j.employerId
+      WHERE a.jobSeekerId = ${user.id}
+      ORDER BY a.appliedAt DESC
     `;
 
     const applications = rows.map(r => ({

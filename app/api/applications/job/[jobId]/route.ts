@@ -35,17 +35,17 @@ export async function GET(_request: Request, { params }: RouteParams) {
     const rows = await sql`
       SELECT
         a.id AS "applicationId",
-        a.job_seeker_id AS "seekerId",
+        "jobSeekerId" AS "seekerId",
         u.name AS "seekerName",
         u.email AS "seekerEmail",
         a.status,
         a.match_score,
-        a.cover_letter,
-        a.applied_at
+        a.coverLetter,
+        a.appliedAt
       FROM applications a
-      JOIN users u ON u.id = a.job_seeker_id
-      WHERE a.job_id = ${jobId}
-      ORDER BY a.applied_at DESC
+      JOIN users u ON u.id = "jobSeekerId"
+      WHERE a.jobId = ${jobId}
+      ORDER BY a.appliedAt DESC
     `;
 
     const applicants = rows.map((row) => mapApplicantView(row as Record<string, unknown>));

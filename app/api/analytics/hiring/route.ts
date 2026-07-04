@@ -30,8 +30,8 @@ export async function GET() {
     const applications = await sql`
       SELECT a.*, j.title as job_title
       FROM applications a
-      JOIN jobs j ON a.job_id = j.id
-      WHERE j.employer_id = ${user.id}
+      JOIN jobs j ON a.jobId = j.id
+      WHERE j.employerId = ${user.id}
     `;
 
     const applicationsByStatus = {

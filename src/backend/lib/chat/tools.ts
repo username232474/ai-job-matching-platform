@@ -60,9 +60,9 @@ export async function toolSearchJobs(
       const rows = await sql`
         SELECT j.*, ep.company_name as company
         FROM jobs j
-        LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-        WHERE j.is_active = true
-        ORDER BY j.created_at DESC
+        LEFT JOIN employer_profiles ep ON ep.id = j.employerId
+        WHERE j.isActive = true
+        ORDER BY j.createdAt DESC
         LIMIT 8
       `;
       results = rows.map((r: any) => ({ job: r, similarity: 0 }));
@@ -307,7 +307,7 @@ export async function toolSkillGap(userId: string, jobId?: string): Promise<Tool
     if (!jobId) {
       // Show overall skill market gap — what top jobs require that user lacks
       const topJobs = await sql`
-        SELECT j.id, j.title FROM jobs j WHERE j.is_active = true ORDER BY j.created_at DESC LIMIT 5
+        SELECT j.id, j.title FROM jobs j WHERE j.isActive = true ORDER BY j.createdAt DESC LIMIT 5
       `;
 
       if (!topJobs.length) {
@@ -452,10 +452,10 @@ export async function toolCareerPath(userId: string): Promise<ToolResult> {
     const targetLevel = levelOrder[Math.min(currentIdx + 2, levelOrder.length - 1)];
 
     const nextJobs = await sql`
-      SELECT j.id, j.title, j.experience_level, ep.company_name as company
+      SELECT j.id, j.title, j.experienceLevel, ep.company_name as company
       FROM jobs j
-      LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-      WHERE j.is_active = true AND j.experience_level = ${nextLevel}
+      LEFT JOIN employer_profiles ep ON ep.id = j.employerId
+      WHERE j.isActive = true AND j.experienceLevel = ${nextLevel}
       LIMIT 3
     `;
 
@@ -464,7 +464,7 @@ export async function toolCareerPath(userId: string): Promise<ToolResult> {
       FROM job_skills js
       JOIN skills s ON s.id = js.skill_id
       JOIN jobs j ON j.id = js.job_id
-      WHERE j.is_active = true AND j.experience_level = ${nextLevel}
+      WHERE j.isActive = true AND j.experienceLevel = ${nextLevel}
       GROUP BY s.name
       ORDER BY demand DESC
       LIMIT 8

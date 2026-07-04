@@ -160,9 +160,9 @@ export class SkillGapAnalysisService {
       const nextLevelJobs = await sql`
         SELECT j.*, ep.company_name AS company
         FROM jobs j
-        LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-        WHERE j.is_active = true
-          AND j.experience_level = ${nextLevel}
+        LEFT JOIN employer_profiles ep ON ep.id = j.employerId
+        WHERE j.isActive = true
+          AND j.experienceLevel = ${nextLevel}
         LIMIT 10
       `.catch(() => []);
 

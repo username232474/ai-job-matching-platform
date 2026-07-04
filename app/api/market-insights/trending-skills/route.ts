@@ -13,12 +13,12 @@ export async function GET(request: NextRequest) {
     const trending = await sql`
       WITH current_period AS (
         SELECT s.name as skill_name, COUNT(DISTINCT j.id) as current_count,
-               AVG(j.salary_min) as avg_salary_min, AVG(j.salary_max) as avg_salary_max
+               AVG(j.salaryMin) as avg_salary_min, AVG(j.salaryMax) as avg_salary_max
         FROM jobs j
         JOIN job_skills js ON js.job_id = j.id
         JOIN skills s ON s.id = js.skill_id
-        WHERE j.created_at > NOW() - (${days} || ' days')::interval
-          AND j.is_active = true
+        WHERE j.createdAt > NOW() - (${days} || ' days')::interval
+          AND j.isActive = true
         GROUP BY s.name
       ),
       previous_period AS (
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
         FROM jobs j
         JOIN job_skills js ON js.job_id = j.id
         JOIN skills s ON s.id = js.skill_id
-        WHERE j.created_at BETWEEN NOW() - (${days * 2} || ' days')::interval
+        WHERE j.createdAt BETWEEN NOW() - (${days * 2} || ' days')::interval
                                   AND NOW() - (${days} || ' days')::interval
         GROUP BY s.name
       )
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
       FROM jobs j
       JOIN job_skills js ON js.job_id = j.id
       JOIN skills s ON s.id = js.skill_id
-      WHERE j.is_active = true
+      WHERE j.isActive = true
       GROUP BY s.name
       ORDER BY demand DESC
       LIMIT 15

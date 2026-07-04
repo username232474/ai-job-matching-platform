@@ -31,15 +31,15 @@ export async function GET(request: Request) {
       const rows = await sql`
         SELECT
           a.*,
-          j.title, j.location, j.job_type, j.experience_level,
-          j.salary_min, j.salary_max, j.is_active, j.application_deadline,
-          j.created_at AS job_created_at,
+          j.title, j.location, j.jobType, j.experienceLevel,
+          j.salaryMin, j.salaryMax, j.isActive, j.applicationDeadline,
+          j.createdAt AS job_created_at,
           COALESCE(ep.company_name, 'Unknown Company') AS company_name
         FROM applications a
-        JOIN jobs j ON j.id = a.job_id
-        LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
-        WHERE a.seeker_id = ${user.id}
-        ORDER BY a.applied_at DESC
+        JOIN jobs j ON j.id = a.jobId
+        LEFT JOIN employer_profiles ep ON ep.id = j.employerId
+        WHERE a.jobSeekerId = ${user.id}
+        ORDER BY a.appliedAt DESC
       `;
       return NextResponse.json({ applications: rows.map(mapApplicationWithJob) });
     }
@@ -59,11 +59,11 @@ export async function GET(request: Request) {
       const rows = await sql`
         SELECT a.*, u.name AS candidate_name, u.email AS candidate_email
         FROM applications a
-        JOIN jobs j ON j.id = a.job_id
-        JOIN users u ON u.id = a.seeker_id
-        WHERE a.job_id = ${jobId}
-        ${employerProfileId != null ? sql`AND j.employer_id = ${employerProfileId}` : sql``}
-        ORDER BY a.applied_at DESC
+        JOIN jobs j ON j.id = a.jobId
+        JOIN users u ON u.id = a.jobSeekerId
+        WHERE a.jobId = ${jobId}
+        ${employerProfileId != null ? sql`AND j.employerId = ${employerProfileId}` : sql``}
+        ORDER BY a.appliedAt DESC
       `;
       return NextResponse.json({ applications: rows.map(mapApplicationRow) });
     }
@@ -71,9 +71,9 @@ export async function GET(request: Request) {
     const rows = await sql`
       SELECT a.*, j.title AS job_title
       FROM applications a
-      JOIN jobs j ON j.id = a.job_id
-      ${employerProfileId != null ? sql`WHERE j.employer_id = ${employerProfileId}` : sql``}
-      ORDER BY a.applied_at DESC
+      JOIN jobs j ON j.id = a.jobId
+      ${employerProfileId != null ? sql`WHERE j.employerId = ${employerProfileId}` : sql``}
+      ORDER BY a.appliedAt DESC
     `;
     return NextResponse.json({ applications: rows.map(mapApplicationRow) });
 

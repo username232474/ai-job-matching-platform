@@ -47,7 +47,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
     if (!isSeeker && !isAdmin) {
       const jobRows = await sql`
-        SELECT j.employer_id AS "employerId" FROM jobs j WHERE j.id = ${app.jobId}
+        SELECT j.employerId AS "employerId" FROM jobs j WHERE j.id = ${app.jobId}
       `;
       const empRows = await sql`
         SELECT id FROM employer_profiles WHERE user_id = ${user.id}
@@ -86,7 +86,7 @@ async function updateStatus(request: Request, { params }: RouteParams) {
 
   if (!user.role.toUpperCase().includes('ADMIN')) {
     const jobRows = await sql`
-      SELECT j.employer_id AS "employerId", j.title FROM jobs j WHERE j.id = ${app.jobId}
+      SELECT j.employerId AS "employerId", j.title FROM jobs j WHERE j.id = ${app.jobId}
     `;
     const empRows = await sql`
       SELECT id FROM employer_profiles WHERE user_id = ${user.id}

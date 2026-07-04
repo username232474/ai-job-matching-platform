@@ -63,7 +63,7 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
           FROM job_skills js
           JOIN skills s ON s.id = js.skill_id
           JOIN jobs j ON j.id = js.job_id
-          WHERE j.is_active = true
+          WHERE j.isActive = true
           AND NOT (LOWER(s.name) = ANY(${skillNames.map((k) => k.toLowerCase())}))
           GROUP BY s.name ORDER BY demand DESC LIMIT 3
         ` as Array<{ name: string; demand: number }>;
@@ -73,7 +73,7 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
           FROM job_skills js
           JOIN skills s ON s.id = js.skill_id
           JOIN jobs j ON j.id = js.job_id
-          WHERE j.is_active = true
+          WHERE j.isActive = true
           GROUP BY s.name ORDER BY demand DESC LIMIT 3
         ` as Array<{ name: string; demand: number }>;
       }
@@ -125,13 +125,13 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
       if (skillKeywords.length > 0) {
         // Match jobs that require user's top skills
         jobs = await sql`
-          SELECT DISTINCT j.id, j.title, j.company_name, j.location, j.job_type
+          SELECT DISTINCT j.id, j.title, j.company_name, j.location, j.jobType
           FROM jobs j
           JOIN job_skills js ON js.job_id = j.id
           JOIN skills s ON s.id = js.skill_id
-          WHERE j.is_active = true
+          WHERE j.isActive = true
           AND LOWER(s.name) = ANY(${skillKeywords.map((k) => k.toLowerCase())})
-          ORDER BY j.created_at DESC LIMIT 3
+          ORDER BY j.createdAt DESC LIMIT 3
         `;
       } else {
         jobs = await sql`

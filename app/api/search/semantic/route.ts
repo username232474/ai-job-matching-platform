@@ -80,7 +80,7 @@ export async function GET(request: Request) {
       rows = (await sql`
         SELECT j.*, ep.company_name as employer_company
         FROM jobs j
-        LEFT JOIN employer_profiles ep ON ep.id = j.employer_id
+        LEFT JOIN employer_profiles ep ON ep.id = j.employerId
         WHERE j.id::text = ANY(${ids})
       `) as Record<string, unknown>[];
     }

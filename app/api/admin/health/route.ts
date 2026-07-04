@@ -41,19 +41,19 @@ export async function GET() {
     `;
 
     const recentJobs = await sql`
-      SELECT j.id, j.title, u.name as employer, j.created_at
+      SELECT j.id, j.title, u.name as employer, j.createdAt
       FROM jobs j
-      JOIN users u ON j.employer_id = u.id
-      ORDER BY j.created_at DESC
+      JOIN users u ON j.employerId = u.id
+      ORDER BY j.createdAt DESC
       LIMIT 10
     `;
 
     const recentApplications = await sql`
-      SELECT a.id, j.title as job_title, u.name as candidate, a.status, a.applied_at
+      SELECT a.id, j.title as job_title, u.name as candidate, a.status, a.appliedAt
       FROM applications a
-      JOIN jobs j ON a.job_id = j.id
-      JOIN users u ON a.seeker_id = u.id
-      ORDER BY a.applied_at DESC
+      JOIN jobs j ON a.jobId = j.id
+      JOIN users u ON a.jobSeekerId = u.id
+      ORDER BY a.appliedAt DESC
       LIMIT 10
     `;
 
