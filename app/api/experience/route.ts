@@ -1,12 +1,15 @@
+export const runtime = 'nodejs';
+
 /**
  * Experience API
- * DB schema (snake_case, integer serial id):
- *   work_experiences: id, user_id (integer), company, position, location,
- *                     start_date, end_date, current (boolean), description
+ * Confirmed DB columns for work_experiences:
+ *   id, jobSeekerId, company, position, description, startDate, endDate, isCurrent, createdAt, updatedAt
+ * NOTE: no "location" column in work_experiences
  */
 import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
+import { newId } from '@backend/lib/db/ids';
 
 export async function POST(request: Request) {
   try {
@@ -14,7 +17,7 @@ export async function POST(request: Request) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await request.json();
-    const { company, position, location, startDate, endDate, current, description } = body;
+    const { company, position, startDate, endDate, current, description } = body;
 
     if (!company?.trim()) return NextResponse.json({ error: 'Company is required' }, { status: 400 });
     if (!position?.trim()) return NextResponse.json({ error: 'Position is required' }, { status: 400 });
@@ -32,18 +35,19 @@ export async function POST(request: Request) {
       if (endDateObj > new Date()) return NextResponse.json({ error: 'End date cannot be in the future' }, { status: 400 });
     }
 
-    // id is serial — do NOT supply it; user_id is integer
+    const id = newId('exp');
     const result = await sql`
-      INSERT INTO work_experiences (user_id, company, position, location, start_date, end_date, current, description)
+      INSERT INTO work_experiences (id, "jobSeekerId", company, position, description, "startDate", "endDate", "isCurrent", "createdAt", "updatedAt")
       VALUES (
+        ${id},
         ${user.id},
         ${company.trim()},
         ${position.trim()},
-        ${location?.trim() || null},
+        ${description?.trim() || null},
         ${startDateObj.toISOString()},
         ${endDateObj ? endDateObj.toISOString() : null},
         ${current === true},
-        ${description?.trim() || null}
+        NOW(), NOW()
       )
       RETURNING *
     `;
@@ -61,7 +65,7 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const experiences = await sql`
-      SELECT * FROM work_experiences WHERE user_id = ${user.id} ORDER BY start_date DESC
+      SELECT * FROM work_experiences WHERE "jobSeekerId" = ${user.id} ORDER BY "startDate" DESC
     `;
     return NextResponse.json({ experiences });
   } catch (error) {
@@ -74,7 +78,7 @@ export async function PUT(request: Request) {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { id, company, position, location, startDate, endDate, current, description } = await request.json();
+    const { id, company, position, startDate, endDate, current, description } = await request.json();
     if (!id) return NextResponse.json({ error: 'ID is required' }, { status: 400 });
 
     const startObj = startDate ? new Date(startDate) : null;
@@ -82,14 +86,14 @@ export async function PUT(request: Request) {
 
     await sql`
       UPDATE work_experiences SET
-        company     = ${company},
-        position    = ${position},
-        location    = ${location || null},
-        description = ${description || null},
-        start_date  = ${startObj ? startObj.toISOString() : null},
-        end_date    = ${endObj ? endObj.toISOString() : null},
-        current     = ${current === true}
-      WHERE id = ${id} AND user_id = ${user.id}
+        company      = ${company},
+        position     = ${position},
+        description  = ${description || null},
+        "startDate"  = ${startObj ? startObj.toISOString() : null},
+        "endDate"    = ${endObj ? endObj.toISOString() : null},
+        "isCurrent"  = ${current === true},
+        "updatedAt"  = NOW()
+      WHERE id = ${id} AND "jobSeekerId" = ${user.id}
     `;
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -106,7 +110,7 @@ export async function DELETE(request: Request) {
     const id = searchParams.get('experienceId') || searchParams.get('id');
     if (!id) return NextResponse.json({ error: 'Experience ID is required' }, { status: 400 });
 
-    await sql`DELETE FROM work_experiences WHERE id = ${id} AND user_id = ${user.id}`;
+    await sql`DELETE FROM work_experiences WHERE id = ${id} AND "jobSeekerId" = ${user.id}`;
     return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json({ error: 'Failed to delete experience', details: String(error) }, { status: 500 });
