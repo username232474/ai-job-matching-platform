@@ -166,10 +166,10 @@ export async function POST(request: Request) {
     } catch {
       await sql`
         UPDATE job_seeker_profiles
-        SET resume_url = ${resumeUrl},
+        SET "resumeUrl" = ${resumeUrl},
             resume_json = ${resumeJsonStr},
-            updated_at = NOW()
-        WHERE user_id = ${user.id}
+            "updatedAt" = NOW()
+        WHERE "userId" = ${user.id}
       `;
     }
 

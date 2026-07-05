@@ -9,28 +9,28 @@ export function mapJobRow(
     title: String(row.title ?? ''),
     description: String(row.description ?? ''),
     companyName: String(
-      row.company_name ?? row.companyName ?? row.employer_company ?? row.employer_name ?? 'Company'
+      row."companyName" ?? row.companyName ?? row.employer_company ?? row.employer_name ?? 'Company'
     ),
     location: String(row.location ?? ''),
     salaryMin:
       row.salaryMin != null
         ? Number(row.salaryMin)
-        : row.salary_min != null
-          ? Number(row.salary_min)
+        : row."salaryMin" != null
+          ? Number(row."salaryMin")
           : null,
     salaryMax:
       row.salaryMax != null
         ? Number(row.salaryMax)
-        : row.salary_max != null
-          ? Number(row.salary_max)
+        : row."salaryMax" != null
+          ? Number(row."salaryMax")
           : null,
-    jobType: (row.jobType ?? row.job_type ?? 'full-time') as Job['jobType'],
-    experienceLevel: (row.experienceLevel ?? row.experience_level ?? 'mid') as Job['experienceLevel'],
-    isActive: Boolean(row.isActive ?? row.is_active ?? true),
+    jobType: (row.jobType ?? row."jobType" ?? 'full-time') as Job['jobType'],
+    experienceLevel: (row.experienceLevel ?? row."experienceLevel" ?? 'mid') as Job['experienceLevel'],
+    isActive: Boolean(row.isActive ?? row."isActive" ?? true),
     applicationDeadline: row.applicationDeadline
       ? String(row.applicationDeadline)
-      : row.application_deadline
-        ? String(row.application_deadline)
+      : row."applicationDeadline"
+        ? String(row."applicationDeadline")
         : null,
     skills,
     matchScore:
@@ -41,13 +41,13 @@ export function mapJobRow(
           : undefined,
     createdAt: row.createdAt
       ? String(row.createdAt)
-      : row.created_at
-        ? String(row.created_at)
+      : row."createdAt"
+        ? String(row."createdAt")
         : undefined,
     employerId: row.employerId
       ? String(row.employerId)
-      : row.employer_id
-        ? String(row.employer_id)
+      : row."employerId"
+        ? String(row."employerId")
         : undefined,
   };
 }

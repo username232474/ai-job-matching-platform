@@ -19,19 +19,19 @@ export async function GET() {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // notifications table uses snake_case: user_id, is_read, created_at
+    // notifications table uses snake_case: "userId", "isRead", "createdAt"
     const notifications = await sql`
       SELECT
         id,
-        user_id  AS "userId",
+        "userId"  AS "userId",
         type,
         title,
         message,
-        is_read  AS "isRead",
-        created_at AS "createdAt"
+        "isRead"  AS "isRead",
+        "createdAt" AS "createdAt"
       FROM notifications
-      WHERE user_id = ${user.id}
-      ORDER BY created_at DESC
+      WHERE "userId" = ${user.id}
+      ORDER BY "createdAt" DESC
       LIMIT 50
     `;
 
@@ -50,9 +50,9 @@ export async function PUT(request: Request) {
 
     const { ids } = await request.json();
     if (ids && Array.isArray(ids) && ids.length > 0) {
-      await sql`UPDATE notifications SET is_read = true WHERE user_id = ${user.id} AND id = ANY(${ids})`;
+      await sql`UPDATE notifications SET "isRead" = true WHERE "userId" = ${user.id} AND id = ANY(${ids})`;
     } else {
-      await sql`UPDATE notifications SET is_read = true WHERE user_id = ${user.id}`;
+      await sql`UPDATE notifications SET "isRead" = true WHERE "userId" = ${user.id}`;
     }
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -66,7 +66,7 @@ export async function DELETE() {
   try {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    await sql`DELETE FROM notifications WHERE user_id = ${user.id}`;
+    await sql`DELETE FROM notifications WHERE "userId" = ${user.id}`;
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Clear notifications error:', error);

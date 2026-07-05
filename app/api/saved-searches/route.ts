@@ -11,20 +11,20 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const rows = await sql`
-      SELECT id, user_id, name, query, filters, created_at
+      SELECT id, "userId", name, query, filters, "createdAt"
       FROM saved_searches
-      WHERE user_id = ${user.id}
-      ORDER BY created_at DESC
+      WHERE "userId" = ${user.id}
+      ORDER BY "createdAt" DESC
     `;
 
     return NextResponse.json({
       savedSearches: rows.map((r) => ({
         id: String(r.id),
-        userId: String(r.user_id),
+        userId: String(r."userId"),
         name: String(r.name),
         query: String(r.query ?? ''),
         filters: r.filters ? (typeof r.filters === 'string' ? JSON.parse(r.filters) : r.filters) : {},
-        createdAt: String(r.created_at),
+        createdAt: String(r.createdAt),
       })),
     });
   } catch (error) {
@@ -42,20 +42,20 @@ export async function POST(request: Request) {
     if (!name) return NextResponse.json({ error: 'Name is required' }, { status: 400 });
 
     const [r] = await sql`
-      INSERT INTO saved_searches (user_id, name, query, filters, created_at)
+      INSERT INTO saved_searches ("userId", name, query, filters, "createdAt")
       VALUES (${user.id}, ${name}, ${query || ''}, ${filters ? JSON.stringify(filters) : null}, NOW())
-      RETURNING id, user_id, name, query, filters, created_at
+      RETURNING id, "userId", name, query, filters, "createdAt"
     `;
 
     return NextResponse.json({
       success: true,
       savedSearch: {
         id: String(r.id),
-        userId: String(r.user_id),
+        userId: String(r."userId"),
         name: String(r.name),
         query: String(r.query ?? ''),
         filters: r.filters ? (typeof r.filters === 'string' ? JSON.parse(r.filters) : r.filters) : {},
-        createdAt: String(r.created_at),
+        createdAt: String(r.createdAt),
       },
     }, { status: 201 });
   } catch (error) {

@@ -31,7 +31,7 @@ export async function GET() {
         tp.status,
         tp."matchScore",
         tp."createdAt",
-        u.id as user_id,
+        u.id as "userId",
         u.name,
         u.email,
         p.bio,

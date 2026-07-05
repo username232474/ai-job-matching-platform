@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
       sql`
         SELECT s.name, COUNT(*) as count
         FROM user_skills us
-        JOIN skills s ON s.id = us.skill_id
+        JOIN skills s ON s.id = us."skillId"
         GROUP BY s.name
         ORDER BY count DESC
         LIMIT 10

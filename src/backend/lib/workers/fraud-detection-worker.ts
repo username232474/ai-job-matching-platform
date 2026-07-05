@@ -33,18 +33,18 @@ export function createFraudDetectionWorker() {
 async function detectDuplicateResumes() {
   try {
     const duplicates = await sql`
-      SELECT resume_url, COUNT(*) as count, array_agg(user_id) as user_ids
+      SELECT "resumeUrl", COUNT(*) as count, array_agg("userId") as user_ids
       FROM job_seeker_profiles
-      WHERE resume_url IS NOT NULL
-        AND updated_at > NOW() - INTERVAL '1 hour'
-      GROUP BY resume_url
+      WHERE "resumeUrl" IS NOT NULL
+        AND "updatedAt" > NOW() - INTERVAL '1 hour'
+      GROUP BY "resumeUrl"
       HAVING COUNT(*) > 2
     `;
     for (const dup of duplicates) {
       await createAuditLog({
         action: 'FRAUD_DUPLICATE_RESUMES',
         entityType: 'resume',
-        newValues: { resumeUrl: dup.resume_url, userIds: dup.user_ids, count: dup.count },
+        newValues: { resumeUrl: dup."resumeUrl", userIds: dup.user_ids, count: dup.count },
       });
     }
   } catch (err) {
@@ -55,17 +55,17 @@ async function detectDuplicateResumes() {
 async function detectSuspiciousEmployers() {
   try {
     const suspicious = await sql`
-      SELECT employer_id, COUNT(*) as job_count
+      SELECT "employerId", COUNT(*) as job_count
       FROM jobs
-      WHERE created_at > NOW() - INTERVAL '24 hours'
-      GROUP BY employer_id
+      WHERE "createdAt" > NOW() - INTERVAL '24 hours'
+      GROUP BY "employerId"
       HAVING COUNT(*) > 50
     `;
     for (const susp of suspicious) {
       await createAuditLog({
         action: 'FRAUD_SUSPICIOUS_EMPLOYER',
         entityType: 'employer',
-        entityId: String(susp.employer_id),
+        entityId: String(susp."employerId"),
         newValues: { jobCount: susp.job_count, timeframe: '24h' },
       });
     }
@@ -77,19 +77,19 @@ async function detectSuspiciousEmployers() {
 async function detectBotActivity() {
   try {
     const bots = await sql`
-      SELECT re.user_id, u.email, COUNT(*) as event_count
+      SELECT re."userId", u.email, COUNT(*) as event_count
       FROM recommendation_events re
-      JOIN users u ON u.id = re.user_id
-      WHERE re.created_at > NOW() - INTERVAL '1 hour'
-      GROUP BY re.user_id, u.email
+      JOIN users u ON u.id = re."userId"
+      WHERE re."createdAt" > NOW() - INTERVAL '1 hour'
+      GROUP BY re."userId", u.email
       HAVING COUNT(*) > 500
     `;
     for (const bot of bots) {
       await createAuditLog({
-        userId: String(bot.user_id),
+        userId: String(bot."userId"),
         action: 'FRAUD_BOT_DETECTED',
         entityType: 'user',
-        entityId: String(bot.user_id),
+        entityId: String(bot."userId"),
         newValues: { email: bot.email, eventCount: bot.event_count },
       });
     }

@@ -17,7 +17,7 @@ export async function createAuditLog(entry: AuditLogEntry): Promise<void> {
   try {
     await sql`
       INSERT INTO audit_logs (
-        user_id, action, entity_type, entity_id,
+        "userId", action, entity_type, entity_id,
         old_values, new_values, ip_address, user_agent, timestamp
       ) VALUES (
         ${entry.userId ?? null},
@@ -59,7 +59,7 @@ export async function getAuditLogs(filters: {
     `;
     // Filter in JS to avoid type inference issues with null params
     return rows.filter(r => {
-      if (filters.userId && String(r.user_id) !== filters.userId) return false;
+      if (filters.userId && String(r."userId") !== filters.userId) return false;
       if (filters.action && r.action !== filters.action) return false;
       if (filters.entityType && r.entity_type !== filters.entityType) return false;
       if (filters.startDate && new Date(String(r.timestamp)) < filters.startDate) return false;

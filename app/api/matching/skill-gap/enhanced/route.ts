@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
     // Get job details
     const jobResult = await sql`
-      SELECT title, description, experience_level FROM jobs WHERE id = ${jobId}
+      SELECT title, description, "experienceLevel" FROM jobs WHERE id = ${jobId}
     `;
     
     if (jobResult.length === 0) {
@@ -42,8 +42,8 @@ export async function POST(request: Request) {
     const jobSkills = await sql`
       SELECT s.id, s.name, js.importance
       FROM job_skills js
-      JOIN skills s ON js.skill_id = s.id
-      WHERE js.job_id = ${jobId}
+      JOIN skills s ON js."skillId" = s.id
+      WHERE js."jobId" = ${jobId}
     `;
 
     // Get user's skills
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       id: s.name,
       name: s.name,
       proficiency: s.proficiency ?? 'intermediate',
-      years_of_experience: s.yearsOfExperience ?? 0,
+      "yearsOfExperience": s.yearsOfExperience ?? 0,
     }));
 
     // Analyze gap
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
           name: jobSkill.name,
           importance: jobSkill.importance,
           proficiency: userSkill.proficiency,
-          years: userSkill.years_of_experience,
+          years: userSkill."yearsOfExperience",
         });
       } else {
         // Check for partial match (similar skills)

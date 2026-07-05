@@ -52,7 +52,7 @@ export async function GET() {
 
     // Applications — join on "jobId", no match_score column
     const applications = await sql`
-      SELECT a.id, a."jobId", a.status, a."appliedAt", a."updatedAt", j.title AS job_title
+      SELECT a.id, a."jobId", a.status, a.appliedAt, a."updatedAt", j.title AS job_title
       FROM applications a
       JOIN jobs j ON a."jobId" = j.id
       WHERE j."employerId" = ${employerProfileId}

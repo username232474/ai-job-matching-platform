@@ -50,8 +50,8 @@ export async function POST(request: Request) {
       SELECT 
         a.id as application_id,
         a.status,
-        a."appliedAt",
-        a."jobSeekerId" as user_id,
+        a.appliedAt,
+        a.jobSeekerId as "userId",
         u.name,
         u.email,
         p.bio,
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
         p."githubUrl",
         p."linkedinUrl"
       FROM applications a
-      JOIN users u ON a."jobSeekerId" = u.id
+      JOIN users u ON a.jobSeekerId = u.id
       LEFT JOIN job_seeker_profiles p ON u.id = p."userId"
       WHERE a."jobId" = ${jobId}
     `;
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
         SELECT s.name, jss.proficiency, jss."yearsOfExperience"
         FROM job_seeker_skills jss
         JOIN skills s ON jss."skillId" = s.id
-        WHERE jss."jobSeekerId" = ${applicant.user_id}
+        WHERE jss."jobSeekerId" = ${applicant."userId"}
       `;
 
       // Calculate skill match
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
         : 0;
 
       // Calculate experience match
-      const totalExperience = skills.reduce((sum, s) => sum + (parseFloat(String(s.years_of_experience)) || 0), 0);
+      const totalExperience = skills.reduce((sum, s) => sum + (parseFloat(String(s."yearsOfExperience")) || 0), 0);
       
       // Calculate final score (weighted: 70% skills, 30% experience)
       const finalScore = Math.round((matchPercentage * 0.7) + (Math.min(totalExperience / 10, 100) * 0.3));

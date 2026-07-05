@@ -224,18 +224,18 @@ export const recommendationEvents = pgTable('recommendation_events', {
 // Talent Pool table
 export const talentPool = pgTable('talent_pool', {
   id: serial('id').primaryKey(),
-  employerId: text('employer_id').references(() => users.id),
+  employerId: text('"employerId"').references(() => users.id),
   candidateId: text('candidate_id').references(() => users.id),
   notes: text('notes'),
   status: varchar('status', { length: 50 }).default('saved'),
   matchScore: decimal('match_score', { precision: 5, scale: 2 }),
-  createdAt: timestamp('created_at').defaultNow(),
-  updatedAt: timestamp('updated_at').defaultNow(),
+  createdAt: timestamp('"createdAt"').defaultNow(),
+  updatedAt: timestamp('"updatedAt"').defaultNow(),
 });
 
 export const auditLogs = pgTable('audit_logs', {
   id: serial('id').primaryKey(),
-  userId: text('user_id').references(() => users.id),
+  userId: text('"userId"').references(() => users.id),
   action: varchar('action', { length: 100 }).notNull(),
   entityType: varchar('entity_type', { length: 50 }),
   entityId: text('entity_id'),

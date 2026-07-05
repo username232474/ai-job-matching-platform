@@ -28,25 +28,25 @@ export async function GET() {
     SELECT
       a.id            AS application_id,
       a.status,
-      a."appliedAt",
-      a."jobSeekerId" AS seeker_id,
+      a.appliedAt,
+      a.jobSeekerId AS "jobSeekerId",
       u.name          AS seeker_name,
       u.email         AS seeker_email,
-      j.id            AS job_id,
+      j.id            AS "jobId",
       j.title         AS job_title,
       j.location      AS job_location
     FROM applications a
     JOIN jobs j  ON j.id  = a."jobId"
-    JOIN users u ON u.id  = a."jobSeekerId"
+    JOIN users u ON u.id  = a.jobSeekerId
     WHERE j."employerId" = ${employerProfileId}
-    ORDER BY a."appliedAt" DESC
+    ORDER BY a.appliedAt DESC
     LIMIT 50
   `;
 
-  const seekerIds = [...new Set(rawApplications.map((r: any) => String(r.seeker_id)))];
+  const seekerIds = [...new Set(rawApplications.map((r: any) => String(r.jobSeekerId)))];
 
   const skillsRows = seekerIds.length > 0 ? await sql`
-    SELECT jsp."userId" AS seeker_id, s.name
+    SELECT jsp."userId" AS "jobSeekerId", s.name
     FROM job_seeker_skills jss
     JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"
     JOIN skills s ON s.id = jss."skillId"
@@ -55,7 +55,7 @@ export async function GET() {
 
   const skillMap: Record<string, string[]> = {};
   skillsRows.forEach((r: any) => {
-    const k = String(r.seeker_id);
+    const k = String(r.jobSeekerId);
     skillMap[k] = [...(skillMap[k] ?? []), r.name];
   });
 
@@ -63,14 +63,14 @@ export async function GET() {
     application_id: r.application_id,
     status:         r.status,
     match_score:    null, // computed by AI — not stored yet
-    applied_at:     r.appliedAt,
-    seeker_id:      r.seeker_id,
+    "appliedAt":     r.appliedAt,
+    "jobSeekerId":      r.jobSeekerId,
     seeker_name:    r.seeker_name,
     seeker_email:   r.seeker_email,
-    job_id:         r.job_id,
+    "jobId":         r.jobId,
     job_title:      r.job_title,
     job_location:   r.job_location,
-    skills:         skillMap[String(r.seeker_id)] ?? [],
+    skills:         skillMap[String(r.jobSeekerId)] ?? [],
   }));
 
   return NextResponse.json({ candidates });

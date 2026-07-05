@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
         u.id, u.email, u.name, u.role, u."isActive", u."emailVerified", u."createdAt",
         CASE WHEN u.role = 'employer'
           THEN (SELECT "companyName" FROM employer_profiles WHERE "userId" = u.id LIMIT 1)
-          ELSE NULL END as company_name
+          ELSE NULL END as "companyName"
       FROM users u
       ORDER BY u."createdAt" DESC
     `;
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     const total = users.length;
     const paged = users.slice(offset, offset + limit);
 
-// Fix admin users GET — map company_name to companyName in the response
+// Fix admin users GET — map "companyName" to companyName in the response
     return NextResponse.json({ users: paged.map(u => ({ ...u, companyName: u.company_name ?? null })), total, page, limit });
   } catch (error) {
     console.error('Admin users GET error:', error);

@@ -30,8 +30,8 @@ export async function POST(request: Request) {
     const jobSkills = await sql`
       SELECT s.name, js.importance
       FROM job_skills js
-      JOIN skills s ON js.skill_id = s.id
-      WHERE js.job_id = ${jobId}
+      JOIN skills s ON js."skillId" = s.id
+      WHERE js."jobId" = ${jobId}
     `;
 
     // Get candidate skills
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     const candidateSkills = candidateSkillRows.map((s) => ({
       name: s.name,
       proficiency: s.proficiency ?? 'intermediate',
-      years_of_experience: s.yearsOfExperience ?? 0,
+      "yearsOfExperience": s.yearsOfExperience ?? 0,
     }));
 
     // Calculate match explanation
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
           skill: canonicalJobSkill,
           importance: jobSkill.importance,
           proficiency: match.proficiency,
-          years: match.years_of_experience
+          years: match."yearsOfExperience"
         });
       } else {
         missing.push({

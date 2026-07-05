@@ -24,9 +24,9 @@ export async function GET() {
 
     // Get all applications with match scores
     const applications = await sql`
-      SELECT match_score, status, created_at
+      SELECT match_score, status, "createdAt"
       FROM applications
-      WHERE seeker_id = ${user.id}
+      WHERE "jobSeekerId" = ${user.id}
     `;
 
     // Calculate recommendation effectiveness
@@ -46,7 +46,7 @@ export async function GET() {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     
-    const recentMatches = applications.filter(a => new Date(String(a.created_at)) >= thirtyDaysAgo);
+    const recentMatches = applications.filter(a => new Date(String(a.createdAt)) >= thirtyDaysAgo);
     const avgRecentMatch = recentMatches.length > 0
       ? recentMatches.reduce((sum, a) => sum + (parseFloat(String(a.match_score)) || 0), 0) / recentMatches.length
       : 0;

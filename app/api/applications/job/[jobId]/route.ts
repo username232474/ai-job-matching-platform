@@ -18,16 +18,16 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
     const { jobId } = await params;
 
-    const jobRows = await sql`SELECT id, employer_id AS "employerId", title FROM jobs WHERE id = ${jobId}`;
+    const jobRows = await sql`SELECT id, "employerId" AS "employerId", title FROM jobs WHERE id = ${jobId}`;
     if (jobRows.length === 0) {
       return NextResponse.json({ error: 'Job not found' }, { status: 404 });
     }
 
     if (!user.role.toUpperCase().includes('ADMIN')) {
       const empRows = await sql`
-        SELECT id FROM employer_profiles WHERE user_id = ${user.id}
+        SELECT id FROM employer_profiles WHERE "userId" = ${user.id}
       `;
-      if (empRows.length === 0 || String(empRows[0].id) !== String(jobRows[0].employer_id)) {
+      if (empRows.length === 0 || String(empRows[0].id) !== String(jobRows[0]."employerId")) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }

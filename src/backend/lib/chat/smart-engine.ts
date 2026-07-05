@@ -28,9 +28,9 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
   if (/^(find|show|get|list|give)\s+me\s+jobs?|jobs?\s+matching\s+(my|me)|what jobs? (are|match)|show jobs?/i.test(q)) {
     try {
       const jobs = await sql`
-        SELECT id, title, company_name, location, job_type, salary_min, salary_max
-        FROM jobs WHERE is_active = true
-        ORDER BY created_at DESC LIMIT 5
+        SELECT id, title, "companyName", location, "jobType", "salaryMin", "salaryMax"
+        FROM jobs WHERE "isActive" = true
+        ORDER BY "createdAt" DESC LIMIT 5
       `;
       if (jobs.length === 0) {
         return `No active jobs found right now. Check back soon or visit [/jobs](/jobs) to browse all listings.`;
@@ -61,8 +61,8 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
         missingSkills = await sql`
           SELECT s.name, COUNT(*)::int as demand
           FROM job_skills js
-          JOIN skills s ON s.id = js.skill_id
-          JOIN jobs j ON j.id = js.job_id
+          JOIN skills s ON s.id = js."skillId"
+          JOIN jobs j ON j.id = js."jobId"
           WHERE j.isActive = true
           AND NOT (LOWER(s.name) = ANY(${skillNames.map((k) => k.toLowerCase())}))
           GROUP BY s.name ORDER BY demand DESC LIMIT 3
@@ -71,8 +71,8 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
         missingSkills = await sql`
           SELECT s.name, COUNT(*)::int as demand
           FROM job_skills js
-          JOIN skills s ON s.id = js.skill_id
-          JOIN jobs j ON j.id = js.job_id
+          JOIN skills s ON s.id = js."skillId"
+          JOIN jobs j ON j.id = js."jobId"
           WHERE j.isActive = true
           GROUP BY s.name ORDER BY demand DESC LIMIT 3
         ` as Array<{ name: string; demand: number }>;
@@ -99,9 +99,9 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
     }
     try {
       const jobs = await sql`
-        SELECT id, title, company_name, location, job_type
-        FROM jobs WHERE is_active = true
-        ORDER BY created_at DESC LIMIT 1
+        SELECT id, title, "companyName", location, "jobType"
+        FROM jobs WHERE "isActive" = true
+        ORDER BY "createdAt" DESC LIMIT 1
       `;
       if (jobs.length === 0) {
         return `No active jobs available right now. Check [/jobs](/jobs) for new listings.`;
@@ -125,19 +125,19 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
       if (skillKeywords.length > 0) {
         // Match jobs that require user's top skills
         jobs = await sql`
-          SELECT DISTINCT j.id, j.title, j.company_name, j.location, j.jobType
+          SELECT DISTINCT j.id, j.title, j."companyName", j.location, j.jobType
           FROM jobs j
-          JOIN job_skills js ON js.job_id = j.id
-          JOIN skills s ON s.id = js.skill_id
+          JOIN job_skills js ON js."jobId" = j.id
+          JOIN skills s ON s.id = js."skillId"
           WHERE j.isActive = true
           AND LOWER(s.name) = ANY(${skillKeywords.map((k) => k.toLowerCase())})
           ORDER BY j.createdAt DESC LIMIT 3
         `;
       } else {
         jobs = await sql`
-          SELECT id, title, company_name, location, job_type
-          FROM jobs WHERE is_active = true
-          ORDER BY created_at DESC LIMIT 3
+          SELECT id, title, "companyName", location, "jobType"
+          FROM jobs WHERE "isActive" = true
+          ORDER BY "createdAt" DESC LIMIT 3
         `;
       }
 
@@ -194,8 +194,8 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
   if (/find|search|browse|look.*job|job.*search|available|listing|filter/i.test(q)) {
     try {
       const [jobs, types] = await Promise.all([
-        sql`SELECT COUNT(*)::int as count FROM jobs WHERE is_active = true`,
-        sql`SELECT job_type, COUNT(*)::int as count FROM jobs WHERE is_active = true GROUP BY job_type ORDER BY count DESC LIMIT 5`,
+        sql`SELECT COUNT(*)::int as count FROM jobs WHERE "isActive" = true`,
+        sql`SELECT "jobType", COUNT(*)::int as count FROM jobs WHERE "isActive" = true GROUP BY "jobType" ORDER BY count DESC LIMIT 5`,
       ]);
       const typeBreakdown = types.map((t) => `${t.jobType}: ${t.count}`).join(', ');
       return `We currently have **${jobs[0]?.count ?? 0} active job listings**. Job types available: ${typeBreakdown || 'full-time, part-time, contract, remote'}.\n\nBrowse jobs at /jobs. You can filter by:\n• Job type (full-time, part-time, contract, remote)\n• Experience level (entry, mid, senior, lead)\n• Location\n• Salary range\n\nJobs are ranked by your AI match score — the higher your score, the better the fit.`;
@@ -210,7 +210,7 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
       try {
         const apps = await sql`
           SELECT status, COUNT(*)::int as count 
-          FROM applications WHERE seeker_id = ${user.id} 
+          FROM applications WHERE "jobSeekerId" = ${user.id} 
           GROUP BY status
         `;
         const total = apps.reduce((s, a) => s + (a.count as number), 0);
@@ -234,7 +234,7 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
   // ── Employer features ─────────────────────────────────────────────────────
   if (/employer|post.*job|hire|hiring|candidate.*rank|applicant|pipeline|talent/i.test(q)) {
     try {
-      const jobs = await sql`SELECT COUNT(*)::int as count FROM jobs WHERE is_active = true`;
+      const jobs = await sql`SELECT COUNT(*)::int as count FROM jobs WHERE "isActive" = true`;
       return `For employers, AI Job Match provides:\n\n• **Post jobs** at /jobs/create — specify required skills, salary, job type\n• **AI-ranked candidates** — applicants are automatically sorted by match score\n• **Applicant pipeline** at /employer/applications — view all candidates per job\n• **Hiring analytics** — time-to-hire, funnel conversion, candidate quality scores\n• **Employer dashboard** at /employer/jobs — manage all your listings\n• **Talent pool** — save candidates for future roles\n\nCurrently ${jobs[0]?.count ?? 0} active listings on the platform.`;
     } catch {
       return `Employers can post jobs at /jobs/create. Our AI automatically ranks all applicants by match score. The employer dashboard at /employer/jobs shows your full hiring pipeline and analytics.`;
@@ -282,7 +282,7 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
     try {
       const [users, jobs, apps] = await Promise.all([
         sql`SELECT COUNT(*)::int as count FROM users`,
-        sql`SELECT COUNT(*)::int as count FROM jobs WHERE is_active = true`,
+        sql`SELECT COUNT(*)::int as count FROM jobs WHERE "isActive" = true`,
         sql`SELECT COUNT(*)::int as count FROM applications`,
       ]);
       return `**Platform Statistics:**\n• 👥 ${users[0]?.count ?? 0} registered users\n• 💼 ${jobs[0]?.count ?? 0} active job listings\n• 📝 ${apps[0]?.count ?? 0} total applications submitted\n\nThe platform processes AI embeddings for every job and profile to enable semantic matching. Match scores are calculated in real time using cosine similarity.`;
@@ -296,11 +296,11 @@ export async function smartReply(message: string, user: ChatUser | null): Promis
     try {
       const s = await sql`
         SELECT 
-          AVG(salary_min)::int as avg_min, 
-          AVG(salary_max)::int as avg_max,
-          MIN(salary_min)::int as min_min,
-          MAX(salary_max)::int as max_max
-        FROM jobs WHERE is_active = true AND salary_min IS NOT NULL
+          AVG("salaryMin")::int as avg_min, 
+          AVG("salaryMax")::int as avg_max,
+          MIN("salaryMin")::int as min_min,
+          MAX("salaryMax")::int as max_max
+        FROM jobs WHERE "isActive" = true AND "salaryMin" IS NOT NULL
       `;
       if (s[0]?.avg_min) {
         return `**Salary insights from current listings:**\n• Average range: ${s[0].avg_min.toLocaleString()} – ${(s[0].avg_max ?? 0).toLocaleString()} ETB/month\n• Full range: ${(s[0].min_min ?? 0).toLocaleString()} – ${(s[0].max_max ?? 0).toLocaleString()} ETB/month\n\nFilter jobs by minimum salary on the /jobs page. Set your salary preferences in your profile at /profile → Job Preferences to get better-matched recommendations.`;

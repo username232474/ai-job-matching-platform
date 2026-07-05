@@ -35,8 +35,8 @@ async function analyzeGap(userId: string, jobId: string) {
 
     const jobSkillsRes = await sql`
       SELECT s.name, js.importance FROM job_skills js
-      JOIN skills s ON s.id = js.skill_id
-      WHERE js.job_id = ${jobId}
+      JOIN skills s ON s.id = js."skillId"
+      WHERE js."jobId" = ${jobId}
     `;
 
     const userSkills = (await getUserSkillNames(userId)).map((name) => name.toLowerCase());

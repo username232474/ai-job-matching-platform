@@ -31,24 +31,24 @@ export async function GET() {
   const applications = await sql`
     SELECT
       a.id            AS application_id,
-      j.id            AS job_id,
+      j.id            AS "jobId",
       j.title         AS job_title,
       j.location      AS job_location,
       a.status,
-      a."jobSeekerId" AS seeker_id,
+      a.jobSeekerId AS "jobSeekerId",
       u.name          AS seeker_name,
       u.email         AS seeker_email
     FROM applications a
     JOIN jobs j  ON j.id = a."jobId"
-    JOIN users u ON u.id = a."jobSeekerId"
+    JOIN users u ON u.id = a.jobSeekerId
     WHERE j."employerId" = ${employerProfileId}
       AND j."isActive" = true
-    ORDER BY a."appliedAt" DESC
+    ORDER BY a.appliedAt DESC
     LIMIT 50
   `;
 
-  const jobIds = [...new Set(applications.map((row: any) => String(row.job_id)))];
-  const seekerIds = [...new Set(applications.map((row: any) => String(row.seeker_id)))];
+  const jobIds = [...new Set(applications.map((row: any) => String(row."jobId")))];
+  const seekerIds = [...new Set(applications.map((row: any) => String(row."jobSeekerId")))];
 
   const jobSkillsRows = jobIds.length > 0 ? await sql`
     SELECT js."jobId", s.name
@@ -58,7 +58,7 @@ export async function GET() {
   ` : [];
 
   const candidateSkillsRows = seekerIds.length > 0 ? await sql`
-    SELECT jsp."userId" AS seeker_id, s.name
+    SELECT jsp."userId" AS "jobSeekerId", s.name
     FROM job_seeker_skills jss
     JOIN job_seeker_profiles jsp ON jsp.id = jss."jobSeekerId"
     JOIN skills s ON s.id = jss."skillId"
@@ -73,13 +73,13 @@ export async function GET() {
 
   const candidateSkillsMap: Record<string, string[]> = {};
   candidateSkillsRows.forEach((row: any) => {
-    const k = String(row.seeker_id);
+    const k = String(row."jobSeekerId");
     candidateSkillsMap[k] = [...(candidateSkillsMap[k] ?? []), row.name];
   });
 
   const recommendations = await Promise.all(applications.map(async (entry: any) => {
-    const jobSkills = jobSkillsMap[String(entry.job_id)] ?? [];
-    const candidateSkills = candidateSkillsMap[String(entry.seeker_id)] ?? [];
+    const jobSkills = jobSkillsMap[String(entry."jobId")] ?? [];
+    const candidateSkills = candidateSkillsMap[String(entry."jobSeekerId")] ?? [];
     const matchResult = await calculateMatch(candidateSkills, jobSkills);
     return {
       seeker_name: entry.seeker_name,

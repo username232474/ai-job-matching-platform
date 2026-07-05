@@ -79,7 +79,7 @@ export async function GET() {
     const userSkills = userSkillRows.map((s) => ({
       name: s.name,
       proficiency: s.proficiency ?? 'intermediate',
-      years_of_experience: s.yearsOfExperience ?? 0,
+      "yearsOfExperience": s.yearsOfExperience ?? 0,
     }));
 
     const totalYears = userSkillRows.reduce(

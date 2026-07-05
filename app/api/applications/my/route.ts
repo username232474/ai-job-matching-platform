@@ -13,11 +13,11 @@ export async function GET() {
     const rows = await sql`
       SELECT
         a.id, a.jobId, a.jobSeekerId, a.status, a.match_score,
-        a.coverLetter, a.appliedAt, a.updated_at,
+        a.coverLetter, a.appliedAt, a."updatedAt",
         j.title, j.location, j.jobType, j.experienceLevel,
         j.salaryMin, j.salaryMax, j.isActive, j.applicationDeadline,
         j.createdAt as job_created_at,
-        COALESCE(ep.company_name, 'Unknown Company') as company_name
+        COALESCE(ep."companyName", 'Unknown Company') as "companyName"
       FROM applications a
       JOIN jobs j ON j.id = a.jobId
       LEFT JOIN employer_profiles ep ON ep.id = j.employerId
@@ -27,24 +27,24 @@ export async function GET() {
 
     const applications = rows.map(r => ({
       id: String(r.id),
-      jobId: String(r.job_id),
-      seekerId: String(r.seeker_id),
+      jobId: String(r.jobId),
+      seekerId: String(r.jobSeekerId),
       status: r.status,
       matchScore: r.match_score ? Number(r.match_score) : null,
-      coverLetter: r.cover_letter ?? null,
-      appliedAt: String(r.applied_at),
-      updatedAt: String(r.updated_at),
+      coverLetter: r.coverLetter ?? null,
+      appliedAt: String(r.appliedAt),
+      updatedAt: String(r."updatedAt"),
       job: {
-        id: String(r.job_id),
+        id: String(r.jobId),
         title: String(r.title),
-        companyName: String(r.company_name),
+        companyName: String(r."companyName"),
         location: String(r.location ?? ''),
-        jobType: r.job_type,
-        experienceLevel: r.experience_level,
-        salaryMin: r.salary_min ? Number(r.salary_min) : null,
-        salaryMax: r.salary_max ? Number(r.salary_max) : null,
-        isActive: Boolean(r.is_active),
-        applicationDeadline: r.application_deadline ?? null,
+        jobType: r."jobType",
+        experienceLevel: r."experienceLevel",
+        salaryMin: r."salaryMin" ? Number(r."salaryMin") : null,
+        salaryMax: r."salaryMax" ? Number(r."salaryMax") : null,
+        isActive: Boolean(r."isActive"),
+        applicationDeadline: r."applicationDeadline" ?? null,
         createdAt: String(r.job_created_at),
       },
     }));

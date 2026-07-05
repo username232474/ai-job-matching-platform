@@ -78,7 +78,7 @@ export async function GET(request: Request) {
       `) as Record<string, unknown>[];
     } catch {
       rows = (await sql`
-        SELECT j.*, ep.company_name as employer_company
+        SELECT j.*, ep."companyName" as employer_company
         FROM jobs j
         LEFT JOIN employer_profiles ep ON ep.id = j.employerId
         WHERE j.id::text = ANY(${ids})

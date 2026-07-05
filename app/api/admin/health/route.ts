@@ -34,9 +34,9 @@ export async function GET() {
 
     // Get recent activity
     const recentUsers = await sql`
-      SELECT id, name, email, role, created_at 
+      SELECT id, name, email, role, "createdAt" 
       FROM users 
-      ORDER BY created_at DESC 
+      ORDER BY "createdAt" DESC 
       LIMIT 10
     `;
 

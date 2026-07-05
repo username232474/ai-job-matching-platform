@@ -28,15 +28,15 @@ export async function GET(request: Request) {
     if (isSeeker) {
       const rows = await sql`
         SELECT
-          a.id, a."jobId", a."jobSeekerId", a.status, a."coverLetter", a."appliedAt", a."updatedAt",
+          a.id, a."jobId", a.jobSeekerId, a.status, a.coverLetter, a.appliedAt, a."updatedAt",
           j.title, j.location, j."jobType", j."experienceLevel",
           j."salaryMin", j."salaryMax", j."isActive", j."applicationDeadline",
           COALESCE(ep."companyName", 'Unknown Company') AS "companyName"
         FROM applications a
         JOIN jobs j ON j.id = a."jobId"
         LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
-        WHERE a."jobSeekerId" = ${user.id}
-        ORDER BY a."appliedAt" DESC
+        WHERE a.jobSeekerId = ${user.id}
+        ORDER BY a.appliedAt DESC
       `;
       return NextResponse.json({ applications: rows });
     }
@@ -57,10 +57,10 @@ export async function GET(request: Request) {
         SELECT a.*, u.name AS candidate_name, u.email AS candidate_email
         FROM applications a
         JOIN jobs j ON j.id = a."jobId"
-        JOIN users u ON u.id = a."jobSeekerId"
+        JOIN users u ON u.id = a.jobSeekerId
         WHERE a."jobId" = ${jobId}
         ${employerProfileId != null ? sql`AND j."employerId" = ${employerProfileId}` : sql``}
-        ORDER BY a."appliedAt" DESC
+        ORDER BY a.appliedAt DESC
       `;
       return NextResponse.json({ applications: rows });
     }
@@ -70,7 +70,7 @@ export async function GET(request: Request) {
       FROM applications a
       JOIN jobs j ON j.id = a."jobId"
       ${employerProfileId != null ? sql`WHERE j."employerId" = ${employerProfileId}` : sql``}
-      ORDER BY a."appliedAt" DESC
+      ORDER BY a.appliedAt DESC
     `;
     return NextResponse.json({ applications: rows });
 

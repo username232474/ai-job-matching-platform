@@ -24,7 +24,7 @@ export async function GET() {
 
     // Get hiring metrics
     const jobs = await sql`
-      SELECT id, title, created_at FROM jobs WHERE employer_id = ${user.id}
+      SELECT id, title, "createdAt" FROM jobs WHERE "employerId" = ${user.id}
     `;
 
     const applications = await sql`

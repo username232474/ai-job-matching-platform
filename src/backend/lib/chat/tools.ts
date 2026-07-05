@@ -58,7 +58,7 @@ export async function toolSearchJobs(
     } else {
       // Fallback: fetch recent jobs
       const rows = await sql`
-        SELECT j.*, ep.company_name as company
+        SELECT j.*, ep."companyName" as company
         FROM jobs j
         LEFT JOIN employer_profiles ep ON ep.id = j.employerId
         WHERE j.isActive = true
@@ -149,13 +149,13 @@ export async function toolAnalyzeProfile(userId: string): Promise<ToolResult> {
   try {
     const [profileRows, skills, experiences, education] = await Promise.all([
       sql`
-        SELECT bio, location, profile_complete, experience_level, job_type, work_mode,
-               salary_min, salary_max, resume_url, linkedin_url, github_url
-        FROM job_seeker_profiles WHERE user_id = ${userId}
+        SELECT bio, location, "profileComplete", "experienceLevel", "jobType", "workMode",
+               "salaryMin", "salaryMax", "resumeUrl", "linkedinUrl", "githubUrl"
+        FROM job_seeker_profiles WHERE "userId" = ${userId}
       `,
       getUserSkills(userId),
-      sql`SELECT position, company FROM work_experiences WHERE user_id = ${userId} LIMIT 5`,
-      sql`SELECT degree, institution FROM education WHERE user_id = ${userId} LIMIT 3`,
+      sql`SELECT position, company FROM work_experiences WHERE "userId" = ${userId} LIMIT 5`,
+      sql`SELECT degree, institution FROM education WHERE "userId" = ${userId} LIMIT 3`,
     ]);
 
     if (!profileRows.length) {
@@ -430,8 +430,8 @@ export async function toolSkillGap(userId: string, jobId?: string): Promise<Tool
 export async function toolCareerPath(userId: string): Promise<ToolResult> {
   try {
     const profileRows = await sql`
-      SELECT experience_level, job_type
-      FROM job_seeker_profiles WHERE user_id = ${userId} LIMIT 1
+      SELECT "experienceLevel", "jobType"
+      FROM job_seeker_profiles WHERE "userId" = ${userId} LIMIT 1
     `;
 
     if (!profileRows.length) {
@@ -452,7 +452,7 @@ export async function toolCareerPath(userId: string): Promise<ToolResult> {
     const targetLevel = levelOrder[Math.min(currentIdx + 2, levelOrder.length - 1)];
 
     const nextJobs = await sql`
-      SELECT j.id, j.title, j.experienceLevel, ep.company_name as company
+      SELECT j.id, j.title, j.experienceLevel, ep."companyName" as company
       FROM jobs j
       LEFT JOIN employer_profiles ep ON ep.id = j.employerId
       WHERE j.isActive = true AND j.experienceLevel = ${nextLevel}
@@ -462,8 +462,8 @@ export async function toolCareerPath(userId: string): Promise<ToolResult> {
     const marketSkills = await sql`
       SELECT s.name, COUNT(*)::int as demand
       FROM job_skills js
-      JOIN skills s ON s.id = js.skill_id
-      JOIN jobs j ON j.id = js.job_id
+      JOIN skills s ON s.id = js."skillId"
+      JOIN jobs j ON j.id = js."jobId"
       WHERE j.isActive = true AND j.experienceLevel = ${nextLevel}
       GROUP BY s.name
       ORDER BY demand DESC
