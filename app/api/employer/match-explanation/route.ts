@@ -1,26 +1,15 @@
+export const runtime = 'nodejs';
+
 import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import jwt from 'jsonwebtoken';
+import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
 import { canonicalizeSkillName } from '@backend/lib/skills/canonicalizer';
 import { getUserSkills } from '@backend/lib/skills/queries';
 
-const SECRET = process.env.JWT_SECRET || 'secret';
-
-async function getUser() {
-  const token = (await cookies()).get('auth_token')?.value;
-  if (!token) return null;
-  try {
-    return jwt.verify(token, SECRET) as any;
-  } catch {
-    return null;
-  }
-}
-
 export async function POST(request: Request) {
   try {
-    const user = await getUser();
-    if (!user || user.role !== 'employer') {
+    const user = requireRole(await getCurrentUser(), ['employer', 'admin']);
+    if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -36,42 +25,35 @@ export async function POST(request: Request) {
 
     // Get candidate skills
     const candidateSkillRows = await getUserSkills(candidateId);
-    const candidateSkills = candidateSkillRows.map((s) => ({
+    const candidateSkillMap = candidateSkillRows.map(s => ({
       name: s.name,
       proficiency: s.proficiency ?? 'intermediate',
-      "yearsOfExperience": s.yearsOfExperience ?? 0,
+      yearsOfExperience: s.yearsOfExperience ?? 0,
+      canonicalName: canonicalizeSkillName(String(s.name)),
     }));
 
-    // Calculate match explanation
     const matched = [];
     const missing = [];
-    const partial = [];
-
-    const candidateSkillMap = candidateSkills.map((s: any) => ({
-      ...s,
-      canonicalName: canonicalizeSkillName(String(s.name))
-    }));
 
     for (const jobSkill of jobSkills) {
       const canonicalJobSkill = canonicalizeSkillName(String(jobSkill.name));
-      const match = candidateSkillMap.find((s) => s.canonicalName === canonicalJobSkill);
+      const match = candidateSkillMap.find(s => s.canonicalName === canonicalJobSkill);
       if (match) {
         matched.push({
           skill: canonicalJobSkill,
           importance: jobSkill.importance,
           proficiency: match.proficiency,
-          years: match."yearsOfExperience"
+          years: match.yearsOfExperience,
         });
       } else {
         missing.push({
           skill: canonicalJobSkill,
           importance: jobSkill.importance,
-          recommendation: `Consider learning ${canonicalJobSkill}`
+          recommendation: `Consider learning ${canonicalJobSkill}`,
         });
       }
     }
 
-    // Calculate score
     const score = jobSkills.length > 0 ? (matched.length / jobSkills.length) * 100 : 0;
 
     return NextResponse.json({
@@ -80,12 +62,13 @@ export async function POST(request: Request) {
         matched,
         missing,
         summary: `Candidate matches ${matched.length} out of ${jobSkills.length} required skills`,
-        recommendation: missing.length > 0 
-          ? "Candidate needs additional training in missing skills"
-          : "Candidate is well-qualified for this position"
-      }
+        recommendation: missing.length > 0
+          ? 'Candidate needs additional training in missing skills'
+          : 'Candidate is well-qualified for this position',
+      },
     });
   } catch (error) {
+    console.error('match-explanation error:', error);
     return NextResponse.json({ error: 'Failed to generate explanation' }, { status: 500 });
   }
 }

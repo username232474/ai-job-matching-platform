@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
+// Must match the ACCESS_SECRET used in src/backend/lib/auth/tokens.ts
+const JWT_SECRET = process.env.JWT_SECRET || 'your-access-secret-change-this';
 
 const isDev = process.env.NODE_ENV !== 'production';
 const RATE_LIMIT_CONFIG = {

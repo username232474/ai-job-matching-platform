@@ -4,7 +4,6 @@ import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
 
-
 export async function GET() {
   try {
     const user = requireRole(await getCurrentUser(), ['job_seeker']);
@@ -12,39 +11,38 @@ export async function GET() {
 
     const rows = await sql`
       SELECT
-        a.id, a.jobId, a.jobSeekerId, a.status, a.match_score,
-        a.coverLetter, a.appliedAt, a."updatedAt",
-        j.title, j.location, j.jobType, j.experienceLevel,
-        j.salaryMin, j.salaryMax, j.isActive, j.applicationDeadline,
-        j.createdAt as job_created_at,
-        COALESCE(ep."companyName", 'Unknown Company') as "companyName"
+        a.id, a."jobId", a."jobSeekerId", a.status,
+        a."coverLetter", a."appliedAt", a."updatedAt",
+        j.title, j.location, j."jobType", j."experienceLevel",
+        j."salaryMin", j."salaryMax", j."isActive", j."applicationDeadline",
+        j."createdAt" as job_created_at,
+        COALESCE(ep."companyName", 'Unknown Company') as company_name
       FROM applications a
-      JOIN jobs j ON j.id = a.jobId
-      LEFT JOIN employer_profiles ep ON ep.id = j.employerId
-      WHERE a.jobSeekerId = ${user.id}
-      ORDER BY a.appliedAt DESC
+      JOIN jobs j ON j.id = a."jobId"
+      LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+      WHERE a."jobSeekerId" = ${user.id}
+      ORDER BY a."appliedAt" DESC
     `;
 
     const applications = rows.map(r => ({
       id: String(r.id),
-      jobId: String(r.jobId),
-      seekerId: String(r.jobSeekerId),
+      jobId: String(r['jobId']),
+      seekerId: String(r['jobSeekerId']),
       status: r.status,
-      matchScore: r.match_score ? Number(r.match_score) : null,
-      coverLetter: r.coverLetter ?? null,
-      appliedAt: String(r.appliedAt),
-      updatedAt: String(r."updatedAt"),
+      coverLetter: r['coverLetter'] ?? null,
+      appliedAt: String(r['appliedAt']),
+      updatedAt: String(r['updatedAt']),
       job: {
-        id: String(r.jobId),
+        id: String(r['jobId']),
         title: String(r.title),
-        companyName: String(r."companyName"),
+        companyName: String(r.company_name),
         location: String(r.location ?? ''),
-        jobType: r."jobType",
-        experienceLevel: r."experienceLevel",
-        salaryMin: r."salaryMin" ? Number(r."salaryMin") : null,
-        salaryMax: r."salaryMax" ? Number(r."salaryMax") : null,
-        isActive: Boolean(r."isActive"),
-        applicationDeadline: r."applicationDeadline" ?? null,
+        jobType: r['jobType'],
+        experienceLevel: r['experienceLevel'],
+        salaryMin: r['salaryMin'] ? Number(r['salaryMin']) : null,
+        salaryMax: r['salaryMax'] ? Number(r['salaryMax']) : null,
+        isActive: Boolean(r['isActive']),
+        applicationDeadline: r['applicationDeadline'] ?? null,
         createdAt: String(r.job_created_at),
       },
     }));

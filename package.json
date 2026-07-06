@@ -20,6 +20,7 @@
     "test:platform": "node src/scripts/platform-test.mjs",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
+    "workers": "tsx src/backend/lib/workers/start-workers.ts",
     "backup": "node src/scripts/backup-database.mjs",
     "restore": "node src/scripts/restore-database.mjs"
   },
@@ -86,6 +87,7 @@
     "eslint-config-next": "16.2.6",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.1.7"
+    "vitest": "^4.1.7",
+    "tsx": "^4.19.2"
   }
 }
