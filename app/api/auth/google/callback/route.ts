@@ -5,6 +5,7 @@ import { sql } from '@backend/lib/db/client';
 import jwt from 'jsonwebtoken';
 import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
+import https from 'https';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
@@ -21,6 +22,61 @@ function getAppOrigin(request: NextRequest): string {
     return `${proto}://${host}`;
   }
   return 'http://localhost:3000';
+}
+
+/**
+ * Make an HTTPS POST request using Node's built-in https module.
+ * This avoids undici/fetch TLS issues in the Next.js server runtime.
+ */
+function httpsPost(url: string, body: string, headers: Record<string, string>): Promise<{ status: number; data: string }> {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(url);
+    const options = {
+      hostname: parsed.hostname,
+      port: 443,
+      path: parsed.pathname + parsed.search,
+      method: 'POST',
+      headers: {
+        ...headers,
+        'Content-Length': Buffer.byteLength(body),
+      },
+    };
+
+    const req = https.request(options, (res) => {
+      let data = '';
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, data }));
+    });
+
+    req.on('error', reject);
+    req.write(body);
+    req.end();
+  });
+}
+
+/**
+ * Make an HTTPS GET request using Node's built-in https module.
+ */
+function httpsGet(url: string, headers: Record<string, string>): Promise<{ status: number; data: string }> {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(url);
+    const options = {
+      hostname: parsed.hostname,
+      port: 443,
+      path: parsed.pathname + parsed.search,
+      method: 'GET',
+      headers,
+    };
+
+    const req = https.request(options, (res) => {
+      let data = '';
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, data }));
+    });
+
+    req.on('error', reject);
+    req.end();
+  });
 }
 
 export async function GET(request: NextRequest) {
@@ -43,20 +99,28 @@ export async function GET(request: NextRequest) {
   const redirectUri = `${appUrl}/api/auth/google/callback`;
 
   try {
-    // ── Step 1: Exchange code for tokens ──────────────────────────────────
-    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        code,
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: redirectUri,
-        grant_type: 'authorization_code',
-      }),
-    });
+    // ── Step 1: Exchange code for tokens (using https module to avoid undici TLS issues) ──
+    const tokenBody = new URLSearchParams({
+      code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: 'authorization_code',
+    }).toString();
 
-    const tokenData = await tokenRes.json() as Record<string, unknown>;
+    const tokenRes = await httpsPost(
+      'https://oauth2.googleapis.com/token',
+      tokenBody,
+      { 'Content-Type': 'application/x-www-form-urlencoded' }
+    );
+
+    let tokenData: Record<string, unknown>;
+    try {
+      tokenData = JSON.parse(tokenRes.data);
+    } catch {
+      console.error('[GOOGLE OAUTH] Failed to parse token response:', tokenRes.data);
+      return NextResponse.redirect(`${appUrl}/login?error=google_token_failed&message=${encodeURIComponent('Invalid token response')}`);
+    }
 
     if (!tokenData.access_token) {
       const msg = String(tokenData.error_description ?? tokenData.error ?? 'token exchange failed');
@@ -67,11 +131,17 @@ export async function GET(request: NextRequest) {
     }
 
     // ── Step 2: Fetch Google user info ────────────────────────────────────
-    const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-      headers: { Authorization: `Bearer ${tokenData.access_token}` },
-    });
+    const userRes = await httpsGet(
+      'https://www.googleapis.com/oauth2/v2/userinfo',
+      { Authorization: `Bearer ${tokenData.access_token}` }
+    );
 
-    const googleUser = await userRes.json() as Record<string, unknown>;
+    let googleUser: Record<string, unknown>;
+    try {
+      googleUser = JSON.parse(userRes.data);
+    } catch {
+      return NextResponse.redirect(`${appUrl}/login?error=google_failed&message=${encodeURIComponent('Could not fetch user info')}`);
+    }
 
     if (!googleUser.email) {
       return NextResponse.redirect(`${appUrl}/login?error=google_no_email`);
@@ -87,10 +157,10 @@ export async function GET(request: NextRequest) {
 
     if (!user) {
       const name = String(googleUser.name ?? String(googleUser.email).split('@')[0]);
-      const newId = randomUUID();
+      const newUserId = randomUUID();
       const inserted = await sql`
         INSERT INTO users (id, email, name, role, password, "isActive", "emailVerified", "createdAt", "updatedAt")
-        VALUES (${newId}, ${String(googleUser.email)}, ${name}, 'job_seeker', null, true, true, NOW(), NOW())
+        VALUES (${newUserId}, ${String(googleUser.email)}, ${name}, 'job_seeker', null, true, true, NOW(), NOW())
         RETURNING id, email, name, role, "emailVerified"
       `;
       user = inserted[0];
@@ -128,6 +198,8 @@ export async function GET(request: NextRequest) {
     };
     cookieStore.set('auth_token', accessToken, { ...cookieOpts, maxAge: 60 * 15 });
     cookieStore.set('refresh_token', refreshToken, { ...cookieOpts, maxAge: 60 * 60 * 24 * 7 });
+
+    console.log(`[GOOGLE OAUTH] Success — user ${user.id} (${user.role}) signed in`);
 
     const role = String(user.role);
     if (role === 'admin') return NextResponse.redirect(`${appUrl}/admin`);

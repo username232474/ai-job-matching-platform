@@ -1,53 +1,31 @@
 /**
- * PostHog analytics client.
- * Only initialises when NEXT_PUBLIC_POSTHOG_KEY is set and posthog-js is installed.
- * All calls are silent no-ops otherwise.
+ * PostHog analytics client — graceful no-op stub.
  *
- * Install: npm install posthog-js
- * Configure: add NEXT_PUBLIC_POSTHOG_KEY to .env.local
+ * posthog-js is not yet installed (no network in dev environment).
+ * All functions are safe no-ops until the package is available.
+ *
+ * To enable PostHog:
+ *   1. Run: npm install posthog-js
+ *   2. Add NEXT_PUBLIC_POSTHOG_KEY to .env.local
+ *   3. Replace this file with the full implementation
  */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let posthog: any = null;
-
 export async function initPostHog(): Promise<void> {
-  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-  const host = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://app.posthog.com';
-
-  if (!key || typeof window === 'undefined') return;
-
-  try {
-    // @ts-ignore — posthog-js may not be installed yet
-    const ph = await import('posthog-js').then(m => m.default).catch(() => null);
-    if (!ph) return;
-
-    ph.init(key, {
-      api_host: host,
-      capture_pageview: true,
-      capture_pageleave: true,
-      autocapture: false,
-      persistence: 'localStorage',
-      loaded: (client: typeof ph) => {
-        posthog = client;
-      },
-    });
-  } catch {
-    // posthog-js not installed — silent no-op
-  }
+  // No-op until posthog-js is installed
 }
 
-export function trackEvent(event: string, properties?: Record<string, unknown>): void {
-  posthog?.capture(event, properties);
+export function trackEvent(_event: string, _properties?: Record<string, unknown>): void {
+  // No-op
 }
 
-export function identifyUser(userId: string, traits?: Record<string, unknown>): void {
-  posthog?.identify(userId, traits);
+export function identifyUser(_userId: string, _traits?: Record<string, unknown>): void {
+  // No-op
 }
 
 export function resetUser(): void {
-  posthog?.reset();
+  // No-op
 }
 
-export function trackPageView(path: string): void {
-  posthog?.capture('$pageview', { $current_url: path });
+export function trackPageView(_path: string): void {
+  // No-op
 }
