@@ -35,6 +35,7 @@ interface Application {
 interface Interview {
   id: string;
   applicationId: string;
+  candidateId: string;
   candidateName: string;
   jobTitle: string;
   scheduledAt: string;
@@ -53,28 +54,56 @@ const STATUS_COLORS: Record<string, 'success' | 'warning' | 'error' | 'default'>
   no_show: 'error',
 };
 
-// Local state — interviews are stored in-session only (no DB table yet).
-// Use the "Schedule Interview" button to add real interviews.
+// Persisted interviews via /api/employer/interviews
 function useInterviews() {
   const [interviews, setInterviews] = useState<Interview[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const addInterview = (interview: Omit<Interview, 'id'>) => {
-    setInterviews((prev) => [...prev, { ...interview, id: `i${Date.now()}` }]);
+  const fetchInterviews = useCallback(async () => {
+    try {
+      const res = await fetch('/api/employer/interviews');
+      const data = await res.json();
+      setInterviews(data.interviews ?? []);
+    } catch {
+      setInterviews([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchInterviews(); }, [fetchInterviews]);
+
+  const addInterview = async (interview: Omit<Interview, 'id'>) => {
+    const res = await fetch('/api/employer/interviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(interview),
+    });
+    const data = await res.json();
+    if (data.interview) {
+      setInterviews(prev => [...prev, data.interview]);
+    }
   };
 
-  const updateStatus = (id: string, status: Interview['status'], notes?: string, rating?: number) => {
-    setInterviews((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, status, ...(notes !== undefined ? { notes } : {}), ...(rating !== undefined ? { rating } : {}) } : i))
-    );
+  const updateStatus = async (id: string, status: Interview['status'], notes?: string, rating?: number) => {
+    const res = await fetch(`/api/employer/interviews/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, notes, rating }),
+    });
+    const data = await res.json();
+    if (data.interview) {
+      setInterviews(prev => prev.map(i => i.id === id ? data.interview : i));
+    }
   };
 
-  return { interviews, addInterview, updateStatus };
+  return { interviews, loading, addInterview, updateStatus };
 }
 
 export default function EmployerInterviewsPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const { interviews, addInterview, updateStatus } = useInterviews();
+  const { interviews, loading: loadingInterviews, addInterview, updateStatus } = useInterviews();
 
   const [applications, setApplications] = useState<Application[]>([]);
   const [loadingApps, setLoadingApps] = useState(true);
@@ -127,10 +156,11 @@ export default function EmployerInterviewsPage() {
     noShow: interviews.filter((i) => i.status === 'no_show').length,
   };
 
-  const handleSchedule = () => {
+  const handleSchedule = async () => {
     if (!newInterview.candidateName || !newInterview.jobTitle || !newInterview.scheduledAt) return;
-    addInterview({
+    await addInterview({
       applicationId: '',
+      candidateId: '',
       candidateName: newInterview.candidateName,
       jobTitle: newInterview.jobTitle,
       scheduledAt: newInterview.scheduledAt,
@@ -157,7 +187,7 @@ export default function EmployerInterviewsPage() {
     });
   };
 
-  if (authLoading || loadingApps) {
+  if (authLoading || loadingApps || loadingInterviews) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
         <CircularProgress />

@@ -66,6 +66,7 @@
     "sonner": "^1.7.0",
     "sooner": "^1.1.4",
     "swiper": "^12.1.4",
+    "posthog-js": "^1.240.0",
     "uploadthing": "^7.7.4",
     "zod": "^4.4.3"
   },

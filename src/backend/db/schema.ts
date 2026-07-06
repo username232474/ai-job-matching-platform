@@ -245,3 +245,22 @@ export const auditLogs = pgTable('audit_logs', {
   timestamp: timestamp('timestamp').defaultNow().notNull(),
 });
 
+// Interviews table
+export const interviews = pgTable('interviews', {
+  id: text('id').primaryKey(),
+  applicationId: text('applicationId').references(() => applications.id),
+  employerId: text('employerId').references(() => users.id).notNull(),
+  candidateId: text('candidateId').references(() => users.id).notNull(),
+  jobId: text('jobId').references(() => jobs.id),
+  candidateName: text('candidateName').notNull(),
+  jobTitle: text('jobTitle').notNull(),
+  scheduledAt: timestamp('scheduledAt').notNull(),
+  type: text('type').notNull().default('video'), // video | phone | onsite
+  status: text('status').notNull().default('scheduled'), // scheduled | completed | cancelled | no_show
+  meetingLink: text('meetingLink'),
+  notes: text('notes'),
+  rating: integer('rating'),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+});
+
