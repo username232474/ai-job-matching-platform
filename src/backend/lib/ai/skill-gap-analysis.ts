@@ -154,15 +154,17 @@ export class SkillGapAnalysisService {
       const profile = profileRows[0];
       const skillNames = await getUserSkillNames(userId);
 
-      const currentLevel = String(profile."experienceLevel" || 'entry');
-      const nextLevel = { entry: 'junior', junior: 'mid', mid: 'senior', senior: 'lead' }[currentLevel] ?? 'mid';
+      const currentLevel = String(profile['experienceLevel'] || 'entry');
+      const nextLevel = (
+        ({ entry: 'junior', junior: 'mid', mid: 'senior', senior: 'lead' } as Record<string, string>)[currentLevel]
+      ) ?? 'mid';
 
       const nextLevelJobs = await sql`
         SELECT j.*, ep."companyName" AS company
         FROM jobs j
-        LEFT JOIN employer_profiles ep ON ep.id = j.employerId
-        WHERE j.isActive = true
-          AND j.experienceLevel = ${nextLevel}
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j."experienceLevel" = ${nextLevel}
         LIMIT 10
       `.catch(() => []);
 

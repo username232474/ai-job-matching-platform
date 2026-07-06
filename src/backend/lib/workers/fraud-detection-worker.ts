@@ -1,9 +1,7 @@
 import { Worker } from 'bullmq';
 import { sql } from '@backend/lib/db/client';
-import { getRedisConnectionConfig } from '@/lib/queues/redis';
-import { createAuditLog } from '@/lib/services/auditLogService';
-
-
+import { getRedisConnectionConfig } from '@backend/lib/queues/redis';
+import { createAuditLog } from '@backend/lib/services/auditLogService';
 
 export function createFraudDetectionWorker() {
   if (!process.env.REDIS_URL) {
@@ -16,16 +14,16 @@ export function createFraudDetectionWorker() {
     async (job) => {
       const { type } = job.data;
       switch (type) {
-        case 'duplicate_resumes': await detectDuplicateResumes(); break;
+        case 'duplicate_resumes':    await detectDuplicateResumes(); break;
         case 'suspicious_employers': await detectSuspiciousEmployers(); break;
-        case 'bot_activity': await detectBotActivity(); break;
+        case 'bot_activity':         await detectBotActivity(); break;
         default: console.warn(`[FraudDetection] Unknown type: ${type}`);
       }
     },
     { connection: getRedisConnectionConfig() }
   );
 
-  worker.on('completed', (job) => console.log(`[FraudDetection] completed: ${job.id}`));
+  worker.on('completed', job => console.log(`[FraudDetection] completed: ${job.id}`));
   worker.on('failed', (job, err) => console.error(`[FraudDetection] failed: ${job?.id}`, err));
   return worker;
 }
@@ -33,7 +31,7 @@ export function createFraudDetectionWorker() {
 async function detectDuplicateResumes() {
   try {
     const duplicates = await sql`
-      SELECT "resumeUrl", COUNT(*) as count, array_agg("userId") as user_ids
+      SELECT "resumeUrl", COUNT(*) AS count, array_agg("userId") AS user_ids
       FROM job_seeker_profiles
       WHERE "resumeUrl" IS NOT NULL
         AND "updatedAt" > NOW() - INTERVAL '1 hour'
@@ -44,7 +42,11 @@ async function detectDuplicateResumes() {
       await createAuditLog({
         action: 'FRAUD_DUPLICATE_RESUMES',
         entityType: 'resume',
-        newValues: { resumeUrl: dup."resumeUrl", userIds: dup.user_ids, count: dup.count },
+        newValues: {
+          resumeUrl: String(dup['resumeUrl']),
+          userIds: dup.user_ids,
+          count: dup.count,
+        },
       });
     }
   } catch (err) {
@@ -55,7 +57,7 @@ async function detectDuplicateResumes() {
 async function detectSuspiciousEmployers() {
   try {
     const suspicious = await sql`
-      SELECT "employerId", COUNT(*) as job_count
+      SELECT "employerId", COUNT(*) AS job_count
       FROM jobs
       WHERE "createdAt" > NOW() - INTERVAL '24 hours'
       GROUP BY "employerId"
@@ -65,7 +67,7 @@ async function detectSuspiciousEmployers() {
       await createAuditLog({
         action: 'FRAUD_SUSPICIOUS_EMPLOYER',
         entityType: 'employer',
-        entityId: String(susp."employerId"),
+        entityId: String(susp['employerId']),
         newValues: { jobCount: susp.job_count, timeframe: '24h' },
       });
     }
@@ -77,7 +79,7 @@ async function detectSuspiciousEmployers() {
 async function detectBotActivity() {
   try {
     const bots = await sql`
-      SELECT re."userId", u.email, COUNT(*) as event_count
+      SELECT re."userId", u.email, COUNT(*) AS event_count
       FROM recommendation_events re
       JOIN users u ON u.id = re."userId"
       WHERE re."createdAt" > NOW() - INTERVAL '1 hour'
@@ -86,10 +88,10 @@ async function detectBotActivity() {
     `;
     for (const bot of bots) {
       await createAuditLog({
-        userId: String(bot."userId"),
+        userId: String(bot['userId']),
         action: 'FRAUD_BOT_DETECTED',
         entityType: 'user',
-        entityId: String(bot."userId"),
+        entityId: String(bot['userId']),
         newValues: { email: bot.email, eventCount: bot.event_count },
       });
     }

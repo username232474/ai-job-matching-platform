@@ -31,14 +31,15 @@ export function createNotificationWorker() {
         if (emailTypes.includes(type) && process.env.SMTP_FROM) {
           // Email sending is best-effort — failure doesn't fail the job
           try {
-            const { sendEmail } = await import('@backend/lib/email/mailer');
+            const { sendApplicationStatusEmail } = await import('@backend/lib/email/send');
             const userRows = await sql`SELECT email, name FROM users WHERE id = ${userId} LIMIT 1`;
-            if (userRows.length > 0) {
-              await sendEmail({
-                to: String(userRows[0].email),
-                subject: title,
-                html: `<p>Hi ${userRows[0].name},</p><p>${message}</p>`,
-              });
+            if (userRows.length > 0 && type === 'application_status') {
+              await sendApplicationStatusEmail(
+                String(userRows[0].email),
+                String(userRows[0].name),
+                title,
+                message,
+              );
             }
           } catch (emailError) {
             console.warn('[NotificationWorker] Email dispatch failed (non-fatal):', emailError);
