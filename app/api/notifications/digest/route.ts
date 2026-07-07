@@ -36,9 +36,9 @@ export async function POST(request: NextRequest) {
       const jobs = await sql`
         SELECT j.id, j.title, ep."companyName" as company
         FROM jobs j
-        JOIN employer_profiles ep ON ep.id = j.employerId
-        WHERE j.isActive = true
-        ORDER BY j.createdAt DESC
+        JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+        ORDER BY j."createdAt" DESC
         LIMIT 5
       `;
 
@@ -64,9 +64,9 @@ export async function POST(request: NextRequest) {
   const jobs = await sql`
     SELECT j.id, j.title, ep."companyName" as company
     FROM jobs j
-    JOIN employer_profiles ep ON ep.id = j.employerId
-    WHERE j.isActive = true
-    ORDER BY j.createdAt DESC
+    JOIN employer_profiles ep ON ep.id = j."employerId"
+    WHERE j."isActive" = true
+    ORDER BY j."createdAt" DESC
     LIMIT 5
   `;
 

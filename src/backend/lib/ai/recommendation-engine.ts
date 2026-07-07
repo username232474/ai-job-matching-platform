@@ -3,8 +3,6 @@ import { semanticSearch } from '../search/semantic-search';
 import { behavioralLearning } from './behavioral-learning';
 import { embeddingFromJson } from '@backend/lib/matching/embeddings';
 
-
-
 export interface RecommendationResult {
   job: Record<string, unknown>;
   matchScore: number;
@@ -12,6 +10,82 @@ export interface RecommendationResult {
   missingSkills: string[];
   strongSkills: string[];
   confidence: 'high' | 'medium' | 'low';
+}
+
+// ─── Collaborative filtering helpers ────────────────────────────────────────
+
+/**
+ * Find job IDs that users with similar profiles applied to.
+ * "Users like you applied here" — Layer 3 from the blueprint.
+ */
+async function getCollaborativeJobIds(userId: string, limit = 20): Promise<string[]> {
+  try {
+    // Get skills of the target user
+    const userSkillRows = await sql`
+      SELECT js."skillId"
+      FROM job_seeker_skills js
+      JOIN job_seeker_profiles jsp ON jsp.id = js."jobSeekerId"
+      WHERE jsp."userId" = ${userId}
+    `.catch(() => []);
+
+    if (userSkillRows.length === 0) return [];
+    const skillIds = userSkillRows.map(r => String(r.skillId));
+
+    // Find users who share at least 2 of those skills (similar profiles)
+    const similarUsers = await sql`
+      SELECT DISTINCT jsp."userId", COUNT(js."skillId") AS shared_skills
+      FROM job_seeker_skills js
+      JOIN job_seeker_profiles jsp ON jsp.id = js."jobSeekerId"
+      WHERE js."skillId" = ANY(${skillIds})
+        AND jsp."userId" != ${userId}
+      GROUP BY jsp."userId"
+      HAVING COUNT(js."skillId") >= 2
+      ORDER BY shared_skills DESC
+      LIMIT 30
+    `.catch(() => []);
+
+    if (similarUsers.length === 0) return [];
+    const similarUserIds = similarUsers.map(r => String(r['userId']));
+
+    // Get jobs those similar users applied to (collaborative signal)
+    const collaborativeJobs = await sql`
+      SELECT DISTINCT a."jobId", COUNT(*) AS apply_count
+      FROM applications a
+      WHERE a."jobSeekerId" = ANY(${similarUserIds})
+      GROUP BY a."jobId"
+      ORDER BY apply_count DESC
+      LIMIT ${limit}
+    `.catch(() => []);
+
+    return collaborativeJobs.map(r => String(r['jobId']));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Boost scores for jobs that similar users applied to.
+ * Returns a map of jobId → collaborative boost (0–0.15).
+ */
+async function getCollaborativeBoosts(
+  userId: string,
+  jobIds: string[]
+): Promise<Map<string, number>> {
+  const boostMap = new Map<string, number>();
+  if (jobIds.length === 0) return boostMap;
+
+  const collaborativeIds = await getCollaborativeJobIds(userId, 50);
+  const collaborativeSet = new Set(collaborativeIds);
+
+  for (const jobId of jobIds) {
+    if (collaborativeSet.has(jobId)) {
+      // Jobs popular among similar users get a small boost
+      const rank = collaborativeIds.indexOf(jobId);
+      const boost = rank < 10 ? 0.12 : rank < 25 ? 0.07 : 0.04;
+      boostMap.set(jobId, boost);
+    }
+  }
+  return boostMap;
 }
 
 export class RecommendationEngine {
@@ -42,6 +116,10 @@ export class RecommendationEngine {
 
       const recommendations: RecommendationResult[] = [];
 
+      // Pre-compute collaborative boosts for all candidate job IDs
+      const candidateJobIds = searchResults.map(r => String(r.job.id));
+      const collaborativeBoosts = await getCollaborativeBoosts(userId, candidateJobIds);
+
       for (const result of searchResults) {
         const jobId = String(result.job.id);
         if (interactedIds.has(jobId)) continue;
@@ -57,11 +135,18 @@ export class RecommendationEngine {
         const { matchReasons, missingSkills, strongSkills } =
           this.analyzeSkillMatch(userSkills, jobSkills);
 
-        const adjustedScore = await behavioralLearning.adjustRankingBasedOnBehavior(
+        let adjustedScore = await behavioralLearning.adjustRankingBasedOnBehavior(
           result.similarity,
           userId,
           jobId
         );
+
+        // Apply collaborative boost ("users like you applied here")
+        const collaborativeBoost = collaborativeBoosts.get(jobId) ?? 0;
+        if (collaborativeBoost > 0) {
+          adjustedScore = Math.min(1, adjustedScore + collaborativeBoost);
+          matchReasons.push('Popular among candidates with similar skills');
+        }
 
         const confidence = this.determineConfidence(adjustedScore, matchReasons.length);
 
@@ -142,3 +227,4 @@ export class RecommendationEngine {
 }
 
 export const recommendationEngine = new RecommendationEngine();
+export { getCollaborativeJobIds };

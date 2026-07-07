@@ -28,17 +28,52 @@ export async function GET(request: Request) {
     if (isSeeker) {
       const rows = await sql`
         SELECT
-          a.id, a."jobId", a.jobSeekerId, a.status, a.coverLetter, a.appliedAt, a."updatedAt",
-          j.title, j.location, j."jobType", j."experienceLevel",
-          j."salaryMin", j."salaryMax", j."isActive", j."applicationDeadline",
-          COALESCE(ep."companyName", 'Unknown Company') AS "companyName"
+          a.id,
+          a."jobId",
+          a."jobSeekerId",
+          a.status,
+          a."coverLetter",
+          a."appliedAt",
+          a."updatedAt",
+          j.title          AS job_title,
+          j.location       AS job_location,
+          j."jobType"      AS job_type,
+          j."experienceLevel" AS job_experience_level,
+          j."salaryMin"    AS job_salary_min,
+          j."salaryMax"    AS job_salary_max,
+          j."isActive"     AS job_is_active,
+          j."applicationDeadline" AS job_deadline,
+          COALESCE(ep."companyName", 'Unknown Company') AS company_name
         FROM applications a
         JOIN jobs j ON j.id = a."jobId"
         LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
-        WHERE a.jobSeekerId = ${user.id}
-        ORDER BY a.appliedAt DESC
+        WHERE a."jobSeekerId" = ${user.id}
+        ORDER BY a."appliedAt" DESC
       `;
-      return NextResponse.json({ applications: rows });
+
+      const applications = rows.map(r => ({
+        id: String(r.id),
+        jobId: String(r['jobId']),
+        status: r.status,
+        coverLetter: r['coverLetter'] ?? null,
+        appliedAt: String(r['appliedAt']),
+        updatedAt: String(r['updatedAt']),
+        job: {
+          id: String(r['jobId']),
+          title: String(r.job_title ?? ''),
+          company: String(r.company_name ?? ''),
+          companyName: String(r.company_name ?? ''),
+          location: String(r.job_location ?? ''),
+          jobType: r.job_type ?? null,
+          experienceLevel: r.job_experience_level ?? null,
+          salaryMin: r.job_salary_min != null ? Number(r.job_salary_min) : null,
+          salaryMax: r.job_salary_max != null ? Number(r.job_salary_max) : null,
+          isActive: Boolean(r.job_is_active ?? true),
+          applicationDeadline: r.job_deadline ?? null,
+        },
+      }));
+
+      return NextResponse.json({ applications });
     }
 
     // Employer / admin

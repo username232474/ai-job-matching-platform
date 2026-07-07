@@ -16,8 +16,18 @@ export async function GET() {
       SELECT
         sj.id            AS "savedId",
         sj."createdAt"   AS "savedAt",
-        j.*,
-        ep."companyName" AS employer_company
+        j.id             AS "jobId",
+        j.title,
+        j.description,
+        j.location,
+        j."jobType",
+        j."experienceLevel",
+        j."salaryMin",
+        j."salaryMax",
+        j."isActive",
+        j."applicationDeadline",
+        j."createdAt"    AS "jobCreatedAt",
+        COALESCE(ep."companyName", 'Unknown Company') AS "companyName"
       FROM saved_jobs sj
       JOIN jobs j ON j.id = sj."jobId"
       LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
@@ -25,7 +35,25 @@ export async function GET() {
       ORDER BY sj."createdAt" DESC
     `;
 
-    return NextResponse.json({ savedJobs: rows });
+    const savedJobs = rows.map(r => ({
+      savedId: String(r['savedId']),
+      savedAt: String(r['savedAt']),
+      job: {
+        id:                  String(r['jobId']),
+        title:               String(r.title ?? ''),
+        companyName:         String(r['companyName'] ?? ''),
+        location:            r.location ? String(r.location) : null,
+        jobType:             r['jobType'] ? String(r['jobType']) : null,
+        experienceLevel:     r['experienceLevel'] ? String(r['experienceLevel']) : null,
+        salaryMin:           r['salaryMin'] != null ? Number(r['salaryMin']) : null,
+        salaryMax:           r['salaryMax'] != null ? Number(r['salaryMax']) : null,
+        isActive:            Boolean(r['isActive'] ?? true),
+        applicationDeadline: r['applicationDeadline'] ?? null,
+        createdAt:           String(r['jobCreatedAt'] ?? ''),
+      },
+    }));
+
+    return NextResponse.json({ savedJobs });
   } catch (error) {
     console.error('GET saved-jobs error:', error);
     return NextResponse.json({ error: 'Failed to fetch saved jobs', details: String(error) }, { status: 500 });

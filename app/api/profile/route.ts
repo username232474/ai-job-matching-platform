@@ -34,6 +34,7 @@ export async function GET() {
     // ── Job Seeker ──────────────────────────────────────────────────────────
     const profileRows = await sql`
       SELECT
+        id,
         bio, location, phone, website,
         "githubUrl", "linkedinUrl",
         "salaryMin", "salaryMax",
@@ -50,8 +51,13 @@ export async function GET() {
       const profileId = profileRows[0]?.id;
       if (profileId) {
         skills = await sql`
-          SELECT jss.id, jss."skillId", s.name, jss.proficiency,
-                 jss."yearsOfExperience"
+          SELECT
+            jss.id,
+            jss."skillId",
+            s.name,
+            jss.proficiency,
+            jss."yearsOfExperience",
+            jss."yearsOfExperience" AS years_of_experience
           FROM job_seeker_skills jss
           JOIN skills s ON s.id = jss."skillId"
           WHERE jss."jobSeekerId" = ${profileId}

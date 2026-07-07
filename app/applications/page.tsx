@@ -27,7 +27,7 @@ interface Application {
     title: string;
     company: string;
     location: string;
-  };
+  } | null;
   status: string;
   appliedAt: string;
   matchScore: number;
@@ -103,13 +103,13 @@ export default function ApplicationsPage() {
           <Button
             variant="text"
             size="small"
-            onClick={() => handleViewJob(app.job.id)}
+            onClick={() => app.job && handleViewJob(app.job.id)}
             sx={{ textTransform: 'none', fontWeight: 600 }}
           >
-            {app.job.title}
+            {app.job?.title ?? 'Unknown Job'}
           </Button>
         </TableCell>
-        <TableCell sx={{ minWidth: 150 }}>{app.job.company}</TableCell>
+        <TableCell sx={{ minWidth: 150 }}>{app.job?.company ?? '—'}</TableCell>
         <TableCell>{new Date(app.appliedAt).toLocaleDateString()}</TableCell>
         <TableCell>
           <ApplicationStatus status={app.status as any} />
