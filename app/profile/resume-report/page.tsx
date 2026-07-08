@@ -271,7 +271,7 @@ export default function ResumeReportPage() {
                   value={100}
                   size={120}
                   thickness={4}
-                  sx={{ color: '#e2e8f0', position: 'absolute' }}
+                  sx={{ color: '#E7E5E4', position: 'absolute' }}
                 />
                 <CircularProgress
                   variant="determinate"

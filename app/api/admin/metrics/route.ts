@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
 import { logger } from '@backend/lib/logger';
 import { getQueueMetrics } from '@backend/lib/queue-monitor';
+import { metricsCollector } from '@backend/lib/monitoring/metrics-collector';
 
 export async function GET(req: NextRequest) {
   try {
@@ -12,10 +13,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
     }
 
+    // Get real metrics from the metrics collector service
+    const systemMetrics = await metricsCollector.getAllMetrics();
+
     const metrics = {
-      api: { latency: { p50: 45, p95: 120, p99: 250 }, requestsPerMinute: 1250, errorRate: 0.02 },
+      api: systemMetrics.api,
       ai: { embeddingLatency: 85, recommendationLatency: 95, queueDepth: 0 },
-      database: { connectionPool: 15, activeQueries: 3, slowQueriesLastHour: 0 },
+      database: systemMetrics.database,
       queue: await getQueueMetrics(),
     };
 

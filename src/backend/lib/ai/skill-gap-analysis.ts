@@ -140,6 +140,41 @@ export class SkillGapAnalysisService {
     return r;
   }
 
+  async analyzeMarketSkillGap(userId: string): Promise<{
+    missing: Array<{ name: string; demand: number }>;
+  }> {
+    try {
+      // Get user's current skills
+      const userSkills = (await getUserSkillNames(userId)).map((name) => name.toLowerCase());
+
+      // Query skills across ALL active jobs
+      const marketSkillsRes = await sql`
+        SELECT s.name, COUNT(DISTINCT js."jobId")::int AS demand
+        FROM job_skills js
+        JOIN skills s ON s.id = js."skillId"
+        JOIN jobs j ON j.id = js."jobId"
+        WHERE j."isActive" = true
+        GROUP BY s.id, s.name
+        ORDER BY demand DESC
+      `;
+
+      // Filter out skills the user already has
+      const missingSkills = marketSkillsRes
+        .filter(skill => !userSkills.includes(String(skill.name).toLowerCase()))
+        .map(skill => ({
+          name: String(skill.name),
+          demand: Number(skill.demand)
+        }));
+
+      return {
+        missing: missingSkills,
+      };
+    } catch (error) {
+      console.error('Error analyzing market skill gap:', error);
+      return { missing: [] };
+    }
+  }
+
   async getCareerPathRecommendations(userId: string): Promise<Array<{
     job: Record<string, unknown>;
     matchScore: number;
@@ -154,15 +189,17 @@ export class SkillGapAnalysisService {
       const profile = profileRows[0];
       const skillNames = await getUserSkillNames(userId);
 
-      const currentLevel = String(profile."experienceLevel" || 'entry');
-      const nextLevel = { entry: 'junior', junior: 'mid', mid: 'senior', senior: 'lead' }[currentLevel] ?? 'mid';
+      const currentLevel = String(profile['experienceLevel'] || 'entry');
+      const nextLevel = (
+        ({ entry: 'junior', junior: 'mid', mid: 'senior', senior: 'lead' } as Record<string, string>)[currentLevel]
+      ) ?? 'mid';
 
       const nextLevelJobs = await sql`
         SELECT j.*, ep."companyName" AS company
         FROM jobs j
-        LEFT JOIN employer_profiles ep ON ep.id = j.employerId
-        WHERE j.isActive = true
-          AND j.experienceLevel = ${nextLevel}
+        LEFT JOIN employer_profiles ep ON ep.id = j."employerId"
+        WHERE j."isActive" = true
+          AND j."experienceLevel" = ${nextLevel}
         LIMIT 10
       `.catch(() => []);
 

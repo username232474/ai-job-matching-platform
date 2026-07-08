@@ -17,6 +17,14 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Task 9.1 — Fail fast if storage is not configured
+    if (!storageService.isConfigured()) {
+      return NextResponse.json(
+        { error: 'Resume storage is not configured. Please contact support.' },
+        { status: 503 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const fileName = searchParams.get('fileName') || 'resume.pdf';
     const contentType = searchParams.get('contentType') || 'application/pdf';

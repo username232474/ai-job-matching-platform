@@ -6,7 +6,8 @@ import { createTheme } from '@mui/material/styles';
  */
 const theme = createTheme({
   palette: {
-    primary: { main: '#0369a1' },
+    primary: { main: '#1B4FDB' },
+    secondary: { main: '#D97706' },
   },
   typography: {
     button: { textTransform: 'none' },

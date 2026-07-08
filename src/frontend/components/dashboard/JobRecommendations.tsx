@@ -93,40 +93,36 @@ export function JobRecommendations() {
         </Alert>
       )}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        {top.map(({ job, matchScore, reason, explanation }) => (
-          <Card key={job.id} variant="outlined" sx={{ borderRadius: 2 }}>
-            <CardActionArea onClick={() => router.push(`/jobs/${job.id}`)}>
-              <CardContent sx={{ py: 2 }}>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: 2,
-                    flexWrap: 'wrap',
-                    alignItems: 'flex-start',
-                  }}
-                >
-                  <Box sx={{ flex: 1, minWidth: 200 }}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                      {job.title}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {job.companyName} · {job.location || 'Remote'}
-                    </Typography>
-                    <Typography variant="caption" color="primary.main" sx={{ display: 'block', mt: 0.5 }}>
-                      {reason ?? explanation?.primaryReason ?? 'Semantic + behavioral match'}
-                    </Typography>
+        {top.map((item) => {
+          // API returns flat { id, title, company, location, matchScore }
+          // or nested { job: { id, title, ... }, matchScore, reason, explanation }
+          const id = (item as { id?: string }).id ?? item.job?.id ?? '';
+          const title = (item as { title?: string }).title ?? item.job?.title ?? 'Unknown role';
+          const company = (item as { company?: string }).company ?? item.job?.companyName ?? 'Unknown company';
+          const location = (item as { location?: string }).location ?? item.job?.location ?? 'Ethiopia';
+          const score = item.matchScore ?? 0;
+          const reason = item.reason ?? item.explanation?.primaryReason ?? 'Semantic + behavioral match';
+          return (
+            <Card key={id} variant="outlined" sx={{ borderRadius: 2 }}>
+              <CardActionArea onClick={() => router.push(`/jobs/${id}`)}>
+                <CardContent sx={{ py: 2 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+                    <Box sx={{ flex: 1, minWidth: 200 }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{title}</Typography>
+                      <Typography variant="body2" color="text.secondary">{company} · {location}</Typography>
+                      <Typography variant="caption" color="primary.main" sx={{ display: 'block', mt: 0.5 }}>{reason}</Typography>
+                    </Box>
+                    <MatchScoreDisplay score={score} size="small" showLabel={false} />
                   </Box>
-                  <MatchScoreDisplay score={matchScore} size="small" showLabel={false} />
-                </Box>
-              </CardContent>
-            </CardActionArea>
-          </Card>
-        ))}
+                </CardContent>
+              </CardActionArea>
+            </Card>
+          );
+        })}
       </Box>
       {top.length === 0 && !loadError && (
         <Box sx={{ textAlign: 'center', py: 4 }}>
-          <Typography variant="body1" sx={{ fontWeight: 600, color: '#475569', mb: 1 }}>
+          <Typography variant="body1" sx={{ fontWeight: 600, color: '#44403C', mb: 1 }}>
             No job matches yet
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>

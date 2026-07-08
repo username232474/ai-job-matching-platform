@@ -8,7 +8,7 @@ export function StatCard({
   value,
   label,
   hint,
-  accent = '#0369a1',
+  accent = '#1B4FDB',
 }: {
   icon: ReactNode;
   value: string | number;

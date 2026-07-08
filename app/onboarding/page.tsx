@@ -787,12 +787,12 @@ export default function OnboardingPage() {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#f8fafc' }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: '#FAFAF9' }}>
       {/* Header */}
       <Box
         sx={{
           bgcolor: 'white',
-          borderBottom: '1px solid #e2e8f0',
+          borderBottom: '1px solid #E7E5E4',
           px: 3,
           py: 2,
           display: 'flex',
@@ -800,8 +800,8 @@ export default function OnboardingPage() {
           gap: 1.5,
         }}
       >
-        <WorkIcon sx={{ color: '#0369a1', fontSize: 28 }} />
-        <Typography variant="h6" sx={{ fontWeight: 800, color: '#1e293b' }}>
+        <WorkIcon sx={{ color: '#1B4FDB', fontSize: 28 }} />
+        <Typography variant="h6" sx={{ fontWeight: 800, color: '#292524' }}>
           AI Job Match
         </Typography>
         <Box sx={{ flexGrow: 1 }} />
@@ -865,7 +865,7 @@ export default function OnboardingPage() {
           <LinearProgress
             variant="determinate"
             value={progress}
-            sx={{ height: 6, borderRadius: 3, bgcolor: '#e2e8f0' }}
+            sx={{ height: 6, borderRadius: 3, bgcolor: '#E7E5E4' }}
           />
         </Box>
 
@@ -879,7 +879,7 @@ export default function OnboardingPage() {
         </Stepper>
 
         {/* Step content */}
-        <Paper sx={{ p: 4, borderRadius: 3, border: '1px solid #e2e8f0' }}>
+        <Paper sx={{ p: 4, borderRadius: 3, border: '1px solid #E7E5E4' }}>
           {error && (
             <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError('')}>
               {error}
@@ -906,7 +906,7 @@ export default function OnboardingPage() {
                 saving ? <CircularProgress size={16} color="inherit" /> : undefined
               }
               sx={{
-                background: 'linear-gradient(135deg, #0369a1, #0284c7)',
+                background: 'linear-gradient(135deg, #1B4FDB, #2563EB)',
                 px: 4,
               }}
             >

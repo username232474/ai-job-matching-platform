@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@mui/material';
 import { CoverLetterModal } from './CoverLetterModal';
+import { trackEvent } from '@/lib/analytics/posthog.client';
 
 interface Props {
   jobId: string;
@@ -60,6 +61,11 @@ export function ApplyButton({
       setDialogOpen(false);
       setCoverLetter('');
       onApplied?.(data.application?.id || data.applicationId);
+
+      // Track job application event — wrapped in try/catch to never block the action
+      try {
+        trackEvent('job_applied', { jobId, jobTitle, companyName });
+      } catch {}
       
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to apply');

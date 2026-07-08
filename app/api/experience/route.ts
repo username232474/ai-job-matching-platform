@@ -35,12 +35,17 @@ export async function POST(request: Request) {
       if (endDateObj > new Date()) return NextResponse.json({ error: 'End date cannot be in the future' }, { status: 400 });
     }
 
+    // jobSeekerId references job_seeker_profiles.id — look it up first
+    const [profileRow] = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1`;
+    if (!profileRow) return NextResponse.json({ error: 'Profile not found. Complete your profile first.' }, { status: 404 });
+    const profileId = String(profileRow.id);
+
     const id = newId('exp');
     const result = await sql`
       INSERT INTO work_experiences (id, "jobSeekerId", company, position, description, "startDate", "endDate", "isCurrent", "createdAt", "updatedAt")
       VALUES (
         ${id},
-        ${user.id},
+        ${profileId},
         ${company.trim()},
         ${position.trim()},
         ${description?.trim() || null},
@@ -65,7 +70,10 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const experiences = await sql`
-      SELECT * FROM work_experiences WHERE "jobSeekerId" = ${user.id} ORDER BY "startDate" DESC
+      SELECT we.* FROM work_experiences we
+      JOIN job_seeker_profiles jsp ON jsp.id = we."jobSeekerId"
+      WHERE jsp."userId" = ${user.id}
+      ORDER BY we."startDate" DESC
     `;
     return NextResponse.json({ experiences });
   } catch (error) {
@@ -93,7 +101,9 @@ export async function PUT(request: Request) {
         "endDate"    = ${endObj ? endObj.toISOString() : null},
         "isCurrent"  = ${current === true},
         "updatedAt"  = NOW()
-      WHERE id = ${id} AND "jobSeekerId" = ${user.id}
+      WHERE id = ${id} AND "jobSeekerId" IN (
+        SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}
+      )
     `;
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -110,7 +120,9 @@ export async function DELETE(request: Request) {
     const id = searchParams.get('experienceId') || searchParams.get('id');
     if (!id) return NextResponse.json({ error: 'Experience ID is required' }, { status: 400 });
 
-    await sql`DELETE FROM work_experiences WHERE id = ${id} AND "jobSeekerId" = ${user.id}`;
+    await sql`DELETE FROM work_experiences WHERE id = ${id} AND "jobSeekerId" IN (
+      SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}
+    )`;
     return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json({ error: 'Failed to delete experience', details: String(error) }, { status: 500 });

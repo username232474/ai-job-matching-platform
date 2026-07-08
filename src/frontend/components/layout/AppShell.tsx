@@ -235,7 +235,7 @@ export function AppShell({
         {noPadding ? (
           children
         ) : (
-          <Container maxWidth={maxWidth === false ? false : maxWidth} sx={{ py: 4 }}>
+          <Container maxWidth={maxWidth === false ? false : maxWidth} sx={{ py: { xs: 2, sm: 4 }, px: { xs: 2, sm: 3 } }}>
             {children}
           </Container>
         )}

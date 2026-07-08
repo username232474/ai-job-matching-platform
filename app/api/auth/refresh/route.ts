@@ -28,7 +28,7 @@ export async function POST() {
 
     if (rows.length === 0) {
       cookieStore.delete('refresh_token');
-      return NextResponse.json({ error: 'Invalid or expired refresh token' }, { status: 401 });
+      return NextResponse.json({ error: 'Invalid or expired refresh token', code: 'session_expired' }, { status: 401 });
     }
 
     const record = rows[0];

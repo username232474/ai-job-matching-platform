@@ -35,7 +35,7 @@ export async function GET() {
     JOIN jobs j    ON j.id = a."jobId"
     JOIN users u   ON u.id = a."jobSeekerId"
     WHERE j."employerId" = ${employerProfileId}
-    ORDER BY a."appliedAt" DESC
+    ORDER BY a.match_score DESC NULLS LAST, a."appliedAt" ASC
   `;
 
   const seekerIds = [...new Set(rawCandidates.map(row => String(row.seeker_id)))];

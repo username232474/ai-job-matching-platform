@@ -50,9 +50,9 @@ export async function GET() {
       return NextResponse.json({ success: true, analytics: EMPTY });
     }
 
-    // Applications — join on "jobId", no match_score column
+    // Applications — join on "jobId", include match_score
     const applications = await sql`
-      SELECT a.id, a."jobId", a.status, a.appliedAt, a."updatedAt", j.title AS job_title
+      SELECT a.id, a."jobId", a.status, a."appliedAt", a."updatedAt", a.match_score, j.title AS job_title
       FROM applications a
       JOIN jobs j ON a."jobId" = j.id
       WHERE j."employerId" = ${employerProfileId}
@@ -87,15 +87,30 @@ export async function GET() {
           )
         : 0;
 
-    // Top jobs by application count
+    // Average match score — use COALESCE so NULLs count as 0, then round to 2 dp
+    const scoredApps = applications.filter((a) => a.match_score !== null && a.match_score !== undefined);
+    const averageMatch =
+      scoredApps.length > 0
+        ? parseFloat(
+            (scoredApps.reduce((sum, a) => sum + parseFloat(String(a.match_score)), 0) / scoredApps.length).toFixed(2),
+          )
+        : 0;
+    // Top jobs by application count, with per-job average match score
     const topJobs = jobs
       .map((job) => {
         const jobApps = applications.filter((a) => a.jobId === job.id);
+        const jobScoredApps = jobApps.filter((a) => a.match_score !== null && a.match_score !== undefined);
+        const avgMatch =
+          jobScoredApps.length > 0
+            ? parseFloat(
+                (jobScoredApps.reduce((sum, a) => sum + parseFloat(String(a.match_score)), 0) / jobScoredApps.length).toFixed(2),
+              )
+            : null;
         return {
           id: job.id,
           title: job.title,
           application_count: jobApps.length,
-          avg_match: null, // no match_score column in applications
+          avg_match: avgMatch,
         };
       })
       .sort((a, b) => b.application_count - a.application_count)
@@ -106,7 +121,7 @@ export async function GET() {
       analytics: {
         activeJobs,
         totalApplications,
-        averageMatch: 0, // no match_score column — requires separate AI computation
+        averageMatch, // Calculated from match_score column, rounded to 2 decimal places
         avgTimeToHireDays,
         pipeline,
         topJobs,

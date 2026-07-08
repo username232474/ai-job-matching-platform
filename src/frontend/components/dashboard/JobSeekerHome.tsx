@@ -95,23 +95,23 @@ export function JobSeekerHome({ userName }: { userName: string }) {
       <Box
         sx={{
           bgcolor: '#ffffff',
-          borderBottom: '1px solid #e2e8f0',
+          borderBottom: '1px solid #E7E5E4',
           px: { xs: 2, sm: 4 },
           py: { xs: 3, sm: 4 },
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
           <Box>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a', mb: 0.5 }}>
+            <Typography variant="h5" sx={{ fontWeight: 800, color: '#1C1917', mb: 0.5 }}>
               Welcome back, {userName.split(' ')[0]} 👋
             </Typography>
-            <Typography variant="body2" sx={{ color: '#64748b' }}>
+            <Typography variant="body2" sx={{ color: '#78716C' }}>
               {BRAND.tagline} — {profileComplete}% profile strength
             </Typography>
           </Box>
           <Box sx={{ minWidth: 200 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-              <Typography variant="caption" sx={{ fontWeight: 600, color: '#475569' }}>Profile strength</Typography>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: '#44403C' }}>Profile strength</Typography>
               <Typography variant="caption" sx={{ fontWeight: 700, color: profileComplete >= 80 ? '#16a34a' : profileComplete >= 40 ? '#d97706' : '#dc2626' }}>
                 {profileComplete}%
               </Typography>
@@ -122,7 +122,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
               sx={{
                 height: 6,
                 borderRadius: 4,
-                bgcolor: '#e2e8f0',
+                bgcolor: '#E7E5E4',
                 '& .MuiLinearProgress-bar': {
                   borderRadius: 4,
                   bgcolor: profileComplete >= 80 ? '#16a34a' : profileComplete >= 40 ? '#f59e0b' : '#ef4444',
@@ -134,7 +134,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
                 size="small"
                 variant="text"
                 onClick={() => router.push('/profile')}
-                sx={{ mt: 0.5, p: 0, fontSize: 12, color: '#0369a1', fontWeight: 600 }}
+                sx={{ mt: 0.5, p: 0, fontSize: 12, color: '#1B4FDB', fontWeight: 600 }}
               >
                 Complete profile →
               </Button>
@@ -182,7 +182,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
         {/* ── Loading placeholder — shown until stats API returns ──────── */}
         {showLoadingPlaceholder && (
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-            <CircularProgress size={28} sx={{ color: '#0369a1' }} />
+            <CircularProgress size={28} sx={{ color: '#1B4FDB' }} />
           </Box>
         )}
 
@@ -229,7 +229,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
               onClick={() => router.push('/onboarding')}
               sx={{
                 mt: 2,
-                background: 'linear-gradient(135deg, #0369a1, #0284c7)',
+                background: 'linear-gradient(135deg, #1B4FDB, #2563EB)',
                 boxShadow: '0 4px 14px rgba(3,105,161,0.35)',
               }}
               fullWidth
@@ -283,7 +283,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
                   ? `${stats.matchScore}% from your best AI recommendation`
                   : 'Complete your profile to see match scores'
               }
-              accent="#0284c7"
+              accent="#2563EB"
             />
           </Grid>
           <Grid size={{ xs: 6, sm: 3 }}>
@@ -292,7 +292,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
               value={stats.skillsCount}
               label="Skills on profile"
               hint="Drives semantic ranking"
-              accent="#0369a1"
+              accent="#1B4FDB"
             />
           </Grid>
           <Grid size={{ xs: 6, sm: 3 }}>
@@ -300,7 +300,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
               icon={<AssignmentIcon />}
               value={stats.totalApplications}
               label="Applications"
-              accent="#0d9488"
+              accent="#0F766E"
             />
           </Grid>
           <Grid size={{ xs: 6, sm: 3 }}>
@@ -347,7 +347,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
         {isNewUser && (
           <Paper
             sx={{
-              p: 4,
+              p: { xs: 2, sm: 4 },
               borderRadius: 3,
               border: '2px dashed',
               borderColor: 'divider',
@@ -365,7 +365,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
             <Button
               variant="contained"
               onClick={() => router.push('/onboarding')}
-              sx={{ background: 'linear-gradient(135deg, #0369a1, #0284c7)' }}
+              sx={{ background: 'linear-gradient(135deg, #1B4FDB, #2563EB)' }}
             >
               Get Started
             </Button>

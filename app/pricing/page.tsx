@@ -42,8 +42,8 @@ const employerPlans = [
     name: "Free",
     price: "$0",
     period: "forever",
-    color: "#64748b",
-    bgColor: "#f8fafc",
+    color: "#78716C",
+    bgColor: "#FAFAF9",
     features: {
       jobPosts: "3 / month",
       aiRanking: true,
@@ -62,7 +62,7 @@ const employerPlans = [
     name: "Professional",
     price: "$99",
     period: "/month",
-    color: "#0369a1",
+    color: "#1B4FDB",
     bgColor: "#eff6ff",
     features: {
       jobPosts: "20 / month",
@@ -82,7 +82,7 @@ const employerPlans = [
     name: "Enterprise",
     price: "Custom",
     period: "",
-    color: "#0284c7",
+    color: "#2563EB",
     bgColor: "#faf5ff",
     features: {
       jobPosts: "Unlimited",
@@ -126,7 +126,7 @@ function CheckOrX({ value }: { value: boolean | string }) {
   if (typeof value === "string") return <Typography sx={{ fontWeight: 600 }}>{value}</Typography>;
   return value
     ? <CheckCircleIcon sx={{ color: "#22c55e", fontSize: 22 }} />
-    : <CancelIcon sx={{ color: "#e2e8f0", fontSize: 22 }} />;
+    : <CancelIcon sx={{ color: "#E7E5E4", fontSize: 22 }} />;
 }
 
 export default function PricingPage() {
@@ -136,7 +136,7 @@ export default function PricingPage() {
     <Box sx={{ minHeight: "100vh", bgcolor: "#fafafa" }}>
       <PublicNavbar />
       {/* Hero */}
-      <Box sx={{ background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%)", color: "white", py: { xs: 8, md: 10 }, textAlign: "center" }}>
+      <Box sx={{ background: "linear-gradient(135deg, #1C1917 0%, #292524 60%, #1C1917 100%)", color: "white", py: { xs: 8, md: 10 }, textAlign: "center" }}>
         <Container maxWidth="md">
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
             <Chip label="Simple, Transparent Pricing" sx={{ bgcolor: "rgba(37,99,235,0.3)", color: "#93c5fd", fontWeight: 700, mb: 3, border: "1px solid rgba(147,197,253,0.3)" }} />
@@ -164,7 +164,7 @@ export default function PricingPage() {
                     <Typography variant="h5" sx={{ fontWeight: 800, color: "#22c55e" }}>$0 forever</Typography>
                   </Box>
                 </Box>
-                <Typography sx={{ color: "#64748b", mb: 3, lineHeight: 1.7 }}>
+                <Typography sx={{ color: "#78716C", mb: 3, lineHeight: 1.7 }}>
                   Every job seeker gets full access to all AI-powered tools. Finding your dream job should never cost money.
                 </Typography>
                 <Button
@@ -197,10 +197,10 @@ export default function PricingPage() {
         <SectionWrapper delay={0.1}>
           <Box sx={{ mb: 8 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 1, justifyContent: "center" }}>
-              <BusinessIcon sx={{ fontSize: 32, color: "#0369a1" }} />
+              <BusinessIcon sx={{ fontSize: 32, color: "#1B4FDB" }} />
               <Typography variant="h4" sx={{ fontWeight: 800 }}>For Employers</Typography>
             </Box>
-            <Typography sx={{ color: "#64748b", textAlign: "center", mb: 5 }}>Scale your hiring with AI-powered recruitment tools</Typography>
+            <Typography sx={{ color: "#78716C", textAlign: "center", mb: 5 }}>Scale your hiring with AI-powered recruitment tools</Typography>
             <Grid container spacing={3} sx={{ justifyContent: "center" }}>
               {employerPlans.map((plan, i) => (
                 <Grid key={plan.name} size={{ xs: 12, md: 4 }}>
@@ -216,7 +216,7 @@ export default function PricingPage() {
                         p: 4,
                         height: "100%",
                         borderRadius: 4,
-                        border: plan.popular ? `2px solid ${plan.color}` : "1px solid #e2e8f0",
+                        border: plan.popular ? `2px solid ${plan.color}` : "1px solid #E7E5E4",
                         position: "relative",
                         overflow: "visible",
                         bgcolor: plan.popular ? plan.bgColor : "white",
@@ -232,7 +232,7 @@ export default function PricingPage() {
                         <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5, color: plan.color }}>{plan.name}</Typography>
                         <Box sx={{ display: "flex", alignItems: "baseline", gap: 0.5 }}>
                           <Typography variant="h3" sx={{ fontWeight: 900 }}>{plan.price}</Typography>
-                          {plan.period && <Typography sx={{ color: "#64748b" }}>{plan.period}</Typography>}
+                          {plan.period && <Typography sx={{ color: "#78716C" }}>{plan.period}</Typography>}
                         </Box>
                       </Box>
                       <Divider sx={{ mb: 3 }} />
@@ -248,11 +248,11 @@ export default function PricingPage() {
                           ["Support", plan.features.support],
                         ].map(([label, val]) => (
                           <Box key={String(label)} sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-                            <Typography variant="body2" sx={{ color: "#64748b" }}>{String(label)}</Typography>
+                            <Typography variant="body2" sx={{ color: "#78716C" }}>{String(label)}</Typography>
                             {typeof val === "boolean" ? (
-                              val ? <CheckCircleIcon sx={{ color: "#22c55e", fontSize: 18 }} /> : <CancelIcon sx={{ color: "#e2e8f0", fontSize: 18 }} />
+                              val ? <CheckCircleIcon sx={{ color: "#22c55e", fontSize: 18 }} /> : <CancelIcon sx={{ color: "#E7E5E4", fontSize: 18 }} />
                             ) : (
-                              <Typography variant="body2" sx={{ fontWeight: 700, color: "#1e293b" }}>{String(val)}</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 700, color: "#292524" }}>{String(val)}</Typography>
                             )}
                           </Box>
                         ))}
@@ -268,7 +268,7 @@ export default function PricingPage() {
                           color: plan.popular ? "white" : plan.color,
                           fontWeight: 700,
                           py: 1.5,
-                          "&:hover": { bgcolor: plan.popular ? "#075985" : `${plan.color}11` },
+                          "&:hover": { bgcolor: plan.popular ? "#1E40AF" : `${plan.color}11` },
                         }}
                       >
                         {plan.cta}
@@ -285,11 +285,11 @@ export default function PricingPage() {
         <SectionWrapper delay={0.1}>
           <Box sx={{ mb: 8 }}>
             <Typography variant="h4" sx={{ fontWeight: 800, textAlign: "center", mb: 1 }}>Full Feature Comparison</Typography>
-            <Typography sx={{ color: "#64748b", textAlign: "center", mb: 4 }}>See exactly what each plan includes</Typography>
-            <Paper sx={{ borderRadius: 3, overflow: "hidden", border: "1px solid #e2e8f0" }}>
+            <Typography sx={{ color: "#78716C", textAlign: "center", mb: 4 }}>See exactly what each plan includes</Typography>
+            <Paper sx={{ borderRadius: 3, overflow: "hidden", border: "1px solid #E7E5E4" }}>
               <Table>
                 <TableHead>
-                  <TableRow sx={{ bgcolor: "#0f172a" }}>
+                  <TableRow sx={{ bgcolor: "#1C1917" }}>
                     <TableCell sx={{ color: "white", fontWeight: 700, fontSize: "0.95rem" }}>Feature</TableCell>
                     {employerPlans.map((p) => (
                       <TableCell key={p.name} align="center" sx={{ color: p.popular ? "#fbbf24" : "white", fontWeight: 800, fontSize: "0.95rem" }}>
@@ -300,8 +300,8 @@ export default function PricingPage() {
                 </TableHead>
                 <TableBody>
                   {comparisonRows.map((row, i) => (
-                    <TableRow key={row.feature} sx={{ bgcolor: i % 2 === 0 ? "white" : "#f8fafc", "&:hover": { bgcolor: "#eff6ff" } }}>
-                      <TableCell sx={{ fontWeight: 600, color: "#1e293b" }}>{row.feature}</TableCell>
+                    <TableRow key={row.feature} sx={{ bgcolor: i % 2 === 0 ? "white" : "#FAFAF9", "&:hover": { bgcolor: "#eff6ff" } }}>
+                      <TableCell sx={{ fontWeight: 600, color: "#292524" }}>{row.feature}</TableCell>
                       {[row.free, row.pro, row.enterprise].map((val, j) => (
                         <TableCell key={j} align="center">
                           <Box sx={{ display: "flex", justifyContent: "center" }}>
@@ -325,8 +325,8 @@ export default function PricingPage() {
               {faqs.map((faq) => (
                 <Grid key={faq.q} size={{ xs: 12, md: 6 }}>
                   <Card sx={{ p: 3, height: "100%", borderRadius: 3 }}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1, color: "#1e293b" }}>{faq.q}</Typography>
-                    <Typography variant="body2" sx={{ color: "#64748b", lineHeight: 1.7 }}>{faq.a}</Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1, color: "#292524" }}>{faq.q}</Typography>
+                    <Typography variant="body2" sx={{ color: "#78716C", lineHeight: 1.7 }}>{faq.a}</Typography>
                   </Card>
                 </Grid>
               ))}
@@ -336,16 +336,16 @@ export default function PricingPage() {
 
         {/* CTA */}
         <SectionWrapper delay={0.1}>
-          <Box sx={{ textAlign: "center", bgcolor: "#0f172a", borderRadius: 4, py: 6, px: 4 }}>
+          <Box sx={{ textAlign: "center", bgcolor: "#1C1917", borderRadius: 4, py: 6, px: 4 }}>
             <Typography variant="h4" sx={{ fontWeight: 800, color: "white", mb: 2 }}>Still have questions?</Typography>
             <Typography sx={{ color: "rgba(255,255,255,0.7)", mb: 4 }}>Our team is happy to walk you through the right plan for your needs.</Typography>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "center" }}>
               <Button variant="contained" size="large" onClick={() => router.push("/contact")}
-                sx={{ bgcolor: "#0369a1", px: 5, fontWeight: 700, "&:hover": { bgcolor: "#075985" } }}>
+                sx={{ bgcolor: "#1B4FDB", px: { xs: 2, md: 5 }, fontWeight: 700, "&:hover": { bgcolor: "#1E40AF" } }}>
                 Talk to Sales
               </Button>
               <Button variant="outlined" size="large" onClick={() => router.push("/register")}
-                sx={{ borderColor: "rgba(255,255,255,0.4)", color: "white", px: 5, fontWeight: 700, "&:hover": { borderColor: "white", bgcolor: "rgba(255,255,255,0.08)" } }}>
+                sx={{ borderColor: "rgba(255,255,255,0.4)", color: "white", px: { xs: 2, md: 5 }, fontWeight: 700, "&:hover": { borderColor: "white", bgcolor: "rgba(255,255,255,0.08)" } }}>
                 Start for Free
               </Button>
             </Stack>

@@ -84,7 +84,7 @@ function VerifyEmailContent() {
     return (
       <Container maxWidth="sm" sx={{ py: 10, textAlign: 'center' }}>
         <CircularProgress size={48} />
-        <Typography sx={{ mt: 2, color: '#475569' }}>Verifying your email...</Typography>
+        <Typography sx={{ mt: 2, color: '#44403C' }}>Verifying your email...</Typography>
       </Container>
     );
   }
@@ -92,7 +92,7 @@ function VerifyEmailContent() {
   if (status === 'verified') {
     return (
       <Container maxWidth="sm" sx={{ py: 8 }}>
-        <Paper elevation={0} sx={{ p: 5, textAlign: 'center', border: '1px solid #e2e8f0', borderRadius: 3 }}>
+        <Paper elevation={0} sx={{ p: 5, textAlign: 'center', border: '1px solid #E7E5E4', borderRadius: 3 }}>
           <CheckCircleOutlineIcon sx={{ fontSize: 72, color: 'success.main', mb: 2 }} />
           <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>Email Verified!</Typography>
           <Typography color="text.secondary" sx={{ mb: 3 }}>
@@ -111,14 +111,14 @@ function VerifyEmailContent() {
         sx={{
           p: { xs: 3, sm: 5 },
           textAlign: 'center',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #E7E5E4',
           borderRadius: 3,
         }}
       >
         {/* Brand header */}
         <Box
           sx={{
-            background: 'linear-gradient(135deg, #0369a1, #0284c7)',
+            background: 'linear-gradient(135deg, #1B4FDB, #2563EB)',
             mx: -5,
             mt: -5,
             mb: 4,
@@ -140,12 +140,12 @@ function VerifyEmailContent() {
           </>
         ) : (
           <>
-            <MarkEmailReadIcon sx={{ fontSize: 64, color: '#0369a1', mb: 2 }} />
+            <MarkEmailReadIcon sx={{ fontSize: 64, color: '#1B4FDB', mb: 2 }} />
             <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>Check your inbox</Typography>
             <Typography color="text.secondary" sx={{ mb: 1 }}>
               We sent a verification link to:
             </Typography>
-            <Typography sx={{ fontWeight: 700, color: '#0f172a', mb: 3 }}>
+            <Typography sx={{ fontWeight: 700, color: '#1C1917', mb: 3 }}>
               {user?.email ?? 'your email address'}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
@@ -163,7 +163,7 @@ function VerifyEmailContent() {
           onClick={handleResend}
           disabled={resending || resendCooldown > 0}
           startIcon={resending ? <CircularProgress size={18} color="inherit" /> : <RefreshIcon />}
-          sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #0369a1, #0284c7)' }}
+          sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #1B4FDB, #2563EB)' }}
         >
           {resending
             ? 'Sending...'
@@ -176,7 +176,7 @@ function VerifyEmailContent() {
           variant="text"
           fullWidth
           onClick={() => router.push('/login')}
-          sx={{ mt: 1.5, color: '#64748b' }}
+          sx={{ mt: 1.5, color: '#78716C' }}
         >
           Back to login
         </Button>

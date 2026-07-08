@@ -51,6 +51,13 @@ function LoginForm() {
     if (e === 'google_no_email') return 'Google did not provide an email address. Please use email/password login.';
     return '';
   });
+
+  // Show an info banner when the user was redirected here due to session expiry
+  const sessionExpiredMessage =
+    searchParams.get('reason') === 'session_expired'
+      ? 'Your session has expired. Please sign in again.'
+      : null;
+
   const [loading, setLoading] = useState(false);
 
   const emailValid = !email || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
@@ -73,12 +80,20 @@ function LoginForm() {
     setLoading(true);
     setError('');
     try {
+      // Capture any stored redirect path before login() navigates
+      const pendingRedirect =
+        typeof window !== 'undefined' ? localStorage.getItem('redirect_after_login') : null;
       await login(email, password);
+      // If there is a stored redirect (from session expiry), honour it and clear the key
+      if (pendingRedirect) {
+        localStorage.removeItem('redirect_after_login');
+        router.push(pendingRedirect);
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Login failed');
       setLoading(false);
     }
-  }, [email, password, isBlockedDomain, login]);
+  }, [email, password, isBlockedDomain, login, router]);
 
   const handleRegister = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -111,12 +126,12 @@ function LoginForm() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        bgcolor: '#f8fafc',
+        bgcolor: '#FAFAF9',
         py: 4,
       }}
     >
       <Container maxWidth="sm">
-        <Paper elevation={3} sx={{ p: 4, borderRadius: 2 }}>
+        <Paper elevation={3} sx={{ p: { xs: 2, sm: 4 }, borderRadius: 2 }}>
           <Box sx={{ textAlign: 'center', mb: 4 }}>
             <WorkIcon sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
             <Typography variant="h4" sx={{ fontWeight: 800, mb: 0.5 }}>
@@ -129,6 +144,12 @@ function LoginForm() {
               {tab === 0 ? 'Sign in to your account' : 'Create your account'}
             </Typography>
           </Box>
+
+          {sessionExpiredMessage && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              {sessionExpiredMessage}
+            </Alert>
+          )}
 
           {tab === 0 ? (
             <>
@@ -145,14 +166,14 @@ function LoginForm() {
                     type="button"
                     underline="hover"
                     onClick={() => router.push('/forgot-password')}
-                    sx={{ fontSize: 13, color: '#0369a1' }}
+                    sx={{ fontSize: 13, color: '#1B4FDB' }}
                   >
                     Forgot password?
                   </Link>
                 </Box>
                 <Button fullWidth type="submit" variant="contained"
                   disabled={loading || !email || !password || !!emailError}
-                  sx={{ mt: 2, mb: 2, py: 1.3, background: 'linear-gradient(135deg, #0369a1, #0284c7)', fontWeight: 600 }}>
+                  sx={{ mt: 2, mb: 2, py: 1.3, background: 'linear-gradient(135deg, #1B4FDB, #2563EB)', fontWeight: 600 }}>
                   {loading ? <CircularProgress size={24} color="inherit" /> : 'Sign In'}
                 </Button>
               </form>
@@ -168,10 +189,10 @@ function LoginForm() {
                 onClick={() => window.location.href = '/api/auth/google'}
                 sx={{
                   py: 1.3,
-                  borderColor: '#e2e8f0',
+                  borderColor: '#E7E5E4',
                   color: '#374151',
                   fontWeight: 600,
-                  '&:hover': { borderColor: '#0369a1', bgcolor: '#f5f3ff' },
+                  '&:hover': { borderColor: '#1B4FDB', bgcolor: '#f5f3ff' },
                 }}
               >
                 Continue with Google
@@ -180,7 +201,7 @@ function LoginForm() {
               <Box sx={{ mt: 2.5, textAlign: 'center' }}>
                 <Typography variant="body2" color="text.secondary">
                   Don&apos;t have an account?{' '}
-                  <Link component="button" underline="hover" onClick={() => handleTabChange(1)} sx={{ color: '#0369a1', fontWeight: 600 }}>Sign Up</Link>
+                  <Link component="button" underline="hover" onClick={() => handleTabChange(1)} sx={{ color: '#1B4FDB', fontWeight: 600 }}>Sign Up</Link>
                 </Typography>
               </Box>
             </>
@@ -206,7 +227,7 @@ function LoginForm() {
                   error={passwordShort} helperText={passwordShort ? 'Password must be at least 6 characters' : 'Minimum 6 characters'} />
                 <Button fullWidth type="submit" variant="contained"
                   disabled={loading || !name.trim() || !!emailError || !email || password.length < 6}
-                  sx={{ mt: 3, mb: 2, py: 1.3, background: 'linear-gradient(135deg, #0369a1, #0284c7)', fontWeight: 600 }}>
+                  sx={{ mt: 3, mb: 2, py: 1.3, background: 'linear-gradient(135deg, #1B4FDB, #2563EB)', fontWeight: 600 }}>
                   {loading ? <CircularProgress size={24} color="inherit" /> : 'Sign Up'}
                 </Button>
               </form>
@@ -222,10 +243,10 @@ function LoginForm() {
                 onClick={() => window.location.href = '/api/auth/google'}
                 sx={{
                   py: 1.3,
-                  borderColor: '#e2e8f0',
+                  borderColor: '#E7E5E4',
                   color: '#374151',
                   fontWeight: 600,
-                  '&:hover': { borderColor: '#0369a1', bgcolor: '#f5f3ff' },
+                  '&:hover': { borderColor: '#1B4FDB', bgcolor: '#f5f3ff' },
                 }}
               >
                 Continue with Google
@@ -234,7 +255,7 @@ function LoginForm() {
               <Box sx={{ mt: 2.5, textAlign: 'center' }}>
                 <Typography variant="body2" color="text.secondary">
                   Already have an account?{' '}
-                  <Link component="button" underline="hover" onClick={() => handleTabChange(0)} sx={{ color: '#0369a1', fontWeight: 600 }}>Sign In</Link>
+                  <Link component="button" underline="hover" onClick={() => handleTabChange(0)} sx={{ color: '#1B4FDB', fontWeight: 600 }}>Sign In</Link>
                 </Typography>
               </Box>
             </>

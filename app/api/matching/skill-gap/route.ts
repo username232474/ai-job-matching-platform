@@ -4,6 +4,7 @@ import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
 import { getUserSkillNames } from '@backend/lib/skills/queries';
+import { skillGapAnalysis } from '@backend/lib/ai/skill-gap-analysis';
 
 
 // GET /api/matching/skill-gap?jobId=xxx
@@ -30,6 +31,12 @@ export async function POST(req: Request) {
 
 async function analyzeGap(userId: string, jobId: string) {
   try {
+    // Check if this is market mode (analyze across all active jobs)
+    if (jobId === 'market') {
+      return await analyzeMarketGap(userId);
+    }
+
+    // Regular single-job analysis
     const [job] = await sql`SELECT id, title FROM jobs WHERE id = ${jobId}`;
     if (!job) return NextResponse.json({ error: 'Job not found' }, { status: 404 });
 
@@ -70,5 +77,30 @@ async function analyzeGap(userId: string, jobId: string) {
   } catch (error) {
     console.error('Skill gap error:', error);
     return NextResponse.json({ error: 'Failed to analyze skill gap' }, { status: 500 });
+  }
+}
+
+async function analyzeMarketGap(userId: string) {
+  try {
+    // Use the service layer function
+    const result = await skillGapAnalysis.analyzeMarketSkillGap(userId);
+
+    // Return market-wide skill gap analysis
+    return NextResponse.json({
+      missing: result.missing,
+      gap: {
+        jobId: 'market',
+        jobTitle: 'Market-wide Analysis',
+        score: 0,
+        matched: [],
+        missing: result.missing.map(s => s.name),
+        partial: [],
+        resources: [],
+        estimatedWeeksToClose: 0,
+      },
+    });
+  } catch (error) {
+    console.error('Market skill gap error:', error);
+    return NextResponse.json({ error: 'Failed to analyze market skill gap' }, { status: 500 });
   }
 }

@@ -36,8 +36,8 @@ export function PublicNavbar() {
       elevation={0}
       sx={{
         bgcolor: "white",
-        borderBottom: "1px solid #e2e8f0",
-        color: "#1e293b",
+        borderBottom: "1px solid #E7E5E4",
+        color: "#292524",
       }}
     >
       <Container maxWidth="xl">
@@ -47,8 +47,8 @@ export function PublicNavbar() {
             sx={{ display: "flex", alignItems: "center", cursor: "pointer", gap: 1 }}
             onClick={() => router.push("/")}
           >
-            <WorkIcon sx={{ fontSize: 30, color: "#0369a1" }} />
-            <Typography variant="h6" sx={{ fontWeight: 800, color: "#0f172a" }}>
+            <WorkIcon sx={{ fontSize: 30, color: "#1B4FDB" }} />
+            <Typography variant="h6" sx={{ fontWeight: 800, color: "#1C1917" }}>
               TalentIQ
             </Typography>
           </Box>
@@ -60,9 +60,9 @@ export function PublicNavbar() {
                 key={link.label}
                 onClick={() => router.push(link.href)}
                 sx={{
-                  color: pathname === link.href ? "#0369a1" : "#475569",
+                  color: pathname === link.href ? "#1B4FDB" : "#44403C",
                   fontWeight: pathname === link.href ? 700 : 500,
-                  "&:hover": { color: "#0369a1", bgcolor: "transparent" },
+                  "&:hover": { color: "#1B4FDB", bgcolor: "transparent" },
                 }}
               >
                 {link.label}
@@ -75,7 +75,7 @@ export function PublicNavbar() {
             <Button
               variant="outlined"
               onClick={() => router.push("/login")}
-              sx={{ borderColor: "#0369a1", color: "#0369a1", fontWeight: 600 }}
+              sx={{ borderColor: "#1B4FDB", color: "#1B4FDB", fontWeight: 600 }}
             >
               Sign In
             </Button>
@@ -93,14 +93,14 @@ export function PublicNavbar() {
             <IconButton
               size="small"
               onClick={() => router.back()}
-              sx={{ color: "#475569" }}
+              sx={{ color: "#44403C" }}
               aria-label="Go back"
             >
               <ArrowBackIcon />
             </IconButton>
             <IconButton
               onClick={(e) => setMobileMenuAnchor(e.currentTarget)}
-              sx={{ color: "#475569" }}
+              sx={{ color: "#44403C" }}
               aria-label="Menu"
             >
               <MenuIcon />

@@ -4,7 +4,6 @@ import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
 
-
 export async function GET() {
   try {
     const user = await getCurrentUser();
@@ -18,13 +17,15 @@ export async function GET() {
     `;
 
     return NextResponse.json({
-      savedSearches: rows.map((r) => ({
+      savedSearches: rows.map(r => ({
         id: String(r.id),
-        userId: String(r."userId"),
+        userId: String(r['userId']),
         name: String(r.name),
         query: String(r.query ?? ''),
-        filters: r.filters ? (typeof r.filters === 'string' ? JSON.parse(r.filters) : r.filters) : {},
-        createdAt: String(r.createdAt),
+        filters: r.filters
+          ? (typeof r.filters === 'string' ? JSON.parse(r.filters) : r.filters)
+          : {},
+        createdAt: String(r['createdAt']),
       })),
     });
   } catch (error) {
@@ -43,7 +44,10 @@ export async function POST(request: Request) {
 
     const [r] = await sql`
       INSERT INTO saved_searches ("userId", name, query, filters, "createdAt")
-      VALUES (${user.id}, ${name}, ${query || ''}, ${filters ? JSON.stringify(filters) : null}, NOW())
+      VALUES (
+        ${user.id}, ${name}, ${query || ''},
+        ${filters ? JSON.stringify(filters) : null}, NOW()
+      )
       RETURNING id, "userId", name, query, filters, "createdAt"
     `;
 
@@ -51,11 +55,13 @@ export async function POST(request: Request) {
       success: true,
       savedSearch: {
         id: String(r.id),
-        userId: String(r."userId"),
+        userId: String(r['userId']),
         name: String(r.name),
         query: String(r.query ?? ''),
-        filters: r.filters ? (typeof r.filters === 'string' ? JSON.parse(r.filters) : r.filters) : {},
-        createdAt: String(r.createdAt),
+        filters: r.filters
+          ? (typeof r.filters === 'string' ? JSON.parse(r.filters) : r.filters)
+          : {},
+        createdAt: String(r['createdAt']),
       },
     }, { status: 201 });
   } catch (error) {

@@ -111,8 +111,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     await fetch('/api/logout', { method: 'POST' });
-    setUser(null);
-    router.push('/');
+    // Hard redirect — bypasses all React router guards on protected pages
+    // so they cannot race to redirect to /login before we reach home.
+    window.location.replace('/');
   };
 
   return (

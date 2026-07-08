@@ -52,10 +52,10 @@ const faqs: { id: string; q: string; a: string; category: Category }[] = [
 ];
 
 const categories: { id: Category; label: string; icon: React.ReactNode; color: string }[] = [
-  { id: "all", label: "All Questions", icon: null, color: "#64748b" },
+  { id: "all", label: "All Questions", icon: null, color: "#78716C" },
   { id: "seekers", label: "For Job Seekers", icon: <PersonIcon fontSize="small" />, color: "#22c55e" },
-  { id: "employers", label: "For Employers", icon: <BusinessIcon fontSize="small" />, color: "#0369a1" },
-  { id: "technical", label: "Technical", icon: <BuildIcon fontSize="small" />, color: "#0284c7" },
+  { id: "employers", label: "For Employers", icon: <BusinessIcon fontSize="small" />, color: "#1B4FDB" },
+  { id: "technical", label: "Technical", icon: <BuildIcon fontSize="small" />, color: "#2563EB" },
   { id: "privacy", label: "Privacy & Security", icon: <SecurityIcon fontSize="small" />, color: "#ea580c" },
   { id: "billing", label: "Pricing & Billing", icon: <PaymentIcon fontSize="small" />, color: "#059669" },
 ];
@@ -76,13 +76,13 @@ export default function FAQPage() {
     return list;
   }, [activeCategory, search]);
 
-  const getCategoryColor = (cat: Category) => categories.find((c) => c.id === cat)?.color ?? "#64748b";
+  const getCategoryColor = (cat: Category) => categories.find((c) => c.id === cat)?.color ?? "#78716C";
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "#fafafa" }}>
       <PublicNavbar />
       {/* Hero */}
-      <Box sx={{ background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%)", color: "white", py: { xs: 8, md: 10 }, textAlign: "center" }}>
+      <Box sx={{ background: "linear-gradient(135deg, #1C1917 0%, #292524 60%, #1C1917 100%)", color: "white", py: { xs: 8, md: 10 }, textAlign: "center" }}>
         <Container maxWidth="md">
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
             <Typography variant="h2" sx={{ fontWeight: 900, mb: 2, fontSize: { xs: "2rem", md: "2.8rem" } }}>
@@ -105,7 +105,7 @@ export default function FAQPage() {
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
-                      <SearchIcon sx={{ color: "#64748b" }} />
+                      <SearchIcon sx={{ color: "#78716C" }} />
                     </InputAdornment>
                   ),
                 },
@@ -130,9 +130,9 @@ export default function FAQPage() {
                 py: 2.5,
                 px: 0.5,
                 bgcolor: activeCategory === cat.id ? cat.color : "white",
-                color: activeCategory === cat.id ? "white" : "#64748b",
-                border: `1px solid ${activeCategory === cat.id ? cat.color : "#e2e8f0"}`,
-                "&:hover": { bgcolor: activeCategory === cat.id ? cat.color : "#f8fafc" },
+                color: activeCategory === cat.id ? "white" : "#78716C",
+                border: `1px solid ${activeCategory === cat.id ? cat.color : "#E7E5E4"}`,
+                "&:hover": { bgcolor: activeCategory === cat.id ? cat.color : "#FAFAF9" },
                 transition: "all 0.2s",
               }}
             />
@@ -140,7 +140,7 @@ export default function FAQPage() {
         </Box>
 
         {/* Results count */}
-        <Typography sx={{ color: "#64748b", mb: 3, textAlign: "center" }}>
+        <Typography sx={{ color: "#78716C", mb: 3, textAlign: "center" }}>
           Showing {filtered.length} question{filtered.length !== 1 ? "s" : ""}
           {search && ` matching "${search}"`}
         </Typography>
@@ -150,9 +150,9 @@ export default function FAQPage() {
           <Grid size={{ xs: 12, md: 9 }}>
             {filtered.length === 0 ? (
               <Box sx={{ textAlign: "center", py: 8 }}>
-                <Typography variant="h6" sx={{ color: "#64748b", mb: 2 }}>No questions found</Typography>
+                <Typography variant="h6" sx={{ color: "#78716C", mb: 2 }}>No questions found</Typography>
                 <Button variant="contained" onClick={() => { setSearch(""); setActiveCategory("all"); }}
-                  sx={{ bgcolor: "#0369a1", "&:hover": { bgcolor: "#075985" } }}>
+                  sx={{ bgcolor: "#1B4FDB", "&:hover": { bgcolor: "#1E40AF" } }}>
                   Clear Filters
                 </Button>
               </Box>
@@ -171,7 +171,7 @@ export default function FAQPage() {
                       mb: 1.5,
                       borderRadius: "12px !important",
                       "&:before": { display: "none" },
-                      border: "1px solid #e2e8f0",
+                      border: "1px solid #E7E5E4",
                       boxShadow: expanded === faq.id ? "0 4px 20px rgba(0,0,0,0.08)" : "none",
                     }}
                   >
@@ -181,11 +181,11 @@ export default function FAQPage() {
                           width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
                           bgcolor: getCategoryColor(faq.category),
                         }} />
-                        <Typography sx={{ fontWeight: 600, color: "#1e293b" }}>{faq.q}</Typography>
+                        <Typography sx={{ fontWeight: 600, color: "#292524" }}>{faq.q}</Typography>
                       </Box>
                     </AccordionSummary>
                     <AccordionDetails sx={{ px: 3, pb: 3 }}>
-                      <Typography sx={{ color: "#64748b", lineHeight: 1.8, pl: 2.5 }}>{faq.a}</Typography>
+                      <Typography sx={{ color: "#78716C", lineHeight: 1.8, pl: 2.5 }}>{faq.a}</Typography>
                     </AccordionDetails>
                   </Accordion>
                 </motion.div>
@@ -195,13 +195,13 @@ export default function FAQPage() {
         </Grid>
 
         {/* Still have questions */}
-        <Box sx={{ textAlign: "center", mt: 8, p: 5, bgcolor: "#0f172a", borderRadius: 4 }}>
+        <Box sx={{ textAlign: "center", mt: 8, p: 5, bgcolor: "#1C1917", borderRadius: 4 }}>
           <Typography variant="h5" sx={{ fontWeight: 700, color: "white", mb: 1 }}>Still have questions?</Typography>
           <Typography sx={{ color: "rgba(255,255,255,0.7)", mb: 3 }}>
             Can't find the answer you're looking for? Our support team is happy to help.
           </Typography>
           <Button variant="contained" size="large" onClick={() => router.push("/contact")}
-            sx={{ bgcolor: "#0369a1", px: 5, fontWeight: 700, "&:hover": { bgcolor: "#075985" } }}>
+            sx={{ bgcolor: "#1B4FDB", px: { xs: 2, md: 5 }, fontWeight: 700, "&:hover": { bgcolor: "#1E40AF" } }}>
             Contact Support
           </Button>
         </Box>

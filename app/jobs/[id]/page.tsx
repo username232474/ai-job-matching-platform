@@ -130,12 +130,12 @@ export default function JobDetailPage({ params }: PageProps) {
       <Grid container spacing={4}>
         <Grid size={{ xs: 12, md: 8 }}>
           <Paper sx={{ p: 5, borderRadius: 3, boxShadow: 3 }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, mb: 2, color: '#1e293b' }}>
+            <Typography variant="h4" sx={{ fontWeight: 800, mb: 2, color: '#292524' }}>
               {title}
             </Typography>
 
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-              <BusinessIcon sx={{ fontSize: 20, color: '#0369a1' }} />
+              <BusinessIcon sx={{ fontSize: 20, color: '#1B4FDB' }} />
               <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 500 }}>
                 {companyName}
               </Typography>
@@ -153,7 +153,7 @@ export default function JobDetailPage({ params }: PageProps) {
             <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
               Job description
             </Typography>
-            <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#475569' }}>
+            <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#44403C' }}>
               {String(job.description ?? '')}
             </Typography>
           </Paper>
@@ -166,7 +166,7 @@ export default function JobDetailPage({ params }: PageProps) {
         </Grid>
 
         <Grid size={{ xs: 12, md: 4 }}>
-          <Paper sx={{ p: 4, borderRadius: 3, boxShadow: 3, position: 'sticky', top: 20 }}>
+          <Paper sx={{ p: { xs: 2, sm: 4 }, borderRadius: 3, boxShadow: 3, position: "sticky", top: 20 }}>
             <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
               Job summary
             </Typography>
@@ -213,7 +213,7 @@ export default function JobDetailPage({ params }: PageProps) {
                 sx={{
                   py: 1.5,
                   borderRadius: 2,
-                  background: 'linear-gradient(135deg, #0369a1 0%, #0284c7 100%)',
+                  background: 'linear-gradient(135deg, #1B4FDB 0%, #2563EB 100%)',
                 }}
               >
                 Login to apply

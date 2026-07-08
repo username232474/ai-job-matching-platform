@@ -3,15 +3,12 @@ export const runtime = 'nodejs';
 import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@backend/lib/auth/get-user';
-import { writeFile, mkdir } from 'fs/promises';
-import { join } from 'path';
 import { randomUUID } from 'crypto';
 import pdf from 'pdf-parse';
 import { storageService } from '@backend/lib/storage';
 
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
-const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads', 'resumes');
 
 // Tech skill taxonomy for keyword extraction
 const TECH_SKILLS = [
@@ -101,8 +98,24 @@ function parseResumeText(text: string): StructuredResume {
   };
 }
 
+// Allowed MIME types and extensions
+const ALLOWED_MIME_TYPES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+];
+const ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx'];
+
 export async function POST(request: Request) {
   try {
+    // Task 9.1 — Check storage configuration before doing anything else
+    if (!storageService.isConfigured()) {
+      return NextResponse.json(
+        { error: 'Resume storage is not configured. Please contact support.' },
+        { status: 503 }
+      );
+    }
+
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -115,41 +128,50 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No file provided. Use field name "resume".' }, { status: 400 });
     }
 
-    if (file.type !== 'application/pdf') {
-      return NextResponse.json({ error: 'Only PDF files are accepted' }, { status: 400 });
+    // Task 9.3 — Validate file type (PDF and DOCX only)
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    if (!ALLOWED_MIME_TYPES.includes(file.type) || !ALLOWED_EXTENSIONS.includes(ext)) {
+      return NextResponse.json(
+        { error: 'Only PDF and DOCX files are allowed.' },
+        { status: 400 }
+      );
     }
 
+    // Task 9.3 — Validate file size (max 5 MB)
     if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ error: 'File size must not exceed 5 MB' }, { status: 400 });
+      return NextResponse.json({ error: 'File size must not exceed 5 MB.' }, { status: 400 });
     }
 
-    // Generate unique filename
-    const ext = '.pdf';
-    const filename = `${user.id}_${randomUUID()}${ext}`;
+    // Generate unique filename preserving the original extension
+    const safeExt = ext ? `.${ext}` : '.pdf';
+    const filename = `${user.id}_${randomUUID()}${safeExt}`;
     const buffer = Buffer.from(await file.arrayBuffer());
 
     let resumeUrl = '';
 
     const storageResult = await storageService.uploadFile(user.id, filename, buffer, file.type);
-    if (storageResult) {
-      resumeUrl = storageResult.fileUrl;
-    } else {
-      // Local fallback: ensure upload directory exists and save file
-      await mkdir(UPLOAD_DIR, { recursive: true });
-      const filePath = join(UPLOAD_DIR, filename);
-      await writeFile(filePath, buffer);
-      resumeUrl = `/uploads/resumes/${filename}`;
+    if (!storageResult) {
+      // uploadFile returns null only when storage is misconfigured at runtime
+      return NextResponse.json(
+        { error: 'Failed to upload resume. Storage service unavailable.' },
+        { status: 503 }
+      );
     }
+    resumeUrl = storageResult.fileUrl;
 
-    // PDF text extraction and analysis using pdf-parse
-    console.log('Extracting text from PDF resume...');
+    // PDF text extraction and analysis using pdf-parse (PDF files only)
+    console.log('Extracting text from resume...');
     let structuredResume: StructuredResume | null = null;
     try {
-      const pdfData = await pdf(buffer);
-      structuredResume = parseResumeText(pdfData.text);
-      console.log('PDF text successfully parsed and structured.');
+      if (ext === 'pdf') {
+        const pdfData = await pdf(buffer);
+        structuredResume = parseResumeText(pdfData.text);
+        console.log('PDF text successfully parsed and structured.');
+      } else {
+        console.log('DOCX parsing skipped — text extraction not available for this format.');
+      }
     } catch (parseErr) {
-      console.warn('Failed to parse PDF resume text:', parseErr);
+      console.warn('Failed to parse resume text:', parseErr);
     }
 
     const resumeJsonStr = structuredResume ? JSON.stringify(structuredResume) : null;

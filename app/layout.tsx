@@ -5,6 +5,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { ReduxProvider } from '@/components/providers/ReduxProvider';
 import { MuiThemeProvider } from '@/components/providers/MuiThemeProvider';
 import { MuiRegistry } from '@/components/providers/MuiRegistry';
+import { PostHogProvider } from '@/components/providers/PostHogProvider';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -32,7 +33,9 @@ export default function RootLayout({
           <MuiRegistry>
             <MuiThemeProvider>
               <AuthProvider>
-                {children}
+                <PostHogProvider>
+                  {children}
+                </PostHogProvider>
               </AuthProvider>
             </MuiThemeProvider>
           </MuiRegistry>

@@ -112,7 +112,7 @@ export default function EmployerPipelinePage() {
             </Button>
           </Box>
         ) : (
-          <TableContainer>
+          <TableContainer sx={{ overflowX: "auto" }}>
             <Table>
               <TableHead>
                 <TableRow>

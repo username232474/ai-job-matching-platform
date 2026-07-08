@@ -1,7 +1,5 @@
 import { sql } from '@backend/lib/db/client';
 
-
-
 export interface AuditLogEntry {
   userId?: string;
   action: string;
@@ -17,8 +15,8 @@ export async function createAuditLog(entry: AuditLogEntry): Promise<void> {
   try {
     await sql`
       INSERT INTO audit_logs (
-        "userId", action, entity_type, entity_id,
-        old_values, new_values, ip_address, user_agent, timestamp
+        "userId", action, "entityType", "entityId",
+        "oldValues", "newValues", "ipAddress", "userAgent", timestamp
       ) VALUES (
         ${entry.userId ?? null},
         ${entry.action},
@@ -50,29 +48,27 @@ export async function getAuditLogs(filters: {
   const offset = filters.offset ?? 0;
 
   try {
-    // Use simple queries without complex null-conditional patterns
+    // Build filter conditions in SQL for correct pagination
     const rows = await sql`
       SELECT * FROM audit_logs
+      WHERE 1=1
+        ${filters.userId     ? sql`AND "userId" = ${filters.userId}`          : sql``}
+        ${filters.action     ? sql`AND action = ${filters.action}`            : sql``}
+        ${filters.entityType ? sql`AND "entityType" = ${filters.entityType}` : sql``}
+        ${filters.startDate  ? sql`AND timestamp >= ${filters.startDate}`    : sql``}
+        ${filters.endDate    ? sql`AND timestamp <= ${filters.endDate}`      : sql``}
       ORDER BY timestamp DESC
       LIMIT ${limit}
       OFFSET ${offset}
     `;
-    // Filter in JS to avoid type inference issues with null params
-    return rows.filter(r => {
-      if (filters.userId && String(r."userId") !== filters.userId) return false;
-      if (filters.action && r.action !== filters.action) return false;
-      if (filters.entityType && r.entity_type !== filters.entityType) return false;
-      if (filters.startDate && new Date(String(r.timestamp)) < filters.startDate) return false;
-      if (filters.endDate && new Date(String(r.timestamp)) > filters.endDate) return false;
-      return true;
-    });
+    return rows;
   } catch (error) {
     console.error('Failed to get audit logs:', error);
     return [];
   }
 }
 
-export async function countAuditLogs(filters: {
+export async function countAuditLogs(filters?: {
   userId?: string;
   action?: string;
   entityType?: string;
@@ -80,7 +76,15 @@ export async function countAuditLogs(filters: {
   endDate?: Date;
 }): Promise<number> {
   try {
-    const rows = await sql`SELECT COUNT(*) as count FROM audit_logs`;
+    const rows = await sql`
+      SELECT COUNT(*) AS count FROM audit_logs
+      WHERE 1=1
+        ${filters?.userId     ? sql`AND "userId" = ${filters.userId}`          : sql``}
+        ${filters?.action     ? sql`AND action = ${filters.action}`            : sql``}
+        ${filters?.entityType ? sql`AND "entityType" = ${filters.entityType}` : sql``}
+        ${filters?.startDate  ? sql`AND timestamp >= ${filters.startDate}`    : sql``}
+        ${filters?.endDate    ? sql`AND timestamp <= ${filters.endDate}`      : sql``}
+    `;
     return parseInt(String(rows[0]?.count ?? '0'), 10);
   } catch (error) {
     console.error('Failed to count audit logs:', error);

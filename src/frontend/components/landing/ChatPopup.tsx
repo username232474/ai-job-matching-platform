@@ -130,8 +130,8 @@ export default function ChatPopup() {
           bottom: 24,
           right: 24,
           zIndex: 1000,
-          bgcolor: '#0369a1',
-          '&:hover': { bgcolor: '#075985', transform: 'scale(1.1)' },
+          bgcolor: '#1B4FDB',
+          '&:hover': { bgcolor: '#1E40AF', transform: 'scale(1.1)' },
           transition: 'all 0.3s',
           boxShadow: '0 4px 20px rgba(37,99,235,0.4)',
         }}
@@ -165,7 +165,7 @@ export default function ChatPopup() {
         <DialogTitle
           id="chat-dialog-title"
           sx={{
-            bgcolor: '#0369a1',
+            bgcolor: '#1B4FDB',
             color: 'white',
             display: 'flex',
             justifyContent: 'space-between',
@@ -214,8 +214,8 @@ export default function ChatPopup() {
                 sx={{
                   p: 1.5,
                   maxWidth: '82%',
-                  bgcolor: msg.isBot ? '#f1f5f9' : '#0369a1',
-                  color: msg.isBot ? '#1e293b' : 'white',
+                  bgcolor: msg.isBot ? '#f1f5f9' : '#1B4FDB',
+                  color: msg.isBot ? '#292524' : 'white',
                   borderRadius: msg.isBot ? '4px 16px 16px 16px' : '16px 4px 16px 16px',
                 }}
               >
@@ -264,7 +264,7 @@ export default function ChatPopup() {
                   cursor: 'pointer',
                   fontSize: '0.7rem',
                   bgcolor: '#e0e7ff',
-                  color: '#0369a1',
+                  color: '#1B4FDB',
                   '&:hover': { bgcolor: '#c7d2fe' },
                 }}
               />
@@ -274,7 +274,7 @@ export default function ChatPopup() {
 
         {/* Input */}
         <DialogActions
-          sx={{ p: 1.5, borderTop: '1px solid #e2e8f0', gap: 1, flexShrink: 0 }}
+          sx={{ p: 1.5, borderTop: '1px solid #E7E5E4', gap: 1, flexShrink: 0 }}
         >
           <TextField
             inputRef={inputRef}
@@ -300,10 +300,10 @@ export default function ChatPopup() {
             color="primary"
             disabled={!message.trim() || isTyping}
             sx={{
-              bgcolor: '#0369a1',
+              bgcolor: '#1B4FDB',
               color: 'white',
-              '&:hover': { bgcolor: '#075985' },
-              '&:disabled': { bgcolor: '#e2e8f0', color: '#94a3b8' },
+              '&:hover': { bgcolor: '#1E40AF' },
+              '&:disabled': { bgcolor: '#E7E5E4', color: '#A8A29E' },
               flexShrink: 0,
             }}
             aria-label="Send message"

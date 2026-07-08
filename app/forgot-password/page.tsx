@@ -42,13 +42,13 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#f8fafc', py: 4 }}>
+    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#FAFAF9', py: 4 }}>
       <Container maxWidth="sm">
         <Paper elevation={3} sx={{ p: 4, borderRadius: 3 }}>
           {/* Header */}
           <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <AutoAwesomeIcon sx={{ fontSize: 40, color: '#0369a1', mb: 1.5 }} />
-            <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a' }}>TalentIQ</Typography>
+            <AutoAwesomeIcon sx={{ fontSize: 40, color: '#1B4FDB', mb: 1.5 }} />
+            <Typography variant="h5" sx={{ fontWeight: 800, color: '#1C1917' }}>TalentIQ</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>AI Employment Intelligence</Typography>
             <Typography variant="h6" sx={{ fontWeight: 700 }}>Reset your password</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -58,12 +58,12 @@ export default function ForgotPasswordPage() {
 
           {sent ? (
             <Box sx={{ textAlign: 'center' }}>
-              <EmailIcon sx={{ fontSize: 56, color: '#0369a1', mb: 2 }} />
+              <EmailIcon sx={{ fontSize: 56, color: '#1B4FDB', mb: 2 }} />
               <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>Check your inbox</Typography>
               <Typography color="text.secondary" sx={{ mb: 1 }}>
                 We sent a password reset link to:
               </Typography>
-              <Typography sx={{ fontWeight: 700, color: '#0f172a', mb: 3 }}>{email}</Typography>
+              <Typography sx={{ fontWeight: 700, color: '#1C1917', mb: 3 }}>{email}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
                 Click the link in the email. It expires in 1 hour. Check spam if you don't see it.
               </Typography>
@@ -91,7 +91,7 @@ export default function ForgotPasswordPage() {
                   type="submit"
                   variant="contained"
                   disabled={loading || !email.trim()}
-                  sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #0369a1, #0284c7)' }}
+                  sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #1B4FDB, #2563EB)' }}
                 >
                   {loading ? <CircularProgress size={22} color="inherit" /> : 'Send reset link'}
                 </Button>
@@ -101,7 +101,7 @@ export default function ForgotPasswordPage() {
                 variant="text"
                 startIcon={<ArrowBackIcon />}
                 onClick={() => router.push('/login')}
-                sx={{ mt: 2, color: '#64748b' }}
+                sx={{ mt: 2, color: '#78716C' }}
               >
                 Back to login
               </Button>

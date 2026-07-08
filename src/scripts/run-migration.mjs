@@ -1,56 +1,60 @@
-import { neon } from '@neondatabase/serverless';
+import { readFileSync } from 'fs';
+import { Pool } from 'pg';
 import * as dotenv from 'dotenv';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
 
-dotenv.config({ path: '.env' });
-dotenv.config({ path: '.env.local' });
+// Load environment variables
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const projectRoot = join(__dirname, '../..');
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  console.error('DATABASE_URL is not set in environment variables');
-  process.exit(1);
+dotenv.config({ path: join(projectRoot, '.env.local') });
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
+
+async function runMigration(migrationFile) {
+  const client = await pool.connect();
+  
+  try {
+    console.log(`\n🔄 Running migration: ${migrationFile}`);
+    
+    // Read the migration file
+    const migrationPath = join(projectRoot, 'src/backend/db/migrations', migrationFile);
+    const sql = readFileSync(migrationPath, 'utf-8');
+    
+    // Execute the migration
+    await client.query(sql);
+    
+    console.log(`✅ Migration completed successfully: ${migrationFile}\n`);
+  } catch (error) {
+    console.error(`❌ Migration failed: ${migrationFile}`);
+    console.error(`Error: ${error.message}\n`);
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
-const sql = neon(databaseUrl);
-
-async function run() {
-  console.log('Running direct database migrations...');
+async function main() {
+  const migrationFile = process.argv[2];
+  
+  if (!migrationFile) {
+    console.error('❌ Please provide a migration file name');
+    console.error('Usage: node src/scripts/run-migration.mjs <migration-file.sql>');
+    process.exit(1);
+  }
+  
   try {
-    // 1. Add emailVerified to users table
-    console.log('Adding "emailVerified" column to "users" table...');
-    await sql`
-      ALTER TABLE "users" 
-      ADD COLUMN IF NOT EXISTS "emailVerified" boolean DEFAULT false NOT NULL;
-    `;
-    console.log('Successfully added "emailVerified" column.');
-
-    // 2. Add resumeJson to job_seeker_profiles table
-    console.log('Adding "resumeJson" column to "job_seeker_profiles" table...');
-    await sql`
-      ALTER TABLE "job_seeker_profiles" 
-      ADD COLUMN IF NOT EXISTS "resumeJson" text;
-    `;
-    console.log('Successfully added "resumeJson" column.');
-
-    // 3. Create saved_searches table
-    console.log('Creating "saved_searches" table...');
-    await sql`
-      CREATE TABLE IF NOT EXISTS "saved_searches" (
-        "id" text PRIMARY KEY,
-        "userId" text NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
-        "name" text NOT NULL,
-        "query" text NOT NULL,
-        "filters" text,
-        "createdAt" timestamp DEFAULT now() NOT NULL
-      );
-    `;
-    console.log('Successfully created "saved_searches" table.');
-
-    console.log('All migrations completed successfully.');
+    await runMigration(migrationFile);
+    await pool.end();
     process.exit(0);
-  } catch (err) {
-    console.error('Migration failed:', err);
+  } catch (error) {
+    await pool.end();
     process.exit(1);
   }
 }
 
-run();
+main();
