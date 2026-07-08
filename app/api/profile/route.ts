@@ -145,6 +145,19 @@ export async function PUT(request: Request) {
       isAnonymous, resumeUrl,
     } = body;
 
+    // Validate salary values
+    const parsedMin = salaryMin != null ? Number(salaryMin) : null;
+    const parsedMax = salaryMax != null ? Number(salaryMax) : null;
+    if (parsedMin !== null && parsedMin < 0) {
+      return NextResponse.json({ error: 'Minimum salary cannot be negative' }, { status: 400 });
+    }
+    if (parsedMax !== null && parsedMax < 0) {
+      return NextResponse.json({ error: 'Maximum salary cannot be negative' }, { status: 400 });
+    }
+    if (parsedMin !== null && parsedMax !== null && parsedMin > parsedMax) {
+      return NextResponse.json({ error: 'Maximum salary must be greater than or equal to minimum salary' }, { status: 400 });
+    }
+
     const seekerProfile = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1`;
     const profileId = seekerProfile[0]?.id;
 
@@ -186,8 +199,8 @@ export async function PUT(request: Request) {
           ${newId('jsp')}, ${user.id},
           ${bio || null}, ${location || null}, ${phone || null}, ${website || null},
           ${githubUrl || null}, ${linkedinUrl || null},
-          ${salaryMin != null ? Number(salaryMin) : null},
-          ${salaryMax != null ? Number(salaryMax) : null},
+          ${parsedMin},
+          ${parsedMax},
           ${jobType || null}, ${workMode || null}, ${experienceLevel || null},
           ${isAnonymous === true}, ${resumeUrl || null}, ${completeness},
           NOW(), NOW()
@@ -202,8 +215,8 @@ export async function PUT(request: Request) {
           website          = ${website || null},
           "githubUrl"      = ${githubUrl || null},
           "linkedinUrl"    = ${linkedinUrl || null},
-          "salaryMin"      = ${salaryMin != null ? Number(salaryMin) : null},
-          "salaryMax"      = ${salaryMax != null ? Number(salaryMax) : null},
+          "salaryMin"      = ${parsedMin},
+          "salaryMax"      = ${parsedMax},
           "jobType"        = ${jobType || null},
           "workMode"       = ${workMode || null},
           "experienceLevel" = ${experienceLevel || null},

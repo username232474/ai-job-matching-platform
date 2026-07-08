@@ -111,7 +111,11 @@ export async function POST(request: Request) {
     // Task 9.1 — Check storage configuration before doing anything else
     if (!storageService.isConfigured()) {
       return NextResponse.json(
-        { error: 'Resume storage is not configured. Please contact support.' },
+        {
+          error: 'Resume file upload is not available yet.',
+          detail: 'Cloud storage (S3/R2) is not configured on this server. You can still complete your profile by entering your skills, experience, and bio manually.',
+          code: 'STORAGE_NOT_CONFIGURED',
+        },
         { status: 503 }
       );
     }

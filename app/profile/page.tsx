@@ -550,18 +550,26 @@ export default function ProfilePage() {
 
                   <Grid size={{ xs: 6, sm: 3 }}>
                     <TextField
-                      fullWidth type="number" label="Min Salary ($)" value={formData.salaryMin ?? ''}
-                      onChange={(e) => handleFieldChange('salaryMin', e.target.value ? parseFloat(e.target.value) : null)}
-                      slotProps={{ htmlInput: { min: 0 } }}
+                      fullWidth type="number" label="Min Salary (ETB)" value={formData.salaryMin ?? ''}
+                      onChange={(e) => {
+                        const v = e.target.value ? Math.max(0, parseFloat(e.target.value)) : null;
+                        handleFieldChange('salaryMin', v);
+                      }}
+                      slotProps={{ htmlInput: { min: 0, step: 1000 } }}
+                      error={!!(formData.salaryMin != null && formData.salaryMin < 0)}
+                      helperText={formData.salaryMin != null && formData.salaryMin < 0 ? 'Must be ≥ 0' : ''}
                     />
                   </Grid>
                   <Grid size={{ xs: 6, sm: 3 }}>
                     <TextField
-                      fullWidth type="number" label="Max Salary ($)" value={formData.salaryMax ?? ''}
-                      onChange={(e) => handleFieldChange('salaryMax', e.target.value ? parseFloat(e.target.value) : null)}
-                      slotProps={{ htmlInput: { min: 0 } }}
+                      fullWidth type="number" label="Max Salary (ETB)" value={formData.salaryMax ?? ''}
+                      onChange={(e) => {
+                        const v = e.target.value ? Math.max(0, parseFloat(e.target.value)) : null;
+                        handleFieldChange('salaryMax', v);
+                      }}
+                      slotProps={{ htmlInput: { min: 0, step: 1000 } }}
                       error={!!(formData.salaryMin && formData.salaryMax && formData.salaryMin > formData.salaryMax)}
-                      helperText={formData.salaryMin && formData.salaryMax && formData.salaryMin > formData.salaryMax ? 'Must be ≥ min' : ''}
+                      helperText={formData.salaryMin && formData.salaryMax && formData.salaryMin > formData.salaryMax ? 'Max must be ≥ min salary' : ''}
                     />
                   </Grid>
                   <Grid size={{ xs: 12, sm: 3 }}>

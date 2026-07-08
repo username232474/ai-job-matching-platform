@@ -75,10 +75,10 @@ export default function ResumeUpload({ currentResumeUrl, onUploadComplete, onDel
         onUploadComplete(resumeUrl);
         setTimeout(() => setSuccess(''), 3000);
       } else if (response.status === 503) {
-        // Task 9.2 — Storage not configured: show a clear, actionable message
         setError(
+          data.detail ??
           data.error ??
-            'Storage not configured. Please contact support.'
+          'Resume upload is not available yet. You can still complete your profile by adding skills and experience manually.'
         );
       } else {
         // Task 9.2 — Other server errors: show the message from the server
