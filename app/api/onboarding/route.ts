@@ -27,7 +27,7 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const profileRows = await sql`
-      SELECT bio, location, "jobType", "profileComplete", "hasNoExperience"
+      SELECT bio, location, "jobType", "profileComplete"
       FROM job_seeker_profiles
       WHERE "userId" = ${user.id}
       LIMIT 1
@@ -37,7 +37,7 @@ export async function GET() {
       bio: row.bio as string | null,
       location: row.location as string | null,
       jobType: row['jobType'] as string | null,
-      hasNoExperience: row['hasNoExperience'] as boolean | null,
+      hasNoExperience: null as boolean | null,
       profileComplete: row['profileComplete'] as number | null,
     };
 
@@ -46,7 +46,9 @@ export async function GET() {
     let hasExperience = false;
     try {
       const [r] = await sql`
-        SELECT COUNT(*)::int AS c FROM work_experiences WHERE "jobSeekerId" = ${user.id}
+        SELECT COUNT(*)::int AS c FROM work_experiences we
+        JOIN job_seeker_profiles jsp ON jsp.id = we."jobSeekerId"
+        WHERE jsp."userId" = ${user.id}
       `;
       hasExperience = Number(r?.c ?? 0) > 0;
     } catch { hasExperience = false; }

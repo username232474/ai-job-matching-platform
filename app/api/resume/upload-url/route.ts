@@ -18,6 +18,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Task 9.1 — Fail fast if storage is not configured
+    if (!storageService.isConfigured()) {
+      return NextResponse.json(
+        { error: 'Resume storage is not configured. Please contact support.' },
+        { status: 503 }
+      );
+    }
+
     const body = await request.json();
     const filename = String(body.filename ?? '').trim();
     const contentType = String(body.contentType ?? 'application/pdf');

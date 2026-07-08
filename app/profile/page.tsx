@@ -109,18 +109,19 @@ function validateExperience(exp: {
 }
 
 // ── Style constants ───────────────────────────────────────────────────────
-const TEAL_GRADIENT = 'linear-gradient(135deg, #14b8a6, #0d9488)';
+const TEAL_GRADIENT = 'linear-gradient(135deg, #14B8A6, #0F766E)';
 
 const cardSx = {
+  p: { xs: 2, sm: 4 },
   bgcolor: '#ffffff',
   borderRadius: 3,
-  border: '1px solid #e2e8f0',
+  border: '1px solid #E7E5E4',
   boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
 };
 
 const sectionTitleSx = {
   fontWeight: 700,
-  color: '#0f172a',
+  color: '#1C1917',
   mb: 0.5,
 };
 
@@ -216,6 +217,7 @@ export default function ProfilePage() {
     try {
       const res = await fetch('/api/skills', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           skillName: newSkill.name,
@@ -266,6 +268,7 @@ export default function ProfilePage() {
     try {
       const res = await fetch('/api/experience', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           company: newExp.company,
@@ -303,7 +306,7 @@ export default function ProfilePage() {
     return (
       <AppShell maxWidth="lg">
         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-          <CircularProgress sx={{ color: '#14b8a6' }} />
+          <CircularProgress sx={{ color: '#14B8A6' }} />
         </Box>
       </AppShell>
     );
@@ -319,13 +322,13 @@ export default function ProfilePage() {
         <IconButton
           onClick={() => router.back()}
           size="small"
-          sx={{ border: '1px solid #e2e8f0', bgcolor: '#fff', '&:hover': { bgcolor: '#f1f5f9' } }}
+          sx={{ border: '1px solid #E7E5E4', bgcolor: '#fff', '&:hover': { bgcolor: '#f1f5f9' } }}
         >
-          <ArrowBackIcon fontSize="small" sx={{ color: '#475569' }} />
+          <ArrowBackIcon fontSize="small" sx={{ color: '#44403C' }} />
         </IconButton>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700, color: '#0f172a' }}>My Profile</Typography>
-          <Typography variant="body2" sx={{ color: '#475569' }}>Manage your information and preferences</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 700, color: '#1C1917' }}>My Profile</Typography>
+          <Typography variant="body2" sx={{ color: '#44403C' }}>Manage your information and preferences</Typography>
         </Box>
       </Box>
 
@@ -353,13 +356,13 @@ export default function ProfilePage() {
 
             {/* Name & role */}
             <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: '#1C1917', lineHeight: 1.3 }}>
                 {user?.name || 'User'}
               </Typography>
               <Chip
                 label={isCandidate ? 'Job Seeker' : 'Employer'}
                 size="small"
-                sx={{ mt: 0.5, bgcolor: '#f0fdfa', color: '#0d9488', fontWeight: 600, fontSize: 11 }}
+                sx={{ mt: 0.5, bgcolor: '#f0fdfa', color: '#0F766E', fontWeight: 600, fontSize: 11 }}
               />
             </Box>
 
@@ -367,15 +370,15 @@ export default function ProfilePage() {
             {formData.profileComplete != null && (
               <Box sx={{ width: '100%' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                  <Typography variant="caption" sx={{ color: '#475569', fontWeight: 600 }}>Profile Complete</Typography>
-                  <Typography variant="caption" sx={{ color: '#14b8a6', fontWeight: 700 }}>{formData.profileComplete}%</Typography>
+                  <Typography variant="caption" sx={{ color: '#44403C', fontWeight: 600 }}>Profile Complete</Typography>
+                  <Typography variant="caption" sx={{ color: '#14B8A6', fontWeight: 700 }}>{formData.profileComplete}%</Typography>
                 </Box>
                 <LinearProgress
                   variant="determinate"
                   value={formData.profileComplete}
                   sx={{
                     height: 6, borderRadius: 3,
-                    bgcolor: '#e2e8f0',
+                    bgcolor: '#E7E5E4',
                     '& .MuiLinearProgress-bar': { background: TEAL_GRADIENT, borderRadius: 3 },
                   }}
                 />
@@ -389,12 +392,12 @@ export default function ProfilePage() {
               <Chip
                 label={`${skills.length} skill${skills.length !== 1 ? 's' : ''}`}
                 size="small"
-                sx={{ bgcolor: '#f1f5f9', color: '#475569', fontSize: 11 }}
+                sx={{ bgcolor: '#f1f5f9', color: '#44403C', fontSize: 11 }}
               />
               <Chip
                 label={`${experiences.length} exp${experiences.length !== 1 ? 's' : ''}`}
                 size="small"
-                sx={{ bgcolor: '#f1f5f9', color: '#475569', fontSize: 11 }}
+                sx={{ bgcolor: '#f1f5f9', color: '#44403C', fontSize: 11 }}
               />
             </Box>
           </Box>
@@ -409,9 +412,9 @@ export default function ProfilePage() {
             onChange={(_, v) => setTab(v)}
             sx={{
               borderBottom: 1, borderColor: 'divider', mb: 3,
-              '& .MuiTab-root': { fontWeight: 600, color: '#475569', textTransform: 'none', fontSize: 14 },
-              '& .Mui-selected': { color: '#14b8a6 !important' },
-              '& .MuiTabs-indicator': { bgcolor: '#14b8a6', height: 3, borderRadius: '3px 3px 0 0' },
+              '& .MuiTab-root': { fontWeight: 600, color: '#44403C', textTransform: 'none', fontSize: 14 },
+              '& .Mui-selected': { color: '#14B8A6 !important' },
+              '& .MuiTabs-indicator': { bgcolor: '#14B8A6', height: 3, borderRadius: '3px 3px 0 0' },
             }}
           >
             <Tab label="Basic Info" />
@@ -421,7 +424,7 @@ export default function ProfilePage() {
 
           {/* ══ TAB 0 — Basic Info ══ */}
           {tab === 0 && (
-            <Box sx={{ ...cardSx, p: 4 }}>
+            <Box sx={{ ...cardSx }}>
               {isCandidate ? (
                 <Grid container spacing={3}>
                   {/* Anonymous toggle */}
@@ -431,13 +434,13 @@ export default function ProfilePage() {
                         <Switch
                           checked={!!formData.isAnonymous}
                           onChange={(e) => handleFieldChange('isAnonymous', e.target.checked)}
-                          sx={{ '& .Mui-checked': { color: '#14b8a6' }, '& .Mui-checked + .MuiSwitch-track': { bgcolor: '#14b8a6' } }}
+                          sx={{ '& .Mui-checked': { color: '#14B8A6' }, '& .Mui-checked + .MuiSwitch-track': { bgcolor: '#14B8A6' } }}
                         />
                       }
                       label={
                         <Box>
-                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#0f172a' }}>Anonymous Profile Mode</Typography>
-                          <Typography variant="caption" sx={{ color: '#475569' }}>Hides your identity until you apply</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#1C1917' }}>Anonymous Profile Mode</Typography>
+                          <Typography variant="caption" sx={{ color: '#44403C' }}>Hides your identity until you apply</Typography>
                         </Box>
                       }
                     />
@@ -445,7 +448,7 @@ export default function ProfilePage() {
 
                   {/* Personal section */}
                   <Grid size={{ xs: 12 }}>
-                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#94a3b8' }}>
+                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#A8A29E' }}>
                       Personal
                     </Typography>
                     <Divider sx={{ mb: 2 }} />
@@ -454,13 +457,13 @@ export default function ProfilePage() {
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth label="Full Name" value={user?.name || ''} disabled
-                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><PersonIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><PersonIcon sx={{ color: '#A8A29E', fontSize: 20 }} /></InputAdornment> } }}
                     />
                   </Grid>
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth label="Email" value={user?.email || ''} disabled
-                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><EmailIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><EmailIcon sx={{ color: '#A8A29E', fontSize: 20 }} /></InputAdornment> } }}
                     />
                   </Grid>
                   <Grid size={{ xs: 12 }}>
@@ -475,7 +478,7 @@ export default function ProfilePage() {
                       fullWidth label="Location" value={formData.location || ''}
                       onChange={(e) => handleFieldChange('location', e.target.value)}
                       placeholder="e.g., Addis Ababa, Ethiopia"
-                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LocationOnIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LocationOnIcon sx={{ color: '#A8A29E', fontSize: 20 }} /></InputAdornment> } }}
                     />
                   </Grid>
                   <Grid size={{ xs: 12, sm: 6 }}>
@@ -485,7 +488,7 @@ export default function ProfilePage() {
                       placeholder="+251 91 123 4567"
                       error={!!formData.phone && !PHONE_RE.test(formData.phone)}
                       helperText={formData.phone && !PHONE_RE.test(formData.phone) ? 'Invalid phone number' : ''}
-                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><PhoneIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><PhoneIcon sx={{ color: '#A8A29E', fontSize: 20 }} /></InputAdornment> } }}
                     />
                   </Grid>
 
@@ -500,7 +503,7 @@ export default function ProfilePage() {
 
                   {/* Contact Links section */}
                   <Grid size={{ xs: 12 }}>
-                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#94a3b8', mt: 1 }}>
+                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#A8A29E', mt: 1 }}>
                       Contact Links
                     </Typography>
                     <Divider sx={{ mb: 2 }} />
@@ -513,7 +516,7 @@ export default function ProfilePage() {
                       placeholder="https://yourportfolio.com"
                       error={!!formData.website && !URL_RE.test(formData.website)}
                       helperText={formData.website && !URL_RE.test(formData.website) ? 'Must start with https://' : ''}
-                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LinkIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LinkIcon sx={{ color: '#A8A29E', fontSize: 20 }} /></InputAdornment> } }}
                     />
                   </Grid>
                   <Grid size={{ xs: 12, sm: 6 }}>
@@ -523,7 +526,7 @@ export default function ProfilePage() {
                       placeholder="https://github.com/yourusername"
                       error={!!formData.githubUrl && !URL_RE.test(formData.githubUrl)}
                       helperText={formData.githubUrl && !URL_RE.test(formData.githubUrl) ? 'Must start with https://' : ''}
-                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><GitHubIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><GitHubIcon sx={{ color: '#A8A29E', fontSize: 20 }} /></InputAdornment> } }}
                     />
                   </Grid>
                   <Grid size={{ xs: 12 }}>
@@ -533,13 +536,13 @@ export default function ProfilePage() {
                       placeholder="https://linkedin.com/in/yourusername"
                       error={!!formData.linkedinUrl && !URL_RE.test(formData.linkedinUrl)}
                       helperText={formData.linkedinUrl && !URL_RE.test(formData.linkedinUrl) ? 'Must start with https://' : ''}
-                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LinkedInIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LinkedInIcon sx={{ color: '#A8A29E', fontSize: 20 }} /></InputAdornment> } }}
                     />
                   </Grid>
 
                   {/* Job Preferences section */}
                   <Grid size={{ xs: 12 }}>
-                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#94a3b8', mt: 1 }}>
+                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#A8A29E', mt: 1 }}>
                       Job Preferences
                     </Typography>
                     <Divider sx={{ mb: 2 }} />
@@ -593,7 +596,7 @@ export default function ProfilePage() {
                 /* Employer basic info */
                 <Grid container spacing={3}>
                   <Grid size={{ xs: 12 }}>
-                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#94a3b8' }}>
+                    <Typography variant="h6" sx={{ ...sectionTitleSx, fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5, color: '#A8A29E' }}>
                       Company Details
                     </Typography>
                     <Divider sx={{ mb: 2 }} />
@@ -612,7 +615,7 @@ export default function ProfilePage() {
                       onChange={(e) => handleFieldChange('companyName', e.target.value)}
                       placeholder="e.g., Acme Corp, TechEthiopia Ltd."
                       helperText="This name appears on all your job postings."
-                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><WorkIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><WorkIcon sx={{ color: '#A8A29E', fontSize: 20 }} /></InputAdornment> } }}
                     />
                   </Grid>
                   <Grid size={{ xs: 12, sm: 6 }}>
@@ -628,14 +631,14 @@ export default function ProfilePage() {
                       placeholder="https://yourcompany.com"
                       error={!!formData.website && !URL_RE.test(formData.website)}
                       helperText={formData.website && !URL_RE.test(formData.website) ? 'Must start with https://' : ''}
-                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LinkIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LinkIcon sx={{ color: '#A8A29E', fontSize: 20 }} /></InputAdornment> } }}
                     />
                   </Grid>
                   <Grid size={{ xs: 12 }}>
                     <TextField
                       fullWidth label="Location" value={formData.location || ''}
                       onChange={(e) => handleFieldChange('location', e.target.value)}
-                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LocationOnIcon sx={{ color: '#94a3b8', fontSize: 20 }} /></InputAdornment> } }}
+                      slotProps={{ input: { startAdornment: <InputAdornment position="start"><LocationOnIcon sx={{ color: '#A8A29E', fontSize: 20 }} /></InputAdornment> } }}
                     />
                   </Grid>
                   <Grid size={{ xs: 12 }}>
@@ -648,9 +651,9 @@ export default function ProfilePage() {
 
           {/* ══ TAB 1 — Skills ══ */}
           {tab === 1 && (
-            <Box sx={{ ...cardSx, p: 4 }}>
+            <Box sx={{ ...cardSx }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                <Typography variant="h5" sx={{ fontWeight: 700, color: '#0f172a' }}>My Skills</Typography>
+                <Typography variant="h5" sx={{ fontWeight: 700, color: '#1C1917' }}>My Skills</Typography>
                 <Button
                   variant="contained"
                   startIcon={<AddIcon />}
@@ -663,22 +666,22 @@ export default function ProfilePage() {
 
               {skills.length === 0 ? (
                 <Box sx={{
-                  border: '2px dashed #e2e8f0', borderRadius: 3, py: 6,
+                  border: '2px dashed #E7E5E4', borderRadius: 3, py: 6,
                   display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5,
                 }}>
                   <Box sx={{
                     width: 48, height: 48, borderRadius: '50%',
                     bgcolor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
-                    <AddIcon sx={{ color: '#94a3b8', fontSize: 24 }} />
+                    <AddIcon sx={{ color: '#A8A29E', fontSize: 24 }} />
                   </Box>
-                  <Typography variant="body1" sx={{ fontWeight: 600, color: '#475569' }}>Add your first skill</Typography>
-                  <Typography variant="body2" sx={{ color: '#94a3b8' }}>Showcase your expertise to employers</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: '#44403C' }}>Add your first skill</Typography>
+                  <Typography variant="body2" sx={{ color: '#A8A29E' }}>Showcase your expertise to employers</Typography>
                   <Button
                     variant="outlined"
                     size="small"
                     onClick={() => setSkillDialogOpen(true)}
-                    sx={{ mt: 0.5, borderColor: '#14b8a6', color: '#14b8a6', textTransform: 'none', borderRadius: 2 }}
+                    sx={{ mt: 0.5, borderColor: '#14B8A6', color: '#14B8A6', textTransform: 'none', borderRadius: 2 }}
                   >
                     Add Skill
                   </Button>
@@ -690,8 +693,8 @@ export default function ProfilePage() {
                       key={skill.id}
                       sx={{
                         display: 'flex', alignItems: 'center', gap: 2,
-                        p: 2, borderRadius: 2, border: '1px solid #e2e8f0',
-                        bgcolor: '#f8fafc', transition: 'box-shadow 0.15s',
+                        p: 2, borderRadius: 2, border: '1px solid #E7E5E4',
+                        bgcolor: '#FAFAF9', transition: 'box-shadow 0.15s',
                         '&:hover': { boxShadow: '0 2px 8px rgba(0,0,0,0.08)', '& .skill-delete': { opacity: 1 } },
                       }}
                     >
@@ -703,7 +706,7 @@ export default function ProfilePage() {
                       }} />
 
                       {/* Skill name */}
-                      <Typography variant="body1" sx={{ fontWeight: 700, color: '#0f172a', flex: 1 }}>
+                      <Typography variant="body1" sx={{ fontWeight: 700, color: '#1C1917', flex: 1 }}>
                         {skill.name}
                       </Typography>
 
@@ -712,7 +715,7 @@ export default function ProfilePage() {
                         label={skill.proficiency || 'beginner'}
                         size="small"
                         sx={{
-                          bgcolor: '#f1f5f9', color: '#475569',
+                          bgcolor: '#f1f5f9', color: '#44403C',
                           fontSize: 11, fontWeight: 600, textTransform: 'capitalize',
                         }}
                       />
@@ -722,7 +725,7 @@ export default function ProfilePage() {
                         <Chip
                           label={`${skill.yearsOfExperience ?? skill.years_of_experience}yr${(skill.yearsOfExperience ?? skill.years_of_experience) !== 1 ? 's' : ''}`}
                           size="small"
-                          sx={{ bgcolor: '#f0fdfa', color: '#0d9488', fontSize: 11, fontWeight: 600 }}
+                          sx={{ bgcolor: '#f0fdfa', color: '#0F766E', fontSize: 11, fontWeight: 600 }}
                         />
                       )}
 
@@ -747,7 +750,7 @@ export default function ProfilePage() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
 
               {/* ── No Experience toggle card ── */}
-              <Box sx={{ ...cardSx, p: 3 }}>
+              <Box sx={{ ...cardSx, p: { xs: 2, sm: 3 } }}>
                 <FormControlLabel
                   control={
                     <Switch
@@ -766,15 +769,15 @@ export default function ProfilePage() {
                           setTimeout(() => setSuccess(''), 4000);
                         } catch { /* non-fatal */ }
                       }}
-                      sx={{ '& .Mui-checked': { color: '#14b8a6' }, '& .Mui-checked + .MuiSwitch-track': { bgcolor: '#14b8a6' } }}
+                      sx={{ '& .Mui-checked': { color: '#14B8A6' }, '& .Mui-checked + .MuiSwitch-track': { bgcolor: '#14B8A6' } }}
                     />
                   }
                   label={
                     <Box>
-                      <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: '#1C1917' }}>
                         I have no work experience
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#475569' }}>
+                      <Typography variant="caption" sx={{ color: '#44403C' }}>
                         Fresh graduate or career starter? Enable this so AI recommends entry-level jobs for you.
                       </Typography>
                     </Box>
@@ -784,11 +787,11 @@ export default function ProfilePage() {
 
               {/* ── Experience list (hidden when no-experience is on) ── */}
               {!formData.hasNoExperience && (
-                <Box sx={{ ...cardSx, p: 4 }}>
+                <Box sx={{ ...cardSx }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                     <Box>
-                      <Typography variant="h5" sx={{ fontWeight: 700, color: '#0f172a' }}>Work Experience</Typography>
-                      <Typography variant="body2" sx={{ color: '#475569' }}>Your professional history</Typography>
+                      <Typography variant="h5" sx={{ fontWeight: 700, color: '#1C1917' }}>Work Experience</Typography>
+                      <Typography variant="body2" sx={{ color: '#44403C' }}>Your professional history</Typography>
                     </Box>
                     <Button
                       variant="contained"
@@ -802,20 +805,20 @@ export default function ProfilePage() {
 
                   {experiences.length === 0 ? (
                     <Box sx={{
-                      border: '2px dashed #e2e8f0', borderRadius: 3, py: 6,
+                      border: '2px dashed #E7E5E4', borderRadius: 3, py: 6,
                       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5,
                     }}>
                       <Box sx={{ width: 48, height: 48, borderRadius: '50%', bgcolor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <WorkIcon sx={{ color: '#94a3b8', fontSize: 24 }} />
+                        <WorkIcon sx={{ color: '#A8A29E', fontSize: 24 }} />
                       </Box>
-                      <Typography variant="body1" sx={{ fontWeight: 600, color: '#475569' }}>No work experience added yet</Typography>
-                      <Typography variant="body2" sx={{ color: '#94a3b8', textAlign: 'center', maxWidth: 320 }}>
+                      <Typography variant="body1" sx={{ fontWeight: 600, color: '#44403C' }}>No work experience added yet</Typography>
+                      <Typography variant="body2" sx={{ color: '#A8A29E', textAlign: 'center', maxWidth: 320 }}>
                         Add your past positions to strengthen your profile and improve AI match scores
                       </Typography>
                       <Button
                         variant="outlined" size="small"
                         onClick={() => setExpDialogOpen(true)}
-                        sx={{ mt: 0.5, borderColor: '#14b8a6', color: '#14b8a6', textTransform: 'none', borderRadius: 2 }}
+                        sx={{ mt: 0.5, borderColor: '#14B8A6', color: '#14B8A6', textTransform: 'none', borderRadius: 2 }}
                       >
                         Add Experience
                       </Button>
@@ -825,24 +828,24 @@ export default function ProfilePage() {
                       {experiences.map((exp) => (
                         <Box key={exp.id} sx={{
                           display: 'flex', gap: 2, p: 3, borderRadius: 2,
-                          bgcolor: '#f8fafc', border: '1px solid #e2e8f0',
-                          borderLeft: '4px solid #14b8a6', position: 'relative',
+                          bgcolor: '#FAFAF9', border: '1px solid #E7E5E4',
+                          borderLeft: '4px solid #14B8A6', position: 'relative',
                           transition: 'box-shadow 0.15s',
                           '&:hover': { boxShadow: '0 2px 8px rgba(0,0,0,0.08)' },
                         }}>
                           <Box sx={{ flex: 1, pr: 4 }}>
-                            <Typography variant="body1" sx={{ fontWeight: 700, color: '#0f172a', mb: 0.25 }}>{exp.position}</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600, color: '#14b8a6', mb: 0.5 }}>{exp.company}</Typography>
-                            <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mb: exp.description ? 1 : 0 }}>
+                            <Typography variant="body1" sx={{ fontWeight: 700, color: '#1C1917', mb: 0.25 }}>{exp.position}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600, color: '#14B8A6', mb: 0.5 }}>{exp.company}</Typography>
+                            <Typography variant="caption" sx={{ color: '#A8A29E', display: 'block', mb: exp.description ? 1 : 0 }}>
                               {(exp.start_date ?? exp.startDate)?.split('T')[0]} — {(exp.current ?? exp.isCurrent) ? 'Present' : ((exp.end_date ?? exp.endDate)?.split('T')[0] ?? '')}
                             </Typography>
                             {exp.description && (
-                              <Typography variant="body2" sx={{ color: '#475569', lineHeight: 1.6 }}>{exp.description}</Typography>
+                              <Typography variant="body2" sx={{ color: '#44403C', lineHeight: 1.6 }}>{exp.description}</Typography>
                             )}
                           </Box>
                           <IconButton size="small" onClick={() => removeExperience(exp.id)} sx={{
                             position: 'absolute', top: 12, right: 12,
-                            color: '#94a3b8', '&:hover': { color: '#ef4444', bgcolor: '#fee2e2' },
+                            color: '#A8A29E', '&:hover': { color: '#ef4444', bgcolor: '#fee2e2' },
                           }}>
                             <DeleteIcon fontSize="small" />
                           </IconButton>
@@ -854,11 +857,11 @@ export default function ProfilePage() {
               )}
 
               {/* ── Other Recommended Sections ── */}
-              <Box sx={{ ...cardSx, p: 3 }}>
-                <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a', mb: 0.5 }}>
+              <Box sx={{ ...cardSx, p: { xs: 2, sm: 3 } }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, color: '#1C1917', mb: 0.5 }}>
                   Strengthen Your Profile
                 </Typography>
-                <Typography variant="body2" sx={{ color: '#475569', mb: 2.5 }}>
+                <Typography variant="body2" sx={{ color: '#44403C', mb: 2.5 }}>
                   A complete profile gets 3× more views from employers.
                 </Typography>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -870,16 +873,16 @@ export default function ProfilePage() {
                   ].map((item) => (
                     <Box key={item.label} sx={{
                       display: 'flex', alignItems: 'center', gap: 2, p: 2,
-                      borderRadius: 2, border: '1px solid #e2e8f0', bgcolor: '#fafafa',
+                      borderRadius: 2, border: '1px solid #E7E5E4', bgcolor: '#fafafa',
                     }}>
                       <Typography sx={{ fontSize: 22, lineHeight: 1 }}>{item.emoji}</Typography>
                       <Box sx={{ flex: 1 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>{item.label}</Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b' }}>{item.desc}</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#1C1917' }}>{item.label}</Typography>
+                        <Typography variant="caption" sx={{ color: '#78716C' }}>{item.desc}</Typography>
                       </Box>
                       <Button size="small" variant="text"
                         onClick={item.action}
-                        sx={{ color: '#0369a1', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', fontSize: 12 }}>
+                        sx={{ color: '#1B4FDB', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', fontSize: 12 }}>
                         {item.btnLabel}
                       </Button>
                     </Box>
@@ -896,7 +899,7 @@ export default function ProfilePage() {
       {tab === 0 && hasChanges && (
         <Box sx={{
           position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1200,
-          bgcolor: '#fff', borderTop: '1px solid #e2e8f0',
+          bgcolor: '#fff', borderTop: '1px solid #E7E5E4',
           px: { xs: 2, md: 4 }, py: 1.5,
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           boxShadow: '0 -4px 16px rgba(0,0,0,0.08)',
@@ -914,7 +917,7 @@ export default function ProfilePage() {
               background: TEAL_GRADIENT, borderRadius: 2, textTransform: 'none',
               fontWeight: 600, minWidth: 140, boxShadow: 'none',
               '&:hover': { boxShadow: '0 4px 12px rgba(20,184,166,0.35)' },
-              '&.Mui-disabled': { bgcolor: '#cbd5e1', background: '#cbd5e1', color: '#fff' },
+              '&.Mui-disabled': { bgcolor: '#D6D3D1', background: '#D6D3D1', color: '#fff' },
             }}
           >
             {saving ? 'Saving…' : 'Save Changes'}
@@ -960,7 +963,7 @@ export default function ProfilePage() {
           />
         </DialogContent>
         <DialogActions sx={{ p: 2.5, justifyContent: 'flex-end', gap: 1 }}>
-          <Button onClick={() => setSkillDialogOpen(false)} sx={{ color: '#475569', textTransform: 'none' }}>Cancel</Button>
+          <Button onClick={() => setSkillDialogOpen(false)} sx={{ color: '#44403C', textTransform: 'none' }}>Cancel</Button>
           <Button
             onClick={addSkill}
             variant="contained"
@@ -1023,7 +1026,7 @@ export default function ProfilePage() {
               <Switch
                 checked={newExp.current}
                 onChange={(e) => setNewExp({ ...newExp, current: e.target.checked, endDate: '' })}
-                sx={{ '& .Mui-checked': { color: '#14b8a6' }, '& .Mui-checked + .MuiSwitch-track': { bgcolor: '#14b8a6' } }}
+                sx={{ '& .Mui-checked': { color: '#14B8A6' }, '& .Mui-checked + .MuiSwitch-track': { bgcolor: '#14B8A6' } }}
               />
             }
             label="I currently work here"
@@ -1036,7 +1039,7 @@ export default function ProfilePage() {
           />
         </DialogContent>
         <DialogActions sx={{ p: 2.5, justifyContent: 'flex-end', gap: 1 }}>
-          <Button onClick={() => setExpDialogOpen(false)} sx={{ color: '#475569', textTransform: 'none' }}>Cancel</Button>
+          <Button onClick={() => setExpDialogOpen(false)} sx={{ color: '#44403C', textTransform: 'none' }}>Cancel</Button>
           <Button
             onClick={addExperience}
             variant="contained"

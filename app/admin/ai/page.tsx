@@ -146,7 +146,7 @@ export default function AdminAIPage() {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
         <Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
-            <PsychologyIcon sx={{ color: '#0284c7', fontSize: 32 }} />
+            <PsychologyIcon sx={{ color: '#2563EB', fontSize: 32 }} />
             <Typography variant="h4" sx={{ fontWeight: 800 }}>AI Engine Monitoring</Typography>
           </Box>
           <Typography color="text.secondary">
@@ -159,7 +159,7 @@ export default function AdminAIPage() {
             sx={{ bgcolor: healthColor + '18', color: healthColor, fontWeight: 700, border: `1px solid ${healthColor}44` }}
           />
           <Tooltip title="Refresh data">
-            <IconButton onClick={loadData} sx={{ bgcolor: '#f8fafc', border: '1px solid #e2e8f0' }}>
+            <IconButton onClick={loadData} sx={{ bgcolor: '#FAFAF9', border: '1px solid #E7E5E4' }}>
               <RefreshIcon />
             </IconButton>
           </Tooltip>
@@ -179,8 +179,8 @@ export default function AdminAIPage() {
       {metrics && (
         <Grid container spacing={2.5} sx={{ mb: 4 }}>
           {[
-            { label: 'Embeddings Generated', value: metrics.totalEmbeddingsGenerated.toLocaleString(), icon: <AutoAwesomeIcon />, color: '#0369a1' },
-            { label: 'Matches Calculated', value: metrics.totalMatchesCalculated.toLocaleString(), icon: <SpeedIcon />, color: '#0284c7' },
+            { label: 'Embeddings Generated', value: metrics.totalEmbeddingsGenerated.toLocaleString(), icon: <AutoAwesomeIcon />, color: '#1B4FDB' },
+            { label: 'Matches Calculated', value: metrics.totalMatchesCalculated.toLocaleString(), icon: <SpeedIcon />, color: '#2563EB' },
             { label: 'Avg Match Time', value: `${metrics.avgMatchCalculationMs}ms`, icon: <SpeedIcon />, color: '#059669' },
             { label: 'Recommendation Accuracy', value: `${metrics.recommendationAccuracy.toFixed(1)}%`, icon: <PsychologyIcon />, color: '#ea580c' },
             { label: 'Failed Jobs', value: metrics.failedJobs.toString(), icon: <ErrorIcon />, color: metrics.failedJobs > 0 ? '#ef4444' : '#22c55e' },
@@ -191,7 +191,7 @@ export default function AdminAIPage() {
                 <Card sx={{ p: 2.5, borderTop: `4px solid ${s.color}`, borderRadius: 2, height: '100%' }}>
                   <Box sx={{ color: s.color, mb: 0.5 }}>{s.icon}</Box>
                   <Typography variant="h5" sx={{ fontWeight: 800, color: s.color }}>{s.value}</Typography>
-                  <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>{s.label}</Typography>
+                  <Typography variant="caption" sx={{ color: '#78716C', fontWeight: 600 }}>{s.label}</Typography>
                 </Card>
               </motion.div>
             </Grid>
@@ -204,7 +204,7 @@ export default function AdminAIPage() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Paper sx={{ p: 3, borderRadius: 3, height: '100%' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-              <TuneIcon sx={{ color: '#0284c7' }} />
+              <TuneIcon sx={{ color: '#2563EB' }} />
               <Typography variant="h6" sx={{ fontWeight: 700 }}>Model Configuration</Typography>
             </Box>
             {metrics && (
@@ -220,7 +220,7 @@ export default function AdminAIPage() {
                 ].map(([label, value]) => (
                   <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.5, borderBottom: '1px solid #f1f5f9' }}>
                     <Typography variant="body2" color="text.secondary">{label}</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: '#1e293b', textAlign: 'right', maxWidth: '55%', wordBreak: 'break-all' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: '#292524', textAlign: 'right', maxWidth: '55%', wordBreak: 'break-all' }}>
                       {value}
                     </Typography>
                   </Box>
@@ -286,7 +286,7 @@ export default function AdminAIPage() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Paper sx={{ p: 3, borderRadius: 3, height: '100%' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-              <StorageIcon sx={{ color: '#0369a1' }} />
+              <StorageIcon sx={{ color: '#1B4FDB' }} />
               <Typography variant="h6" sx={{ fontWeight: 700 }}>Job Queues</Typography>
             </Box>
             {monitoring ? (
@@ -343,7 +343,7 @@ export default function AdminAIPage() {
                 { feature: 'AI Job Generator', description: 'LLM-assisted job description generation', health: 100 },
               ].map((item) => (
                 <Grid key={item.feature} size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Box sx={{ p: 2, border: '1px solid #e2e8f0', borderRadius: 2, bgcolor: item.health === 100 ? '#f0fdf4' : '#fffbeb' }}>
+                  <Box sx={{ p: 2, border: '1px solid #E7E5E4', borderRadius: 2, bgcolor: item.health === 100 ? '#f0fdf4' : '#fffbeb' }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                       <Typography variant="body2" sx={{ fontWeight: 700 }}>{item.feature}</Typography>
                       <Typography variant="body2" sx={{ fontWeight: 700, color: item.health === 100 ? '#22c55e' : '#f59e0b' }}>
@@ -356,14 +356,14 @@ export default function AdminAIPage() {
                       sx={{
                         mb: 0.5,
                         borderRadius: 4,
-                        bgcolor: '#e2e8f0',
+                        bgcolor: '#E7E5E4',
                         '& .MuiLinearProgress-bar': {
                           bgcolor: item.health === 100 ? '#22c55e' : '#f59e0b',
                           borderRadius: 4,
                         },
                       }}
                     />
-                    <Typography variant="caption" sx={{ color: '#64748b' }}>{item.description}</Typography>
+                    <Typography variant="caption" sx={{ color: '#78716C' }}>{item.description}</Typography>
                   </Box>
                 </Grid>
               ))}

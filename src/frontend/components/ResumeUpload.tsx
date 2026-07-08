@@ -15,6 +15,15 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import DeleteIcon from '@mui/icons-material/Delete';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 
+// Task 9.3 — allowed types and max size enforced on the client too
+const ALLOWED_TYPES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+];
+const ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx'];
+const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
 interface ResumeUploadProps {
   currentResumeUrl?: string | null;
   onUploadComplete: (url: string) => void;
@@ -30,18 +39,21 @@ export default function ResumeUpload({ currentResumeUrl, onUploadComplete, onDel
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (file.type !== 'application/pdf') {
-      setError('Please upload a PDF file');
+    // Task 9.3 — Client-side validation for file type and size
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    if (!ALLOWED_TYPES.includes(file.type) || !ALLOWED_EXTENSIONS.includes(ext)) {
+      setError('Invalid file type. Only PDF and DOCX files are allowed.');
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setError('File size must be less than 5MB');
+    if (file.size > MAX_SIZE_BYTES) {
+      setError('File size must be less than 5 MB.');
       return;
     }
 
     setUploading(true);
     setError('');
+    setSuccess('');
     
     const formData = new FormData();
     formData.append('resume', file);
@@ -62,13 +74,22 @@ export default function ResumeUpload({ currentResumeUrl, onUploadComplete, onDel
         setSuccess('Resume uploaded successfully!');
         onUploadComplete(resumeUrl);
         setTimeout(() => setSuccess(''), 3000);
+      } else if (response.status === 503) {
+        // Task 9.2 — Storage not configured: show a clear, actionable message
+        setError(
+          data.error ??
+            'Storage not configured. Please contact support.'
+        );
       } else {
-        setError(data.error || 'Upload failed');
+        // Task 9.2 — Other server errors: show the message from the server
+        setError(data.error || 'Upload failed. Please try again.');
       }
     } catch {
       setError('Network error. Please try again.');
     } finally {
       setUploading(false);
+      // Reset the file input so the same file can be re-selected after an error
+      event.target.value = '';
     }
   };
 
@@ -124,7 +145,7 @@ export default function ResumeUpload({ currentResumeUrl, onUploadComplete, onDel
           >
             <input
               type="file"
-              accept=".pdf"
+              accept=".pdf,.doc,.docx"
               onChange={handleFileUpload}
               style={{ display: 'none' }}
               id="resume-upload"
@@ -132,12 +153,12 @@ export default function ResumeUpload({ currentResumeUrl, onUploadComplete, onDel
             />
             <label htmlFor="resume-upload">
               <Button component="span" startIcon={<CloudUploadIcon />} disabled={uploading}>
-                {uploading ? 'Uploading...' : 'Upload Resume (PDF)'}
+                {uploading ? 'Uploading...' : 'Upload Resume (PDF or DOCX)'}
               </Button>
             </label>
             {uploading && <LinearProgress sx={{ mt: 2 }} />}
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
-              Max file size: 5MB. PDF only.
+              Accepted formats: PDF, DOCX. Max file size: 5 MB.
             </Typography>
           </Box>
         )}

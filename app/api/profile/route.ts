@@ -69,11 +69,14 @@ export async function GET() {
       skills = [];
     }
 
-    // Work experience — jobSeekerId = user.id directly
+    // Work experience — jobSeekerId references job_seeker_profiles.id (not user.id)
     let workExperience: unknown[] = [];
     try {
       workExperience = await sql`
-        SELECT * FROM work_experiences WHERE "jobSeekerId" = ${user.id} ORDER BY "startDate" DESC
+        SELECT we.* FROM work_experiences we
+        JOIN job_seeker_profiles jsp ON jsp.id = we."jobSeekerId"
+        WHERE jsp."userId" = ${user.id}
+        ORDER BY we."startDate" DESC
       `;
     } catch { workExperience = []; }
 
@@ -150,7 +153,11 @@ export async function PUT(request: Request) {
       const [sc] = await sql`SELECT COUNT(*)::int AS c FROM job_seeker_skills WHERE "jobSeekerId" = ${profileId}`.catch(() => [{ c: 0 }]);
       skillsCount = Number((sc as { c: number }).c ?? 0);
     }
-    const [ec] = await sql`SELECT COUNT(*)::int AS c FROM work_experiences WHERE "jobSeekerId" = ${user.id}`.catch(() => [{ c: 0 }]);
+    const [ec] = await sql`
+      SELECT COUNT(*)::int AS c FROM work_experiences we
+      JOIN job_seeker_profiles jsp ON jsp.id = we."jobSeekerId"
+      WHERE jsp."userId" = ${user.id}
+    `.catch(() => [{ c: 0 }]);
     const expCount = Number((ec as { c: number }).c ?? 0);
 
     let points = 20;

@@ -57,12 +57,12 @@ function ResetPasswordForm() {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#f8fafc', py: 4 }}>
+    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#FAFAF9', py: 4 }}>
       <Container maxWidth="sm">
         <Paper elevation={3} sx={{ p: 4, borderRadius: 3 }}>
           <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <AutoAwesomeIcon sx={{ fontSize: 40, color: '#0369a1', mb: 1.5 }} />
-            <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a' }}>TalentIQ</Typography>
+            <AutoAwesomeIcon sx={{ fontSize: 40, color: '#1B4FDB', mb: 1.5 }} />
+            <Typography variant="h5" sx={{ fontWeight: 800, color: '#1C1917' }}>TalentIQ</Typography>
             <Typography variant="body2" color="text.secondary">AI Employment Intelligence</Typography>
           </Box>
 
@@ -78,7 +78,7 @@ function ResetPasswordForm() {
           ) : (
             <>
               <Box sx={{ textAlign: 'center', mb: 3 }}>
-                <LockResetIcon sx={{ fontSize: 40, color: '#0369a1', mb: 1 }} />
+                <LockResetIcon sx={{ fontSize: 40, color: '#1B4FDB', mb: 1 }} />
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>Set a new password</Typography>
                 <Typography variant="body2" color="text.secondary">Must be at least 8 characters.</Typography>
               </Box>
@@ -103,7 +103,7 @@ function ResetPasswordForm() {
                 <Button
                   fullWidth type="submit" variant="contained"
                   disabled={loading || !token || !password || !confirm || mismatch || weak}
-                  sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #0369a1, #0284c7)' }}
+                  sx={{ py: 1.4, fontWeight: 600, background: 'linear-gradient(135deg, #1B4FDB, #2563EB)' }}
                 >
                   {loading ? <CircularProgress size={22} color="inherit" /> : 'Update password'}
                 </Button>
@@ -111,7 +111,7 @@ function ResetPasswordForm() {
               <Button
                 fullWidth variant="text"
                 onClick={() => router.push('/login')}
-                sx={{ mt: 1.5, color: '#64748b' }}
+                sx={{ mt: 1.5, color: '#78716C' }}
               >
                 Back to login
               </Button>

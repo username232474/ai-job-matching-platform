@@ -86,7 +86,8 @@ export async function toolSearchJobs(
 
     const jobLines = await Promise.all(
       results.map(async (r, i) => {
-        let score = r.similarity > 0 ? Math.round(r.similarity * 100) : null;
+        const { toMatchScore } = await import('@backend/lib/matching/similarity');
+        let score = r.similarity > 0 ? toMatchScore(r.similarity) : null;
 
         if (profileEmbedding && r.job.jobEmbedding) {
           const jobEmb = embeddingFromJson(

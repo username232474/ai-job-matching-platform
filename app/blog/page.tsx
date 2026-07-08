@@ -20,11 +20,11 @@ import { PublicNavbar } from "@/components/layout/PublicNavbar";
 type BlogCategory = "all" | "career" | "industry" | "culture" | "product" | "ai";
 
 const categories: { id: BlogCategory; label: string; icon: React.ReactNode; color: string }[] = [
-  { id: "all", label: "All Posts", icon: null, color: "#64748b" },
+  { id: "all", label: "All Posts", icon: null, color: "#78716C" },
   { id: "career", label: "Career Advice", icon: <WorkIcon fontSize="small" />, color: "#22c55e" },
-  { id: "industry", label: "Industry Trends", icon: <TrendingUpIcon fontSize="small" />, color: "#0369a1" },
+  { id: "industry", label: "Industry Trends", icon: <TrendingUpIcon fontSize="small" />, color: "#1B4FDB" },
   { id: "culture", label: "Company Culture", icon: <CorporateFareIcon fontSize="small" />, color: "#ea580c" },
-  { id: "product", label: "Product Updates", icon: <UpdateIcon fontSize="small" />, color: "#0284c7" },
+  { id: "product", label: "Product Updates", icon: <UpdateIcon fontSize="small" />, color: "#2563EB" },
   { id: "ai", label: "AI & Technology", icon: <PsychologyIcon fontSize="small" />, color: "#0891b2" },
 ];
 
@@ -34,22 +34,22 @@ const posts = [
     title: "How AI Semantic Matching Finds Your Perfect Job (Not Just Keywords)",
     excerpt: "Traditional job boards search for exact keyword matches. Our AI understands meaning — so 'React.js' and 'ReactJS' are the same, and 'Backend Engineer' matches 'Node.js Developer'. Here's the technical story.",
     category: "ai" as BlogCategory,
-    author: { name: "Sara Tesfaye", avatar: "ST", color: "#0284c7" },
+    author: { name: "Sara Tesfaye", avatar: "ST", color: "#2563EB" },
     date: "2024-11-15", readTime: "8 min read",
     tags: ["AI", "Matching", "NLP", "pgvector"],
     featured: true,
-    color: "#0284c7",
+    color: "#2563EB",
   },
   {
     id: "2", slug: "top-skills-2025-ethiopia",
     title: "Top 15 In-Demand Tech Skills in Ethiopia and East Africa for 2025",
     excerpt: "We analyzed 50,000+ job postings across Ethiopia, Kenya, and Nigeria to identify the skills employers are actively paying premium salaries for. Python, cloud, and AI skills dominate the list.",
     category: "industry" as BlogCategory,
-    author: { name: "Daniel Bekele", avatar: "DB", color: "#0369a1" },
+    author: { name: "Daniel Bekele", avatar: "DB", color: "#1B4FDB" },
     date: "2024-11-08", readTime: "6 min read",
     tags: ["Skills", "2025", "East Africa", "Salary"],
     featured: true,
-    color: "#0369a1",
+    color: "#1B4FDB",
   },
   {
     id: "3", slug: "skill-gap-analysis-guide",
@@ -89,11 +89,11 @@ const posts = [
     title: "Remote Work in Africa: Which Countries Are Winning and Why",
     excerpt: "Remote work adoption in Sub-Saharan Africa grew 340% between 2022 and 2024. We break down the infrastructure, policy, and talent factors driving this shift and what it means for your job search.",
     category: "industry" as BlogCategory,
-    author: { name: "Abebe Girma", avatar: "AG", color: "#0369a1" },
+    author: { name: "Abebe Girma", avatar: "AG", color: "#1B4FDB" },
     date: "2024-09-22", readTime: "12 min read",
     tags: ["Remote Work", "Africa", "Trends"],
     featured: false,
-    color: "#0369a1",
+    color: "#1B4FDB",
   },
   {
     id: "7", slug: "company-culture-hiring",
@@ -111,11 +111,11 @@ const posts = [
     title: "New Feature: AI Career Roadmap — See Your Path to Senior in 3 Years",
     excerpt: "Today we're launching Career Roadmap — a visual tool that maps your current skills to your target role and shows exactly what you need to learn, in what order, to get there.",
     category: "product" as BlogCategory,
-    author: { name: "Sara Tesfaye", avatar: "ST", color: "#0284c7" },
+    author: { name: "Sara Tesfaye", avatar: "ST", color: "#2563EB" },
     date: "2024-08-28", readTime: "4 min read",
     tags: ["Product", "New Feature", "Career Path"],
     featured: false,
-    color: "#0284c7",
+    color: "#2563EB",
   },
   {
     id: "9", slug: "salary-negotiation-east-africa",
@@ -132,7 +132,7 @@ const posts = [
 
 function PostCard({ post, index }: { post: typeof posts[0]; index: number }) {
   const router = useRouter();
-  const catColor = categories.find((c) => c.id === post.category)?.color ?? "#64748b";
+  const catColor = categories.find((c) => c.id === post.category)?.color ?? "#78716C";
   const catLabel = categories.find((c) => c.id === post.category)?.label ?? post.category;
 
   return (
@@ -145,7 +145,7 @@ function PostCard({ post, index }: { post: typeof posts[0]; index: number }) {
       style={{ height: "100%" }}
     >
       <Card
-        sx={{ height: "100%", borderRadius: 3, cursor: "pointer", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column" }}
+        sx={{ height: "100%", borderRadius: 3, cursor: "pointer", border: "1px solid #E7E5E4", display: "flex", flexDirection: "column" }}
         onClick={() => router.push(`/blog/${post.slug}`)}
       >
         {/* Color banner */}
@@ -155,15 +155,15 @@ function PostCard({ post, index }: { post: typeof posts[0]; index: number }) {
             <Chip label={catLabel} size="small" sx={{ bgcolor: catColor + "18", color: catColor, fontWeight: 700, fontSize: "0.72rem" }} />
             {post.featured && <Chip label="Featured" size="small" sx={{ bgcolor: "#fef3c7", color: "#d97706", fontWeight: 700, fontSize: "0.72rem" }} />}
           </Box>
-          <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5, lineHeight: 1.4, color: "#1e293b", flexGrow: 1 }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5, lineHeight: 1.4, color: "#292524", flexGrow: 1 }}>
             {post.title}
           </Typography>
-          <Typography variant="body2" sx={{ color: "#64748b", mb: 2, lineHeight: 1.6 }}>
+          <Typography variant="body2" sx={{ color: "#78716C", mb: 2, lineHeight: 1.6 }}>
             {post.excerpt.slice(0, 120)}…
           </Typography>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mb: 2 }}>
             {post.tags.slice(0, 3).map((t) => (
-              <Chip key={t} label={t} size="small" sx={{ bgcolor: "#f1f5f9", color: "#475569", fontSize: "0.7rem" }} />
+              <Chip key={t} label={t} size="small" sx={{ bgcolor: "#f1f5f9", color: "#44403C", fontSize: "0.7rem" }} />
             ))}
           </Box>
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px solid #f1f5f9", pt: 2 }}>
@@ -171,18 +171,18 @@ function PostCard({ post, index }: { post: typeof posts[0]; index: number }) {
               <Avatar sx={{ width: 28, height: 28, bgcolor: post.author.color, fontSize: "0.65rem", fontWeight: 700 }}>
                 {post.author.avatar}
               </Avatar>
-              <Typography variant="caption" sx={{ fontWeight: 600, color: "#475569" }}>{post.author.name}</Typography>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: "#44403C" }}>{post.author.name}</Typography>
             </Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.3 }}>
-                <CalendarTodayIcon sx={{ fontSize: 11, color: "#94a3b8" }} />
-                <Typography variant="caption" sx={{ color: "#94a3b8" }}>
+                <CalendarTodayIcon sx={{ fontSize: 11, color: "#A8A29E" }} />
+                <Typography variant="caption" sx={{ color: "#A8A29E" }}>
                   {new Date(post.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                 </Typography>
               </Box>
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.3 }}>
-                <AccessTimeIcon sx={{ fontSize: 11, color: "#94a3b8" }} />
-                <Typography variant="caption" sx={{ color: "#94a3b8" }}>{post.readTime}</Typography>
+                <AccessTimeIcon sx={{ fontSize: 11, color: "#A8A29E" }} />
+                <Typography variant="caption" sx={{ color: "#A8A29E" }}>{post.readTime}</Typography>
               </Box>
             </Box>
           </Box>
@@ -213,7 +213,7 @@ export default function BlogPage() {
     <Box sx={{ minHeight: "100vh", bgcolor: "#fafafa" }}>
       <PublicNavbar />
       {/* Hero */}
-      <Box sx={{ background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%)", color: "white", py: { xs: 8, md: 10 }, textAlign: "center" }}>
+      <Box sx={{ background: "linear-gradient(135deg, #1C1917 0%, #292524 60%, #1C1917 100%)", color: "white", py: { xs: 8, md: 10 }, textAlign: "center" }}>
         <Container maxWidth="md">
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
             <Typography variant="h2" sx={{ fontWeight: 900, mb: 2, fontSize: { xs: "2rem", md: "2.8rem" } }}>
@@ -229,7 +229,7 @@ export default function BlogPage() {
               sx={{ bgcolor: "white", borderRadius: 2, width: { xs: "100%", sm: 440 }, "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
               slotProps={{
                 input: {
-                  startAdornment: <InputAdornment position="start"><SearchIcon sx={{ color: "#64748b" }} /></InputAdornment>,
+                  startAdornment: <InputAdornment position="start"><SearchIcon sx={{ color: "#78716C" }} /></InputAdornment>,
                 },
               }}
             />
@@ -253,13 +253,13 @@ export default function BlogPage() {
                       <Box sx={{ height: 8, bgcolor: post.color }} />
                       <Box sx={{ p: 4, flexGrow: 1, display: "flex", flexDirection: "column" }}>
                         <Chip label="⭐ Featured" sx={{ alignSelf: "flex-start", bgcolor: "#fef3c7", color: "#d97706", fontWeight: 700, mb: 2 }} />
-                        <Typography variant="h5" sx={{ fontWeight: 800, mb: 2, lineHeight: 1.35, color: "#1e293b" }}>{post.title}</Typography>
-                        <Typography variant="body1" sx={{ color: "#64748b", mb: 3, lineHeight: 1.7, flexGrow: 1 }}>{post.excerpt.slice(0, 180)}…</Typography>
+                        <Typography variant="h5" sx={{ fontWeight: 800, mb: 2, lineHeight: 1.35, color: "#292524" }}>{post.title}</Typography>
+                        <Typography variant="body1" sx={{ color: "#78716C", mb: 3, lineHeight: 1.7, flexGrow: 1 }}>{post.excerpt.slice(0, 180)}…</Typography>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                           <Avatar sx={{ width: 32, height: 32, bgcolor: post.author.color, fontSize: "0.7rem", fontWeight: 700 }}>{post.author.avatar}</Avatar>
                           <Box>
                             <Typography variant="body2" sx={{ fontWeight: 600 }}>{post.author.name}</Typography>
-                            <Typography variant="caption" sx={{ color: "#94a3b8" }}>{post.readTime}</Typography>
+                            <Typography variant="caption" sx={{ color: "#A8A29E" }}>{post.readTime}</Typography>
                           </Box>
                         </Box>
                       </Box>
@@ -282,16 +282,16 @@ export default function BlogPage() {
                 fontWeight: 700,
                 py: 2.5,
                 bgcolor: activeCategory === cat.id ? cat.color : "white",
-                color: activeCategory === cat.id ? "white" : "#64748b",
-                border: `1px solid ${activeCategory === cat.id ? cat.color : "#e2e8f0"}`,
-                "&:hover": { bgcolor: activeCategory === cat.id ? cat.color : "#f8fafc" },
+                color: activeCategory === cat.id ? "white" : "#78716C",
+                border: `1px solid ${activeCategory === cat.id ? cat.color : "#E7E5E4"}`,
+                "&:hover": { bgcolor: activeCategory === cat.id ? cat.color : "#FAFAF9" },
                 transition: "all 0.2s",
               }}
             />
           ))}
         </Box>
 
-        <Typography sx={{ color: "#64748b", mb: 3 }}>
+        <Typography sx={{ color: "#78716C", mb: 3 }}>
           {filtered.length} article{filtered.length !== 1 ? "s" : ""}
           {search && ` matching "${search}"`}
         </Typography>
@@ -299,9 +299,9 @@ export default function BlogPage() {
         {/* Posts grid */}
         {filtered.length === 0 ? (
           <Box sx={{ textAlign: "center", py: 8 }}>
-            <Typography variant="h6" sx={{ color: "#64748b", mb: 2 }}>No articles found</Typography>
+            <Typography variant="h6" sx={{ color: "#78716C", mb: 2 }}>No articles found</Typography>
             <Button variant="contained" onClick={() => { setSearch(""); setActiveCategory("all"); }}
-              sx={{ bgcolor: "#0369a1", "&:hover": { bgcolor: "#075985" } }}>Clear Filters</Button>
+              sx={{ bgcolor: "#1B4FDB", "&:hover": { bgcolor: "#1E40AF" } }}>Clear Filters</Button>
           </Box>
         ) : (
           <Grid container spacing={3}>
@@ -314,7 +314,7 @@ export default function BlogPage() {
         )}
 
         {/* Newsletter */}
-        <Box sx={{ mt: 8, p: { xs: 3, md: 5 }, bgcolor: "#0f172a", borderRadius: 4, textAlign: "center" }}>
+        <Box sx={{ mt: 8, p: { xs: 3, md: 5 }, bgcolor: "#1C1917", borderRadius: 4, textAlign: "center" }}>
           <Typography variant="h5" sx={{ fontWeight: 800, color: "white", mb: 1 }}>
             Get New Articles in Your Inbox
           </Typography>
@@ -323,7 +323,7 @@ export default function BlogPage() {
           </Typography>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "center", maxWidth: 500, mx: "auto" }}>
             <TextField placeholder="your@email.com" size="small" sx={{ bgcolor: "white", borderRadius: 2, flex: 1, "& .MuiOutlinedInput-root": { borderRadius: 2 } }} />
-            <Button variant="contained" sx={{ bgcolor: "#0369a1", fontWeight: 700, px: 3, "&:hover": { bgcolor: "#075985" }, whiteSpace: "nowrap" }}>
+            <Button variant="contained" sx={{ bgcolor: "#1B4FDB", fontWeight: 700, px: 3, "&:hover": { bgcolor: "#1E40AF" }, whiteSpace: "nowrap" }}>
               Subscribe Free
             </Button>
           </Stack>

@@ -206,7 +206,7 @@ export default function EmployerInterviewsPage() {
           <Typography color="text.secondary">Schedule, track, and record feedback for all candidate interviews.</Typography>
         </Box>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => setScheduleOpen(true)}
-          sx={{ bgcolor: '#0369a1', '&:hover': { bgcolor: '#075985' }, fontWeight: 700 }}>
+          sx={{ bgcolor: '#1B4FDB', '&:hover': { bgcolor: '#1E40AF' }, fontWeight: 700 }}>
           Schedule Interview
         </Button>
       </Box>
@@ -217,14 +217,14 @@ export default function EmployerInterviewsPage() {
           { label: 'Upcoming', value: stats.scheduled, color: '#f59e0b', icon: <PendingIcon /> },
           { label: 'Completed', value: stats.completed, color: '#22c55e', icon: <CheckCircleIcon /> },
           { label: 'Cancelled', value: stats.cancelled, color: '#ef4444', icon: <CancelIcon /> },
-          { label: 'No-Show', value: stats.noShow, color: '#94a3b8', icon: <CancelIcon /> },
+          { label: 'No-Show', value: stats.noShow, color: '#A8A29E', icon: <CancelIcon /> },
         ].map((s) => (
           <Grid key={s.label} size={{ xs: 6, md: 3 }}>
             <motion.div whileHover={{ y: -3 }}>
               <Card sx={{ p: 2.5, borderLeft: `4px solid ${s.color}`, borderRadius: 2 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Box>
-                    <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600 }}>{s.label}</Typography>
+                    <Typography variant="caption" sx={{ color: '#78716C', fontWeight: 600 }}>{s.label}</Typography>
                     <Typography variant="h3" sx={{ fontWeight: 800, color: s.color }}>{s.value}</Typography>
                   </Box>
                   <Box sx={{ color: s.color, opacity: 0.4 }}>{s.icon}</Box>
@@ -238,9 +238,9 @@ export default function EmployerInterviewsPage() {
       {/* Upcoming Interviews */}
       <Paper sx={{ p: 3, mb: 3, borderRadius: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2.5 }}>
-          <EventIcon sx={{ color: '#0369a1' }} />
+          <EventIcon sx={{ color: '#1B4FDB' }} />
           <Typography variant="h6" sx={{ fontWeight: 700 }}>Upcoming Interviews</Typography>
-          <Chip label={`${upcomingInterviews.length} scheduled`} size="small" sx={{ bgcolor: '#eff6ff', color: '#0369a1', fontWeight: 700 }} />
+          <Chip label={`${upcomingInterviews.length} scheduled`} size="small" sx={{ bgcolor: '#eff6ff', color: '#1B4FDB', fontWeight: 700 }} />
         </Box>
         {upcomingInterviews.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 4 }}>
@@ -251,11 +251,11 @@ export default function EmployerInterviewsPage() {
           <Stack spacing={2}>
             {upcomingInterviews.map((iv) => (
               <motion.div key={iv.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <Card sx={{ p: 2.5, border: '1px solid #e2e8f0', borderRadius: 2, bgcolor: '#fafffe' }}>
+                <Card sx={{ p: 2.5, border: '1px solid #E7E5E4', borderRadius: 2, bgcolor: '#fafffe' }}>
                   <Grid container spacing={2} sx={{ alignItems: "center" }}>
                     <Grid size={{ xs: 12, sm: 5 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Avatar sx={{ bgcolor: '#eff6ff', color: '#0369a1' }}><PersonIcon /></Avatar>
+                        <Avatar sx={{ bgcolor: '#eff6ff', color: '#1B4FDB' }}><PersonIcon /></Avatar>
                         <Box>
                           <Typography sx={{ fontWeight: 700 }}>{iv.candidateName}</Typography>
                           <Typography variant="body2" color="text.secondary">{iv.jobTitle}</Typography>
@@ -264,7 +264,7 @@ export default function EmployerInterviewsPage() {
                     </Grid>
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <AccessTimeIcon sx={{ fontSize: 16, color: '#64748b' }} />
+                        <AccessTimeIcon sx={{ fontSize: 16, color: '#78716C' }} />
                         <Typography variant="body2">
                           {new Date(iv.scheduledAt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                           {' at '}
@@ -272,8 +272,8 @@ export default function EmployerInterviewsPage() {
                         </Typography>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                        {iv.type === 'video' && <VideocamIcon sx={{ fontSize: 16, color: '#0284c7' }} />}
-                        <Chip label={iv.type} size="small" sx={{ height: 18, fontSize: '0.7rem', bgcolor: '#f5f3ff', color: '#0284c7' }} />
+                        {iv.type === 'video' && <VideocamIcon sx={{ fontSize: 16, color: '#2563EB' }} />}
+                        <Chip label={iv.type} size="small" sx={{ height: 18, fontSize: '0.7rem', bgcolor: '#f5f3ff', color: '#2563EB' }} />
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, sm: 3 }}>
@@ -288,7 +288,7 @@ export default function EmployerInterviewsPage() {
                             </Tooltip>
                             <Button size="small" variant="contained" href={iv.meetingLink} target="_blank"
                               startIcon={<OpenInNewIcon sx={{ fontSize: 14 }} />}
-                              sx={{ bgcolor: '#0284c7', '&:hover': { bgcolor: '#075985' }, fontSize: '0.75rem' }}>
+                              sx={{ bgcolor: '#2563EB', '&:hover': { bgcolor: '#1E40AF' }, fontSize: '0.75rem' }}>
                               Join
                             </Button>
                           </>
@@ -313,10 +313,10 @@ export default function EmployerInterviewsPage() {
         {pastInterviews.length === 0 ? (
           <Typography color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>No past interviews yet.</Typography>
         ) : (
-          <TableContainer>
+          <TableContainer sx={{ overflowX: "auto" }}>
             <Table>
               <TableHead>
-                <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                <TableRow sx={{ bgcolor: '#FAFAF9' }}>
                   <TableCell sx={{ fontWeight: 700 }}>Candidate</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Job</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Date</TableCell>
@@ -412,7 +412,7 @@ export default function EmployerInterviewsPage() {
           <Button onClick={() => setScheduleOpen(false)}>Cancel</Button>
           <Button variant="contained" onClick={handleSchedule}
             disabled={!newInterview.candidateName || !newInterview.jobTitle || !newInterview.scheduledAt}
-            sx={{ bgcolor: '#0369a1', '&:hover': { bgcolor: '#075985' } }}>
+            sx={{ bgcolor: '#1B4FDB', '&:hover': { bgcolor: '#1E40AF' } }}>
             Schedule Interview
           </Button>
         </DialogActions>
@@ -441,10 +441,10 @@ export default function EmployerInterviewsPage() {
                   <Button
                     key={star}
                     onClick={() => setFeedback((p) => ({ ...p, rating: star }))}
-                    sx={{ minWidth: 36, fontSize: '1.3rem', color: star <= feedback.rating ? '#f59e0b' : '#e2e8f0', p: 0.3 }}
+                    sx={{ minWidth: 36, fontSize: '1.3rem', color: star <= feedback.rating ? '#f59e0b' : '#E7E5E4', p: 0.3 }}
                   >★</Button>
                 ))}
-                <Typography sx={{ ml: 1, alignSelf: 'center', color: '#64748b' }}>{feedback.rating}/5</Typography>
+                <Typography sx={{ ml: 1, alignSelf: 'center', color: '#78716C' }}>{feedback.rating}/5</Typography>
               </Stack>
             </Box>
             <TextField

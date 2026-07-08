@@ -257,7 +257,7 @@ export default function JobForm() {
             fullWidth
             size="large"
             disabled={loading}
-            sx={{ bgcolor: '#0369a1', py: 1.5 }}
+            sx={{ bgcolor: '#1B4FDB', py: 1.5 }}
           >
             {loading ? <CircularProgress size={24} /> : 'Post Job'}
           </Button>

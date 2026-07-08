@@ -14,7 +14,7 @@ export async function GET() {
       SELECT s.name, COUNT(*)::int as demand
       FROM job_skills js
       JOIN skills s ON s.id = js."skillId"
-      JOIN jobs j ON j.id = js."jobId" AND j.isActive = true
+      JOIN jobs j ON j.id = js."jobId" AND j."isActive" = true
       GROUP BY s.name
       ORDER BY demand DESC
       LIMIT 10

@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
 
   const [logs, total] = await Promise.all([
     getAuditLogs(filters),
-    countAuditLogs(),
+    countAuditLogs(filters),
   ]);
 
   return NextResponse.json({ logs, total, limit, offset });

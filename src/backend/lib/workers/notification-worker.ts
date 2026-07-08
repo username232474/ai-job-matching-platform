@@ -2,6 +2,7 @@ import { Worker, Job } from 'bullmq';
 import { sql } from '@backend/lib/db/client';
 import { getRedisConnectionConfig } from '@backend/lib/queues/redis';
 import { QUEUE_NAMES, type NotificationJob } from '@backend/lib/queues';
+import { workerMonitor } from '@backend/lib/monitoring/worker-health';
 
 /**
  * Processes notification jobs — writes records to the notifications table
@@ -12,6 +13,9 @@ export function createNotificationWorker() {
     console.warn('[NotificationWorker] Redis not configured, worker not started.');
     return null;
   }
+
+  const workerId = `notification-worker-${process.pid}`;
+  workerMonitor.registerWorker(workerId, 'notifications');
 
   const worker = new Worker<NotificationJob>(
     QUEUE_NAMES.NOTIFICATIONS,
@@ -56,8 +60,28 @@ export function createNotificationWorker() {
     { connection: getRedisConnectionConfig(), concurrency: 10 }
   );
 
-  worker.on('completed', job => console.log(`[NotificationWorker] ✓ ${job.id}`));
-  worker.on('failed', (job, err) => console.error(`[NotificationWorker] ✗ ${job?.id}`, err));
+  worker.on('completed', (job) => {
+    console.log(`[NotificationWorker] ✓ ${job.id}`);
+    const processingTime = job.finishedOn && job.processedOn
+      ? job.finishedOn - job.processedOn
+      : 0;
+    workerMonitor.recordJobProcessed(workerId, processingTime, true);
+  });
+
+  worker.on('failed', (job, err) => {
+    console.error(`[NotificationWorker] ✗ ${job?.id}`, err);
+    workerMonitor.recordJobProcessed(workerId, 0, false);
+    workerMonitor.updateWorkerStatus(workerId, 'failed');
+  });
+
+  worker.on('error', (err) => {
+    console.error(`[NotificationWorker] Worker error:`, err);
+    workerMonitor.updateWorkerStatus(workerId, 'failed');
+  });
+
+  worker.on('closing', () => {
+    workerMonitor.updateWorkerStatus(workerId, 'stopped');
+  });
 
   return worker;
 }

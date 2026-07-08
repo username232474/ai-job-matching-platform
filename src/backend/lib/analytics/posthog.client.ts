@@ -1,31 +1,62 @@
 /**
- * PostHog analytics client — graceful no-op stub.
+ * PostHog analytics client — real implementation.
  *
- * posthog-js is not yet installed (no network in dev environment).
- * All functions are safe no-ops until the package is available.
- *
- * To enable PostHog:
- *   1. Run: npm install posthog-js
- *   2. Add NEXT_PUBLIC_POSTHOG_KEY to .env.local
- *   3. Replace this file with the full implementation
+ * All calls are guarded by:
+ *   1. typeof window !== 'undefined' (SSR safety)
+ *   2. NEXT_PUBLIC_POSTHOG_KEY presence (graceful no-op when not configured)
+ *   3. try/catch wrappers (never block user actions on analytics errors)
  */
 
-export async function initPostHog(): Promise<void> {
-  // No-op until posthog-js is installed
+import posthog from 'posthog-js';
+
+let _initialized = false;
+
+export function initPostHog(): void {
+  if (
+    typeof window === 'undefined' ||
+    !process.env.NEXT_PUBLIC_POSTHOG_KEY ||
+    _initialized
+  ) {
+    return;
+  }
+
+  try {
+    posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
+      api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://app.posthog.com',
+      loaded: (ph) => {
+        if (process.env.NODE_ENV === 'development') ph.opt_out_capturing();
+      },
+    });
+    _initialized = true;
+  } catch {
+    // Never throw — analytics must not break the app
+  }
 }
 
-export function trackEvent(_event: string, _properties?: Record<string, unknown>): void {
-  // No-op
+export function identifyUser(userId: string, traits?: Record<string, unknown>): void {
+  if (typeof window === 'undefined' || !process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+  try {
+    posthog.identify(userId, traits);
+  } catch {}
 }
 
-export function identifyUser(_userId: string, _traits?: Record<string, unknown>): void {
-  // No-op
+export function trackEvent(event: string, properties?: Record<string, unknown>): void {
+  if (typeof window === 'undefined' || !process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+  try {
+    posthog.capture(event, properties);
+  } catch {}
 }
 
 export function resetUser(): void {
-  // No-op
+  if (typeof window === 'undefined' || !process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+  try {
+    posthog.reset();
+  } catch {}
 }
 
-export function trackPageView(_path: string): void {
-  // No-op
+export function trackPageView(path: string): void {
+  if (typeof window === 'undefined' || !process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+  try {
+    posthog.capture('$pageview', { $current_url: path });
+  } catch {}
 }

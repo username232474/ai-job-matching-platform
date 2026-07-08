@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
       JOIN skills s ON s.id = js."skillId"
       WHERE js."jobSeekerId" = (SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id} LIMIT 1)
     `;
-    const experience = await sql`SELECT * FROM work_experiences WHERE "jobSeekerId" = ${user.id}`;
+    const experience = await sql`SELECT we.* FROM work_experiences we JOIN job_seeker_profiles jsp ON jsp.id = we."jobSeekerId" WHERE jsp."userId" = ${user.id}`;
     const education = await sql`SELECT * FROM education WHERE "jobSeekerId" = ${user.id}`;
     const applications = await sql`
       SELECT a.*, j.title as "jobTitle", j.location
@@ -112,7 +112,7 @@ export async function DELETE(request: NextRequest) {
     await sql`DELETE FROM refresh_tokens WHERE "userId" = ${user.id}`;
     await sql`DELETE FROM password_reset_tokens WHERE "userId" = ${user.id}`;
     await sql`DELETE FROM email_verification_tokens WHERE "userId" = ${user.id}`;
-    await sql`DELETE FROM work_experiences WHERE "jobSeekerId" = ${user.id}`;
+    await sql`DELETE FROM work_experiences WHERE "jobSeekerId" IN (SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id})`;
     await sql`DELETE FROM education WHERE "jobSeekerId" = ${user.id}`;
     const seekerProfile = await sql`SELECT id FROM job_seeker_profiles WHERE "userId" = ${user.id}`;
     if (seekerProfile.length) {

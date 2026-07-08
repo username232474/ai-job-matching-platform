@@ -450,7 +450,7 @@ export default function CareerRoadmapPage() {
             )}
 
             {/* CTA */}
-            <Card sx={{ background: 'linear-gradient(135deg, #f8fafc, #e0e7ff)' }}>
+            <Card sx={{ background: 'linear-gradient(135deg, #FAFAF9, #e0e7ff)' }}>
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                   <SchoolIcon color="primary" />

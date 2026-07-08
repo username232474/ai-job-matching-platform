@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@mui/material';
 import BookmarkIcon from '@mui/icons-material/Bookmark';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
+import { trackEvent } from '@/lib/analytics/posthog.client';
 
 export function SaveJobButton({ jobId }: { jobId: string }) {
   const [saved, setSaved] = useState(false);
@@ -43,7 +44,13 @@ export function SaveJobButton({ jobId }: { jobId: string }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ jobId }),
         });
-        if (res.ok) setSaved(true);
+        if (res.ok) {
+          setSaved(true);
+          // Track job saved event — never blocks the action
+          try {
+            trackEvent('job_saved', { jobId });
+          } catch {}
+        }
       }
     } finally {
       setLoading(false);

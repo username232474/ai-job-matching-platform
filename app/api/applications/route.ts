@@ -4,6 +4,7 @@ import { sql } from '@backend/lib/db/client';
 import { NextResponse } from 'next/server';
 import { getCurrentUser, requireRole } from '@backend/lib/auth/get-user';
 import { newId } from '@backend/lib/db/ids';
+import { computeMatchScore } from '@backend/lib/jobs/service';
 
 // GET — seeker: list own applications; employer: list applications for their jobs
 export async function GET(request: Request) {
@@ -137,10 +138,18 @@ export async function POST(request: Request) {
     `;
     if (existing.length > 0) return NextResponse.json({ error: 'You have already applied to this job' }, { status: 400 });
 
+    // Compute match score before inserting (non-fatal — defaults to null)
+    let matchScore: number | null = null;
+    try {
+      matchScore = await computeMatchScore(user.id, jobId);
+    } catch (err) {
+      console.warn('Failed to compute match score for application, storing null:', err);
+    }
+
     const appId = newId('app');
     const inserted = await sql`
-      INSERT INTO applications (id, "jobId", "jobSeekerId", status, "coverLetter", "appliedAt", "updatedAt")
-      VALUES (${appId}, ${jobId}, ${user.id}, 'applied', ${coverLetter || null}, NOW(), NOW())
+      INSERT INTO applications (id, "jobId", "jobSeekerId", status, "coverLetter", match_score, "appliedAt", "updatedAt")
+      VALUES (${appId}, ${jobId}, ${user.id}, 'applied', ${coverLetter || null}, ${matchScore}, NOW(), NOW())
       RETURNING *
     `;
 

@@ -29,7 +29,7 @@ export async function GET() {
     const [totalSkills] = await sql`SELECT COUNT(*) as count FROM skills`;
     
     const [avgMatchScore] = await sql`
-      SELECT AVG(match_score) as avg FROM applications WHERE match_score IS NOT NULL
+      SELECT COALESCE(AVG(match_score), 0) as avg FROM applications
     `;
 
     // Get recent activity
@@ -64,7 +64,7 @@ export async function GET() {
         totalJobs: parseInt(String(totalJobs.count)),
         totalApplications: parseInt(String(totalApplications.count)),
         totalSkills: parseInt(String(totalSkills.count)),
-        avgMatchScore: Math.round(parseFloat(String(avgMatchScore?.avg || '0'))),
+        avgMatchScore: parseFloat(parseFloat(String(avgMatchScore?.avg ?? '0')).toFixed(2)),
       },
       recentActivity: {
         users: recentUsers,

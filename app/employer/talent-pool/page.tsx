@@ -154,7 +154,7 @@ export default function EmployerTalentPoolPage() {
         <Paper sx={{ p:6, textAlign:'center' }}>
           {candidates.length === 0 ? (
             <>
-              <PeopleIcon sx={{ fontSize:48, color:'#cbd5e1', mb:1 }} />
+              <PeopleIcon sx={{ fontSize:48, color:'#D6D3D1', mb:1 }} />
               <Typography color="text.secondary" sx={{ mb:2 }}>
                 No candidates yet. Talent appears here when job seekers apply to your jobs.
               </Typography>
@@ -167,10 +167,10 @@ export default function EmployerTalentPoolPage() {
       ) : (
         <Box sx={{ display:'grid', gap:2, gridTemplateColumns:{ xs:'1fr', md:'repeat(2, 1fr)', lg:'repeat(3, 1fr)' } }}>
           {filtered.map(c => (
-            <Card key={c.seeker_id} sx={{ border:'1px solid #e2e8f0', borderRadius:2 }}>
+            <Card key={c.seeker_id} sx={{ border:'1px solid #E7E5E4', borderRadius:2 }}>
               <CardContent>
                 <Box sx={{ display:'flex', alignItems:'center', gap:1.5, mb:1.5 }}>
-                  <Avatar sx={{ bgcolor:'#0369a1', width:40, height:40, fontSize:14, fontWeight:700 }}>
+                  <Avatar sx={{ bgcolor:'#1B4FDB', width:40, height:40, fontSize:14, fontWeight:700 }}>
                     {initials(c.seeker_name)}
                   </Avatar>
                   <Box sx={{ flex:1, minWidth:0 }}>
@@ -183,7 +183,7 @@ export default function EmployerTalentPoolPage() {
                 <Divider sx={{ mb:1.5 }} />
 
                 <Box sx={{ display:'flex', alignItems:'center', gap:0.5, mb:1 }}>
-                  <WorkIcon sx={{ fontSize:14, color:'#94a3b8' }} />
+                  <WorkIcon sx={{ fontSize:14, color:'#A8A29E' }} />
                   <Typography variant="caption" color="text.secondary">
                     {c.jobs_applied.slice(0,2).join(', ')}{c.jobs_applied.length > 2 ? ` +${c.jobs_applied.length-2} more` : ''}
                   </Typography>

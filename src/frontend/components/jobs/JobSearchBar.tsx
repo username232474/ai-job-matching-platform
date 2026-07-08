@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Autocomplete, TextField, CircularProgress } from '@mui/material';
 import type { JobFilters } from '@shared/types/jobs';
+import { trackEvent } from '@/lib/analytics/posthog.client';
 
 interface Props {
   filters: JobFilters;
@@ -57,7 +58,13 @@ export function JobSearchBar({ filters, onChange, onSearch }: Props) {
     const selected = value ?? '';
     setInputValue(selected);
     onChange({ ...filters, search: selected });
-    if (selected) onSearch?.();
+    if (selected) {
+      onSearch?.();
+      // Track search event — never blocks the action
+      try {
+        trackEvent('search_performed', { query: selected });
+      } catch {}
+    }
   };
 
   return (
@@ -78,7 +85,13 @@ export function JobSearchBar({ filters, onChange, onSearch }: Props) {
           label="Search jobs"
           placeholder="Title, company, skills..."
           onKeyDown={(e) => {
-            if (e.key === 'Enter') onSearch?.();
+            if (e.key === 'Enter') {
+              onSearch?.();
+              // Track search on Enter key — never blocks the action
+              try {
+                if (inputValue) trackEvent('search_performed', { query: inputValue });
+              } catch {}
+            }
           }}
           slotProps={{
             input: {

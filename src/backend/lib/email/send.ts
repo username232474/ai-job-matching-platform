@@ -54,6 +54,11 @@ async function send(to: string, subject: string, html: string): Promise<EmailRes
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     console.error('[EMAIL ERROR]', message);
+    // Log failure to email_failures table for admin visibility (fire-and-forget)
+    try {
+      const { sql } = await import('@backend/lib/db/client');
+      await sql`INSERT INTO email_failures (recipient, subject, error_message) VALUES (${to}, ${subject}, ${message})`;
+    } catch { /* never block on logging failure */ }
     return { success: false, error: message };
   }
 }

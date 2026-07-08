@@ -2,12 +2,15 @@
  * Worker process entrypoint.
  *
  * Run this process separately from Next.js to handle background jobs:
- *   node --loader ts-node/esm src/backend/lib/workers/start-workers.ts
- *   OR add a "workers" script to package.json:
- *   "workers": "tsx src/backend/lib/workers/start-workers.ts"
- *
- * All workers gracefully shut down on SIGTERM / SIGINT.
+ *   npm run workers
  */
+import { config } from 'dotenv';
+import path from 'path';
+
+// Load .env.local before anything else (Next.js does this automatically,
+// but workers run as a standalone Node process so we load it manually)
+config({ path: path.resolve(process.cwd(), '.env.local') });
+config({ path: path.resolve(process.cwd(), '.env') });
 import { createEmbeddingWorker } from './embedding-worker';
 import { createResumeParsingWorker } from './resume-parsing-worker';
 import { createRecommendationWorker } from './recommendation-worker';
@@ -17,8 +20,12 @@ import { createFraudDetectionWorker } from './fraud-detection-worker';
 
 async function main() {
   if (!process.env.REDIS_URL) {
-    console.error('[Workers] REDIS_URL is not set. Exiting.');
-    process.exit(1);
+    console.warn('[Workers] REDIS_URL is not set — all queue workers will be skipped.');
+    console.warn('[Workers] To enable workers, set REDIS_URL in your .env.local file.');
+    console.warn('[Workers] Example: REDIS_URL=redis://localhost:6379');
+    console.warn('[Workers] Or use a managed Redis: https://upstash.com');
+    console.log('[Workers] Exiting — no workers to run without Redis.');
+    process.exit(0);
   }
 
   console.log('[Workers] Starting all background workers...');

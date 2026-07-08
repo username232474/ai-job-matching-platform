@@ -11,7 +11,7 @@ export default function ClientDate({ iso, format = 'date' }: Props) {
   const [text, setText] = useState('');
 
   useEffect(() => {
-    if (!iso) {
+    if (!iso) { 
       setText('');
       return;
     }

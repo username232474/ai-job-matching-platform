@@ -26,15 +26,15 @@ const subjects = [
 ];
 
 const contactInfo = [
-  { icon: <EmailIcon sx={{ fontSize: 28 }} />, label: "Email", value: "ayenadistemesgen630@gmail.com", sub: "We reply within 24 hours", color: "#0369a1" },
+  { icon: <EmailIcon sx={{ fontSize: 28 }} />, label: "Email", value: "ayenadistemesgen630@gmail.com", sub: "We reply within 24 hours", color: "#1B4FDB" },
   { icon: <PhoneIcon sx={{ fontSize: 28 }} />, label: "Phone", value: "+251 11 123 4567", sub: "Mon–Fri, 9AM–6PM EAT", color: "#22c55e" },
-  { icon: <LocationOnIcon sx={{ fontSize: 28 }} />, label: "Office", value: "Addis Ababa, Ethiopia", sub: "iCog Labs Campus, Bole", color: "#0284c7" },
+  { icon: <LocationOnIcon sx={{ fontSize: 28 }} />, label: "Office", value: "Addis Ababa, Ethiopia", sub: "iCog Labs Campus, Bole", color: "#2563EB" },
   { icon: <ChatIcon sx={{ fontSize: 28 }} />, label: "Live Chat", value: "Available in the app", sub: "Typical response: 5 min", color: "#ea580c" },
 ];
 
 const supportTypes = [
-  { icon: <SupportAgentIcon sx={{ color: "#0369a1", fontSize: 30 }} />, title: "Job Seeker Support", desc: "Help with your profile, applications, or AI matching.", tag: "Free support" },
-  { icon: <BusinessIcon sx={{ color: "#0284c7", fontSize: 30 }} />, title: "Employer Sales", desc: "Questions about plans, pricing, and custom solutions.", tag: "Talk to sales" },
+  { icon: <SupportAgentIcon sx={{ color: "#1B4FDB", fontSize: 30 }} />, title: "Job Seeker Support", desc: "Help with your profile, applications, or AI matching.", tag: "Free support" },
+  { icon: <BusinessIcon sx={{ color: "#2563EB", fontSize: 30 }} />, title: "Employer Sales", desc: "Questions about plans, pricing, and custom solutions.", tag: "Talk to sales" },
 ];
 
 export default function ContactPage() {
@@ -64,7 +64,7 @@ export default function ContactPage() {
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "#fafafa" }}>
       {/* Hero */}
-      <Box sx={{ background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%)", color: "white", py: { xs: 8, md: 10 }, textAlign: "center" }}>
+      <Box sx={{ background: "linear-gradient(135deg, #1C1917 0%, #292524 60%, #1C1917 100%)", color: "white", py: { xs: 8, md: 10 }, textAlign: "center" }}>
         <Container maxWidth="md">
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
             <Typography variant="h2" sx={{ fontWeight: 900, mb: 2, fontSize: { xs: "2rem", md: "2.8rem" } }}>
@@ -84,13 +84,13 @@ export default function ContactPage() {
             <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6 }}>
               <Card sx={{ p: { xs: 3, md: 5 }, borderRadius: 4, boxShadow: "0 4px 24px rgba(0,0,0,0.07)" }}>
                 <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>Send us a Message</Typography>
-                <Typography sx={{ color: "#64748b", mb: 4 }}>We'll get back to you within 24 hours.</Typography>
+                <Typography sx={{ color: "#78716C", mb: 4 }}>We'll get back to you within 24 hours.</Typography>
 
                 {success ? (
                   <Box sx={{ textAlign: "center", py: 5 }}>
                     <CheckCircleIcon sx={{ fontSize: 64, color: "#22c55e", mb: 2 }} />
                     <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>Message Sent!</Typography>
-                    <Typography sx={{ color: "#64748b", mb: 3 }}>
+                    <Typography sx={{ color: "#78716C", mb: 3 }}>
                       Thanks for reaching out, {form.name}. We'll reply to {form.email} within 24 hours.
                     </Typography>
                     <Button variant="outlined" onClick={() => { setSuccess(false); setForm({ name: "", email: "", subject: "", message: "" }); }}>
@@ -140,7 +140,7 @@ export default function ContactPage() {
                         <Button
                           type="submit" variant="contained" size="large" fullWidth
                           disabled={loading}
-                          sx={{ bgcolor: "#0369a1", py: 1.6, fontWeight: 700, fontSize: "1rem", "&:hover": { bgcolor: "#075985" } }}
+                          sx={{ bgcolor: "#1B4FDB", py: 1.6, fontWeight: 700, fontSize: "1rem", "&:hover": { bgcolor: "#1E40AF" } }}
                         >
                           {loading ? <CircularProgress size={24} sx={{ color: "white" }} /> : "Send Message"}
                         </Button>
@@ -157,12 +157,12 @@ export default function ContactPage() {
             <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, delay: 0.1 }}>
               <Stack spacing={3} sx={{ mb: 4 }}>
                 {contactInfo.map((item) => (
-                  <Card key={item.label} sx={{ p: 2.5, borderRadius: 3, display: "flex", alignItems: "flex-start", gap: 2, border: "1px solid #e2e8f0" }}>
+                  <Card key={item.label} sx={{ p: 2.5, borderRadius: 3, display: "flex", alignItems: "flex-start", gap: 2, border: "1px solid #E7E5E4" }}>
                     <Box sx={{ color: item.color, flexShrink: 0, mt: 0.3 }}>{item.icon}</Box>
                     <Box>
-                      <Typography variant="caption" sx={{ color: "#94a3b8", fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5 }}>{item.label}</Typography>
-                      <Typography sx={{ fontWeight: 700, color: "#1e293b" }}>{item.value}</Typography>
-                      <Typography variant="body2" sx={{ color: "#64748b" }}>{item.sub}</Typography>
+                      <Typography variant="caption" sx={{ color: "#A8A29E", fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5 }}>{item.label}</Typography>
+                      <Typography sx={{ fontWeight: 700, color: "#292524" }}>{item.value}</Typography>
+                      <Typography variant="body2" sx={{ color: "#78716C" }}>{item.sub}</Typography>
                     </Box>
                   </Card>
                 ))}
@@ -171,22 +171,22 @@ export default function ContactPage() {
               <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>What can we help with?</Typography>
               <Stack spacing={2}>
                 {supportTypes.map((s) => (
-                  <Card key={s.title} sx={{ p: 2.5, borderRadius: 3, border: "1px solid #e2e8f0" }}>
+                  <Card key={s.title} sx={{ p: 2.5, borderRadius: 3, border: "1px solid #E7E5E4" }}>
                     <Box sx={{ display: "flex", alignItems: "flex-start", gap: 2 }}>
                       {s.icon}
                       <Box>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.3 }}>
                           <Typography sx={{ fontWeight: 700 }}>{s.title}</Typography>
-                          <Chip label={s.tag} size="small" sx={{ fontSize: "0.7rem", height: 20, bgcolor: "#eff6ff", color: "#0369a1", fontWeight: 600 }} />
+                          <Chip label={s.tag} size="small" sx={{ fontSize: "0.7rem", height: 20, bgcolor: "#eff6ff", color: "#1B4FDB", fontWeight: 600 }} />
                         </Box>
-                        <Typography variant="body2" sx={{ color: "#64748b" }}>{s.desc}</Typography>
+                        <Typography variant="body2" sx={{ color: "#78716C" }}>{s.desc}</Typography>
                       </Box>
                     </Box>
                   </Card>
                 ))}
               </Stack>
 
-              <Card sx={{ mt: 3, p: 3, bgcolor: "#0f172a", borderRadius: 3 }}>
+              <Card sx={{ mt: 3, p: 3, bgcolor: "#1C1917", borderRadius: 3 }}>
                 <Typography sx={{ color: "#93c5fd", fontWeight: 700, mb: 1 }}>🕐 Response Times</Typography>
                 {[
                   ["General inquiries", "< 24 hours"],

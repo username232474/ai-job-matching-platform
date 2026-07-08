@@ -2,6 +2,7 @@ import { sql } from '@backend/lib/db/client';
 import { semanticSearch } from '../search/semantic-search';
 import { behavioralLearning } from './behavioral-learning';
 import { embeddingFromJson } from '@backend/lib/matching/embeddings';
+import { toMatchScore } from '@backend/lib/matching/similarity';
 
 export interface RecommendationResult {
   job: Record<string, unknown>;
@@ -152,7 +153,7 @@ export class RecommendationEngine {
 
         recommendations.push({
           job: result.job,
-          matchScore: Math.round(adjustedScore * 100),
+          matchScore: toMatchScore(adjustedScore),
           matchReasons,
           missingSkills,
           strongSkills,

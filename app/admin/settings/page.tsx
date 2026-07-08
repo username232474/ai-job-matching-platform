@@ -129,7 +129,7 @@ export default function AdminSettingsPage() {
     <AppShell maxWidth="lg">
       <Box sx={{ mb: 4 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
-          <SettingsIcon sx={{ color: '#0369a1', fontSize: 32 }} />
+          <SettingsIcon sx={{ color: '#1B4FDB', fontSize: 32 }} />
           <Typography variant="h4" sx={{ fontWeight: 800 }}>Platform Settings</Typography>
         </Box>
         <Typography color="text.secondary">Configure platform behavior, notifications, and feature flags.</Typography>
@@ -137,10 +137,10 @@ export default function AdminSettingsPage() {
 
       {/* General Settings */}
       <Accordion expanded={expanded === 'general'} onChange={(_, o) => setExpanded(o ? 'general' : false)}
-        sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #e2e8f0' }}>
+        sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #E7E5E4' }}>
         <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <SettingsIcon sx={{ color: '#0369a1', fontSize: 22 }} />
+            <SettingsIcon sx={{ color: '#1B4FDB', fontSize: 22 }} />
             <Typography variant="h6" sx={{ fontWeight: 700 }}>General Settings</Typography>
           </Box>
         </AccordionSummary>
@@ -198,7 +198,7 @@ export default function AdminSettingsPage() {
           )}
           <Box sx={{ mt: 3 }}>
             <Button variant="contained" startIcon={<SaveIcon />} onClick={() => handleSave('general')} disabled={loading}
-              sx={{ bgcolor: '#0369a1', '&:hover': { bgcolor: '#075985' } }}>
+              sx={{ bgcolor: '#1B4FDB', '&:hover': { bgcolor: '#1E40AF' } }}>
               {loading ? 'Saving...' : 'Save General Settings'}
             </Button>
           </Box>
@@ -207,10 +207,10 @@ export default function AdminSettingsPage() {
 
       {/* Notification Settings */}
       <Accordion expanded={expanded === 'notifications'} onChange={(_, o) => setExpanded(o ? 'notifications' : false)}
-        sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #e2e8f0' }}>
+        sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #E7E5E4' }}>
         <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <NotificationsIcon sx={{ color: '#0284c7', fontSize: 22 }} />
+            <NotificationsIcon sx={{ color: '#2563EB', fontSize: 22 }} />
             <Typography variant="h6" sx={{ fontWeight: 700 }}>Notification Settings</Typography>
           </Box>
         </AccordionSummary>
@@ -244,7 +244,7 @@ export default function AdminSettingsPage() {
           </Grid>
           <Box sx={{ mt: 3 }}>
             <Button variant="contained" startIcon={<SaveIcon />} onClick={() => handleSave('notifications')} disabled={loading}
-              sx={{ bgcolor: '#0284c7', '&:hover': { bgcolor: '#075985' } }}>
+              sx={{ bgcolor: '#2563EB', '&:hover': { bgcolor: '#1E40AF' } }}>
               {loading ? 'Saving...' : 'Save Notification Settings'}
             </Button>
           </Box>
@@ -253,7 +253,7 @@ export default function AdminSettingsPage() {
 
       {/* Feature Flags */}
       <Accordion expanded={expanded === 'features'} onChange={(_, o) => setExpanded(o ? 'features' : false)}
-        sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #e2e8f0' }}>
+        sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #E7E5E4' }}>
         <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <FlagIcon sx={{ color: '#059669', fontSize: 22 }} />
@@ -281,7 +281,7 @@ export default function AdminSettingsPage() {
               const { label, desc } = labels[key];
               return (
                 <Grid key={key} size={{ xs: 12, sm: 6, md: 4 }}>
-                  <Card sx={{ p: 2, border: `1px solid ${enabled ? '#bbf7d0' : '#e2e8f0'}`, bgcolor: enabled ? '#f0fdf4' : '#f8fafc', borderRadius: 2 }}>
+                  <Card sx={{ p: 2, border: `1px solid ${enabled ? '#bbf7d0' : '#E7E5E4'}`, bgcolor: enabled ? '#f0fdf4' : '#FAFAF9', borderRadius: 2 }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <Box>
                         <Typography variant="body2" sx={{ fontWeight: 700 }}>{label}</Typography>
@@ -305,7 +305,7 @@ export default function AdminSettingsPage() {
 
       {/* Database / Backup */}
       <Accordion expanded={expanded === 'database'} onChange={(_, o) => setExpanded(o ? 'database' : false)}
-        sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #e2e8f0' }}>
+        sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #E7E5E4' }}>
         <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <StorageIcon sx={{ color: '#ea580c', fontSize: 22 }} />
@@ -319,15 +319,15 @@ export default function AdminSettingsPage() {
           </Alert>
           <Grid container spacing={2}>
             {[
-              { label: 'Database', value: 'Neon Serverless PostgreSQL', color: '#0369a1' },
+              { label: 'Database', value: 'Neon Serverless PostgreSQL', color: '#1B4FDB' },
               { label: 'Vector Extension', value: 'pgvector (enabled)', color: '#22c55e' },
-              { label: 'ORM', value: 'Drizzle ORM v0.45', color: '#0284c7' },
+              { label: 'ORM', value: 'Drizzle ORM v0.45', color: '#2563EB' },
               { label: 'Cache', value: 'Redis (Upstash / ioredis)', color: '#ea580c' },
               { label: 'Queue', value: 'BullMQ', color: '#059669' },
               { label: 'File Storage', value: 'UploadThing', color: '#0891b2' },
             ].map((item) => (
               <Grid key={item.label} size={{ xs: 12, sm: 4 }}>
-                <Box sx={{ p: 2, border: '1px solid #e2e8f0', borderRadius: 2 }}>
+                <Box sx={{ p: 2, border: '1px solid #E7E5E4', borderRadius: 2 }}>
                   <Typography variant="caption" color="text.secondary">{item.label}</Typography>
                   <Typography sx={{ fontWeight: 700, color: item.color }}>{item.value}</Typography>
                 </Box>
@@ -349,7 +349,7 @@ export default function AdminSettingsPage() {
 
       {/* Security */}
       <Accordion expanded={expanded === 'security'} onChange={(_, o) => setExpanded(o ? 'security' : false)}
-        sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #e2e8f0' }}>
+        sx={{ mb: 2, borderRadius: '12px !important', '&:before': { display: 'none' }, border: '1px solid #E7E5E4' }}>
         <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <SecurityIcon sx={{ color: '#ef4444', fontSize: 22 }} />
@@ -369,7 +369,7 @@ export default function AdminSettingsPage() {
               { label: 'GDPR Compliance', value: 'Data export + delete endpoints', status: 'active' },
             ].map((item) => (
               <Grid key={item.label} size={{ xs: 12, sm: 6 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1.5, border: '1px solid #e2e8f0', borderRadius: 2 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1.5, border: '1px solid #E7E5E4', borderRadius: 2 }}>
                   <Box>
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>{item.label}</Typography>
                     <Typography variant="caption" color="text.secondary">{item.value}</Typography>

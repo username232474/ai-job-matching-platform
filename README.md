@@ -62,12 +62,43 @@ lib/
 docs/             # API docs, demo script, validation report
 ```
 
+## Running Background Workers
+
+Background workers process AI embeddings, send notifications, and update recommendations. They must run as a **separate process** alongside the Next.js app.
+
+### Development
+```bash
+npm run workers
+# or with auto-reload:
+npx tsx watch src/backend/lib/workers/start-workers.ts
+```
+
+### Production (Railway / Render / VPS)
+Deploy workers as a separate service pointing to the same DATABASE_URL and REDIS_URL:
+```bash
+npm run workers
+```
+
+Or use PM2:
+```bash
+pm2 start npm --name "ai-job-workers" -- run workers
+```
+
+### Required Environment Variables for Workers
+- `DATABASE_URL` — Neon PostgreSQL connection string
+- `REDIS_URL` — Upstash Redis URL (optional; workers degrade gracefully without it)
+- `JWT_SECRET` — same value as the Next.js app
+
+### Worker Health
+Check worker status at: `GET /api/admin/workers/health` (admin auth required)
+
 ## Scripts
 
 | Command | Description |
 |---------|-------------|
 | `npm run dev` | Development server |
 | `npm run build` | Production build |
+| `npm run workers` | Start all background workers |
 | `npm test` | Vitest unit & integration tests |
 | `npm run db:seed` | Seed sample jobs |
 
@@ -85,3 +116,30 @@ docs/             # API docs, demo script, validation report
 ## License
 
 Academic / internship project — internal use.
+
+## Running Background Workers
+
+Background workers handle AI embeddings, notifications, recommendations, behavioral learning, resume parsing, and fraud detection. They run as a **separate process** alongside Next.js.
+
+### Development
+```bash
+npm run workers
+```
+
+### Production (Railway / Render / VPS)
+```bash
+npm run workers
+# or with PM2:
+pm2 start npm --name "ai-job-workers" -- run workers
+```
+
+### Required env vars for workers
+- `DATABASE_URL` — Neon PostgreSQL connection string
+- `REDIS_URL` — Upstash Redis (optional; degrades gracefully)
+- `JWT_SECRET` — same value as the Next.js app
+
+### Worker health check
+- Public: `GET /api/health/workers`
+- Admin: `GET /api/admin/workers/health`
+
+See [docs/WORKER_DEPLOYMENT.md](docs/WORKER_DEPLOYMENT.md) for full deployment guide.

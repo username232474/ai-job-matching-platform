@@ -79,7 +79,11 @@ export async function GET() {
 
   let expCount = 0;
   try {
-    const [ec] = await sql`SELECT COUNT(*)::int as count FROM work_experiences WHERE "jobSeekerId" = ${user.id}`;
+    const [ec] = await sql`
+      SELECT COUNT(*)::int as count FROM work_experiences we
+      JOIN job_seeker_profiles jsp ON jsp.id = we."jobSeekerId"
+      WHERE jsp."userId" = ${user.id}
+    `;
     expCount = Number(ec?.count ?? 0);
   } catch { expCount = 0; }
 

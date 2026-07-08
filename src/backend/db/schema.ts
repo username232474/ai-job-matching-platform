@@ -118,6 +118,7 @@ export const applications = pgTable('applications', {
   jobSeekerId: text('jobSeekerId').references(() => users.id).notNull(),
   status: text('status').default('applied').notNull(),
   coverLetter: text('coverLetter'),
+  matchScore: decimal('match_score', { precision: 5, scale: 2 }),
   appliedAt: timestamp('appliedAt').defaultNow().notNull(),
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
 });
@@ -262,5 +263,35 @@ export const interviews = pgTable('interviews', {
   rating: integer('rating'),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
   updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+});
+
+// User Settings table
+export const userSettings = pgTable('user_settings', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  settingKey: text('setting_key').notNull(),
+  settingValue: jsonb('setting_value').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// Failed Embeddings table
+export const failedEmbeddings = pgTable('failed_embeddings', {
+  id: text('id').primaryKey(),
+  entityType: text('entity_type').notNull(),
+  entityId: text('entity_id').notNull(),
+  errorMessage: text('error_message').notNull(),
+  retryCount: integer('retry_count').notNull().default(0),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  lastRetryAt: timestamp('last_retry_at'),
+});
+
+// Email Failures table
+export const emailFailures = pgTable('email_failures', {
+  id: serial('id').primaryKey(),
+  recipient: text('recipient').notNull(),
+  subject: text('subject').notNull(),
+  errorMessage: text('error_message').notNull(),
+  timestamp: timestamp('timestamp').notNull().defaultNow(),
 });
 

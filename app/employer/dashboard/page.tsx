@@ -16,7 +16,7 @@ import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutlined';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import EventIcon from '@mui/icons-material/Event';
-import { AppShell } from '@/components/layout/AppShell';
+import { AppShell } from '@/components/layout/AppShell'; // eslint-disable-line @typescript-eslint/no-unused-vars
 
 interface AnalyticsPayload {
   activeJobs: number;
@@ -92,11 +92,9 @@ export default function EmployerDashboardPage() {
 
   if (authLoading || loading) {
     return (
-      <AppShell maxWidth="lg">
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-          <CircularProgress />
-        </Box>
-      </AppShell>
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+        <CircularProgress />
+      </Box>
     );
   }
 
@@ -106,11 +104,11 @@ export default function EmployerDashboardPage() {
   const pipelineTotal = Object.values(analytics.pipeline).reduce((s, v) => s + v, 0) || 1;
 
   return (
-    <AppShell maxWidth="lg">
+    <Box>
       {/* ── Header ── */}
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
         <Box>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: '#0f172a', mb: 0.5 }}>
+          <Typography variant="h4" sx={{ fontWeight: 800, color: '#1C1917', mb: 0.5 }}>
             Employer Dashboard
           </Typography>
           <Typography color="text.secondary">
@@ -122,9 +120,9 @@ export default function EmployerDashboardPage() {
           startIcon={<AddCircleOutlineIcon />}
           onClick={() => router.push('/employer/jobs')}
           sx={{
-            background: 'linear-gradient(135deg, #0369a1, #0284c7)',
+            background: 'linear-gradient(135deg, #1B4FDB, #2563EB)',
             borderRadius: 2, fontWeight: 700,
-            '&:hover': { background: 'linear-gradient(135deg, #075985, #075985)' },
+            '&:hover': { background: 'linear-gradient(135deg, #1E40AF, #1E40AF)' },
           }}
         >
           Post a Job
@@ -143,7 +141,7 @@ export default function EmployerDashboardPage() {
           {
             label: 'Active Jobs',
             value: analytics.activeJobs,
-            icon: <WorkIcon sx={{ color: '#0369a1' }} />,
+            icon: <WorkIcon sx={{ color: '#1B4FDB' }} />,
             color: '#eff6ff',
             border: '#bfdbfe',
           },
@@ -176,12 +174,12 @@ export default function EmployerDashboardPage() {
               boxShadow: 'none',
             }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Typography variant="caption" sx={{ fontWeight: 600, color: '#44403C', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                   {label}
                 </Typography>
                 {icon}
               </Box>
-              <Typography variant="h3" sx={{ fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>
+              <Typography variant="h3" sx={{ fontWeight: 800, color: '#1C1917', lineHeight: 1 }}>
                 {value}
               </Typography>
             </Card>
@@ -193,13 +191,13 @@ export default function EmployerDashboardPage() {
         {/* ── Application Pipeline ── */}
         <Grid size={{ xs: 12, md: 7 }}>
           <Paper sx={{ p: 3, borderRadius: 3, height: '100%', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a', mb: 2.5 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, color: '#1C1917', mb: 2.5 }}>
               Application Pipeline
             </Typography>
 
             {total === 0 ? (
               <Box sx={{ py: 4, textAlign: 'center' }}>
-                <PeopleIcon sx={{ fontSize: 48, color: '#cbd5e1', mb: 1 }} />
+                <PeopleIcon sx={{ fontSize: 48, color: '#D6D3D1', mb: 1 }} />
                 <Typography color="text.secondary">No applications yet. Post a job to get started.</Typography>
                 <Button
                   variant="outlined" size="small" sx={{ mt: 2 }}
@@ -212,14 +210,14 @@ export default function EmployerDashboardPage() {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {Object.entries(analytics.pipeline).map(([status, count]) => {
                   const pct = Math.round((count / pipelineTotal) * 100);
-                  const color = PIPELINE_COLORS[status] ?? '#94a3b8';
+                  const color = PIPELINE_COLORS[status] ?? '#A8A29E';
                   return (
                     <Box key={status}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#334155' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#292524' }}>
                           {PIPELINE_LABELS[status] ?? status}
                         </Typography>
-                        <Typography variant="body2" sx={{ color: '#64748b' }}>
+                        <Typography variant="body2" sx={{ color: '#78716C' }}>
                           {count} ({pct}%)
                         </Typography>
                       </Box>
@@ -243,7 +241,7 @@ export default function EmployerDashboardPage() {
         {/* ── Quick Actions ── */}
         <Grid size={{ xs: 12, md: 5 }}>
           <Paper sx={{ p: 3, borderRadius: 3, height: '100%', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a', mb: 2.5 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, color: '#1C1917', mb: 2.5 }}>
               Quick Actions
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -266,12 +264,12 @@ export default function EmployerDashboardPage() {
                     fontWeight: 600,
                     py: 1,
                     ...(variant === 'contained' ? {
-                      background: 'linear-gradient(135deg, #0369a1, #0284c7)',
-                      '&:hover': { background: 'linear-gradient(135deg, #075985, #075985)' },
+                      background: 'linear-gradient(135deg, #1B4FDB, #2563EB)',
+                      '&:hover': { background: 'linear-gradient(135deg, #1E40AF, #1E40AF)' },
                     } : {
-                      borderColor: '#e2e8f0',
-                      color: '#334155',
-                      '&:hover': { bgcolor: '#f8fafc', borderColor: '#cbd5e1' },
+                      borderColor: '#E7E5E4',
+                      color: '#292524',
+                      '&:hover': { bgcolor: '#FAFAF9', borderColor: '#D6D3D1' },
                     }),
                   }}
                 >
@@ -286,13 +284,13 @@ export default function EmployerDashboardPage() {
       {/* ── Top Performing Jobs ── */}
       <Paper sx={{ p: 3, borderRadius: 3, boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
-          <Typography variant="h6" sx={{ fontWeight: 700, color: '#0f172a' }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, color: '#1C1917' }}>
             Top Performing Jobs
           </Typography>
           <Button
             variant="outlined" size="small"
             onClick={() => router.push('/employer/jobs')}
-            sx={{ borderColor: '#e2e8f0', color: '#334155', borderRadius: 2 }}
+            sx={{ borderColor: '#E7E5E4', color: '#292524', borderRadius: 2 }}
           >
             View All
           </Button>
@@ -309,22 +307,22 @@ export default function EmployerDashboardPage() {
           <TableContainer>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                  <TableCell sx={{ fontWeight: 700, color: '#475569' }}>Job Title</TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#475569' }} align="center">Applications</TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#475569' }} align="center">Avg Match</TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#475569' }} align="right">Action</TableCell>
+                <TableRow sx={{ bgcolor: '#FAFAF9' }}>
+                  <TableCell sx={{ fontWeight: 700, color: '#44403C' }}>Job Title</TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: '#44403C' }} align="center">Applications</TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: '#44403C' }} align="center">Avg Match</TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: '#44403C' }} align="right">Action</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {analytics.topJobs.map(job => (
                   <TableRow key={job.id} hover>
-                    <TableCell sx={{ fontWeight: 600, color: '#1e293b' }}>{job.title}</TableCell>
+                    <TableCell sx={{ fontWeight: 600, color: '#292524' }}>{job.title}</TableCell>
                     <TableCell align="center">
                       <Chip
                         label={job.application_count}
                         size="small"
-                        sx={{ bgcolor: '#eff6ff', color: '#0369a1', fontWeight: 700, minWidth: 32 }}
+                        sx={{ bgcolor: '#eff6ff', color: '#1B4FDB', fontWeight: 700, minWidth: 32 }}
                       />
                     </TableCell>
                     <TableCell align="center">
@@ -336,7 +334,7 @@ export default function EmployerDashboardPage() {
                       <Button
                         size="small" variant="text"
                         onClick={() => router.push(`/employer/pipeline?jobId=${job.id}`)}
-                        sx={{ color: '#0369a1', fontWeight: 600, fontSize: '0.75rem' }}
+                        sx={{ color: '#1B4FDB', fontWeight: 600, fontSize: '0.75rem' }}
                       >
                         View Pipeline
                       </Button>
@@ -348,6 +346,6 @@ export default function EmployerDashboardPage() {
           </TableContainer>
         )}
       </Paper>
-    </AppShell>
+    </Box>
   );
 }

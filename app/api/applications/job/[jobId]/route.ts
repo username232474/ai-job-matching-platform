@@ -41,11 +41,12 @@ export async function GET(_request: Request, { params }: RouteParams) {
         u.email AS seeker_email,
         a.status,
         a."coverLetter",
-        a."appliedAt"
+        a."appliedAt",
+        a.match_score
       FROM applications a
       JOIN users u ON u.id = a."jobSeekerId"
       WHERE a."jobId" = ${jobId}
-      ORDER BY a."appliedAt" DESC
+      ORDER BY a.match_score DESC NULLS LAST, a."appliedAt" ASC
     `;
 
     const applicants = rows.map((row) => mapApplicantView(row as Record<string, unknown>));
