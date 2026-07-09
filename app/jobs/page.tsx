@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppShell } from '@/components/layout/AppShell';
@@ -22,6 +22,9 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import HomeIcon from '@mui/icons-material/Home';
 import { MatchExplanation, type MatchExplanationData } from '@/components/jobs/MatchExplanation';
+import {
+  BRAND_PRIMARY, NEUTRAL_200, NEUTRAL_700, brandGradient,
+} from '@frontend/lib/theme/brand';
 
 const PAGE_SIZE = 9;
 
@@ -59,7 +62,7 @@ interface JobCardProps {
   onSaveToggle: () => void;
 }
 
-const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveToggle }: JobCardProps) => {
+const JobCard = React.memo(function JobCard({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveToggle }: JobCardProps) {
   const postedAgo = useMemo(() => {
     if (!job.created_at) return '';
     const diff = Math.floor((Date.now() - new Date(job.created_at).getTime()) / 86400000);
@@ -76,7 +79,7 @@ const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveT
         borderRadius: 3, boxShadow: 2,
         '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
         transition: 'all 0.25s',
-        border: '1px solid #E7E5E4',
+        border: `1px solid ${NEUTRAL_200}`,
       }}
     >
       <CardContent sx={{ p: 3, flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -84,7 +87,7 @@ const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveT
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
           <Typography
             variant="h6"
-            sx={{ fontWeight: 700, color: '#292524', lineHeight: 1.3, cursor: 'pointer', '&:hover': { color: '#1B4FDB' } }}
+            sx={{ fontWeight: 700, color: '#292524', lineHeight: 1.3, cursor: 'pointer', '&:hover': { color: BRAND_PRIMARY } }}
             onClick={onViewDetails}
           >
             {job.title}
@@ -96,7 +99,7 @@ const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveT
               <IconButton
                 size="small"
                 onClick={(e) => { e.stopPropagation(); onSaveToggle(); }}
-                sx={{ color: isSaved ? '#1B4FDB' : '#A8A29E', flexShrink: 0, mt: -0.5 }}
+                sx={{ color: isSaved ? BRAND_PRIMARY : '#A8A29E', flexShrink: 0, mt: -0.5 }}
               >
                 {isSaved ? <BookmarkIcon fontSize="small" /> : <BookmarkBorderIcon fontSize="small" />}
               </IconButton>
@@ -182,7 +185,7 @@ const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveT
             endIcon={<OpenInNewIcon sx={{ fontSize: '14px !important' }} />}
             sx={{
               borderRadius: 2, fontWeight: 600, fontSize: '0.8rem',
-              background: 'linear-gradient(135deg, #1B4FDB 0%, #2563EB 100%)',
+              background: brandGradient,
               '&:hover': { background: 'linear-gradient(135deg, #1E40AF 0%, #1E40AF 100%)' },
             }}
           >
@@ -195,7 +198,7 @@ const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveT
               <Button
                 variant="outlined"
                 size="small"
-                sx={{ borderRadius: 2, fontWeight: 600, fontSize: '0.8rem', borderColor: '#1B4FDB', color: '#1B4FDB', minWidth: 40, px: 1 }}
+                sx={{ borderRadius: 2, fontWeight: 600, fontSize: '0.8rem', borderColor: BRAND_PRIMARY, color: BRAND_PRIMARY, minWidth: 40, px: 1 }}
                 onClick={(e) => { e.stopPropagation(); onViewDetails(); }}
               >
                 View
@@ -206,7 +209,7 @@ const JobCard = ({ job, isSaved, isJobSeeker, isEmployer, onViewDetails, onSaveT
       </CardContent>
     </Card>
   );
-};
+});
 
 // ── Main page ──────────────────────────────────────────────────────────────
 export default function JobsPage() {
@@ -394,7 +397,7 @@ export default function JobsPage() {
     <>
       {/* Featured Jobs Banner */}
       {!searchTerm && !location && !jobType && !experienceLevel && featuredJobs.length > 0 && (
-        <Paper sx={{ p: 4, mb: 6, borderRadius: 3, boxShadow: 3, background: 'linear-gradient(135deg, #1B4FDB 0%, #2563EB 100%)', position: 'relative', overflow: 'hidden' }}>
+        <Paper sx={{ p: 4, mb: 6, borderRadius: 3, boxShadow: 3, background: brandGradient, position: 'relative', overflow: 'hidden' }}>
           <Box sx={{ position: 'absolute', top: -50, right: -50, width: 200, height: 200, background: 'rgba(255,255,255,0.1)', borderRadius: '50%' }} />
           <Box sx={{ position: 'absolute', bottom: -30, left: -30, width: 150, height: 150, background: 'rgba(255,255,255,0.1)', borderRadius: '50%' }} />
           <Box sx={{ position: 'relative', zIndex: 1 }}>
@@ -416,7 +419,7 @@ export default function JobsPage() {
                 onClick={() => router.back()}
                 sx={{ border: '1px solid #E7E5E4', bgcolor: '#fff', '&:hover': { bgcolor: '#f1f5f9' } }}
               >
-                <ArrowBackIcon fontSize="small" sx={{ color: '#44403C' }} />
+                <ArrowBackIcon fontSize="small" sx={{ color: NEUTRAL_700 }} />
               </IconButton>
             </Tooltip>
             <Tooltip title="Home">
@@ -425,7 +428,7 @@ export default function JobsPage() {
                 onClick={() => router.push('/dashboard')}
                 sx={{ border: '1px solid #E7E5E4', bgcolor: '#fff', '&:hover': { bgcolor: '#f1f5f9' } }}
               >
-                <HomeIcon fontSize="small" sx={{ color: '#44403C' }} />
+                <HomeIcon fontSize="small" sx={{ color: NEUTRAL_700 }} />
               </IconButton>
             </Tooltip>
           </Box>
@@ -454,9 +457,8 @@ export default function JobsPage() {
               variant="contained"
               startIcon={<AddCircleOutlineIcon />}
               onClick={() => router.push('/jobs/create')}
-              sx={{
-                borderRadius: 2, fontWeight: 700,
-                background: 'linear-gradient(135deg, #1B4FDB 0%, #2563EB 100%)',
+              sx={{ borderRadius: 2, fontWeight: 700,
+                background: brandGradient,
                 '&:hover': { background: 'linear-gradient(135deg, #1E40AF 0%, #1E40AF 100%)' },
               }}
             >
@@ -518,7 +520,7 @@ export default function JobsPage() {
                 onClick={() => fetchJobs(1)}
                 sx={{
                   height: 56, borderRadius: 2, fontWeight: 700, minWidth: 0,
-                  background: 'linear-gradient(135deg, #1B4FDB 0%, #2563EB 100%)',
+                  background: brandGradient,
                   '&:hover': { background: 'linear-gradient(135deg, #1E40AF 0%, #1E40AF 100%)' },
                 }}
               >
@@ -562,7 +564,7 @@ export default function JobsPage() {
             <Button
               variant="outlined" onClick={clearFilters}
               startIcon={<FilterListOffIcon />}
-              sx={{ borderRadius: 2, borderColor: '#1B4FDB', color: '#1B4FDB' }}
+              sx={{ borderColor: BRAND_PRIMARY, color: BRAND_PRIMARY }}
             >
               Clear Filters
             </Button>
@@ -572,7 +574,7 @@ export default function JobsPage() {
               variant="contained"
               startIcon={<AddCircleOutlineIcon />}
               onClick={() => router.push('/jobs/create')}
-              sx={{ ml: 2, borderRadius: 2, background: 'linear-gradient(135deg, #1B4FDB 0%, #2563EB 100%)' }}
+              sx={{ ml: 2, borderRadius: 2, background: brandGradient }}
             >
               Post a Job
             </Button>

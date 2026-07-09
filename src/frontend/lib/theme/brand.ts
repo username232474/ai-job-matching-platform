@@ -7,35 +7,53 @@ export const BRAND = {
 } as const;
 
 // ─── TalentIQ Brand Palette ─────────────────────────────────────────────────
-//
-// Design direction: "Warm Professional" — serious enough for enterprise hiring,
-// warm enough to feel human. Inspired by Lever, Notion, and Linear's palettes.
-//
-// Primary  — rich indigo-blue  (distinct, not the generic ChatGPT sky-blue)
-// Amber    — warm gold accent  (used for CTAs, highlights, progress)
-// Neutrals — warm slate tones  (not cold blue-grays)
+export const BRAND_PRIMARY   = '#1B4FDB';  // indigo-700
+export const BRAND_SECONDARY = '#2563EB';  // indigo-600
+export const BRAND_AMBER     = '#D97706';  // amber-600
+export const BRAND_TEAL      = '#0F766E';  // teal-700 — success/match scores
 
-export const BRAND_PRIMARY   = '#1B4FDB';  // indigo-700  — confident, distinct
-export const BRAND_SECONDARY = '#2563EB';  // indigo-600  — slightly lighter variant
-export const BRAND_AMBER     = '#D97706';  // amber-600   — warm CTA accent
-export const BRAND_TEAL      = '#0F766E';  // teal-700    — reserved for success/match scores
+// Warm neutral scale
+export const NEUTRAL_50  = '#FAFAF9';
+export const NEUTRAL_100 = '#F5F5F4';
+export const NEUTRAL_200 = '#E7E5E4';
+export const NEUTRAL_500 = '#78716C';
+export const NEUTRAL_700 = '#44403C';
+export const NEUTRAL_900 = '#1C1917';
 
-// Warm neutral scale (replaces cold slate)
-export const NEUTRAL_50  = '#FAFAF9';  // warm white  — page background
-export const NEUTRAL_100 = '#F5F5F4';  // section fill
-export const NEUTRAL_200 = '#E7E5E4';  // dividers
-export const NEUTRAL_500 = '#78716C';  // muted text
-export const NEUTRAL_700 = '#44403C';  // body text
-export const NEUTRAL_900 = '#1C1917';  // headings
+// Gradients
+export const brandGradient     = 'linear-gradient(135deg, #1B4FDB 0%, #2563EB 100%)';
+export const brandGradientSoft = 'linear-gradient(135deg, rgba(27,79,219,0.06) 0%, rgba(37,99,235,0.04) 100%)';
+export const heroBackground    = 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)';
 
-// Main action gradient — deep indigo, directional depth
-export const brandGradient =
-  'linear-gradient(135deg, #1B4FDB 0%, #2563EB 100%)';
+// ─── Semantic Status Colors ──────────────────────────────────────────────────
+// Use these instead of hardcoded Tailwind greens scattered across the app
 
-// Soft tinted background for feature cards/sections
-export const brandGradientSoft =
-  'linear-gradient(135deg, rgba(27,79,219,0.06) 0%, rgba(37,99,235,0.04) 100%)';
+export const STATUS_SUCCESS = '#0F766E';  // teal-700 — matches BRAND_TEAL
+export const STATUS_WARNING = '#D97706';  // amber-600 — matches BRAND_AMBER
+export const STATUS_ERROR   = '#DC2626';  // red-600
+export const STATUS_INFO    = '#2563EB';  // indigo-600
 
-// Dark hero background — landing page only (deep navy, warm undertone)
-export const heroBackground =
-  'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)';
+// ─── Match Score Colors ──────────────────────────────────────────────────────
+export function matchScoreColor(score: number): string {
+  if (score >= 80) return '#0F766E';   // excellent — brand teal
+  if (score >= 60) return '#D97706';   // good — brand amber
+  return '#DC2626';                     // low — red
+}
+
+// ─── Application Pipeline Colors ────────────────────────────────────────────
+// Single source of truth — used in employer dashboard, pipeline page, etc.
+export const PIPELINE_COLORS: Record<string, string> = {
+  applied:     '#2563EB',  // blue
+  reviewed:    '#D97706',  // amber
+  shortlisted: '#6366F1',  // indigo
+  hired:       '#0F766E',  // teal
+  rejected:    '#DC2626',  // red
+};
+
+export const PIPELINE_LABELS: Record<string, string> = {
+  applied:     'Applied',
+  reviewed:    'Reviewed',
+  shortlisted: 'Shortlisted',
+  hired:       'Hired',
+  rejected:    'Rejected',
+};

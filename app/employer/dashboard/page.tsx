@@ -16,7 +16,7 @@ import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutlined';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import EventIcon from '@mui/icons-material/Event';
-import { AppShell } from '@/components/layout/AppShell'; // eslint-disable-line @typescript-eslint/no-unused-vars
+import { NEUTRAL_900, NEUTRAL_700, NEUTRAL_500, NEUTRAL_200, NEUTRAL_50, BRAND_PRIMARY, BRAND_SECONDARY, STATUS_SUCCESS, BRAND_AMBER, PIPELINE_COLORS, PIPELINE_LABELS, brandGradient } from '@frontend/lib/theme/brand';
 
 interface AnalyticsPayload {
   activeJobs: number;
@@ -32,21 +32,7 @@ interface AnalyticsPayload {
   }>;
 }
 
-const PIPELINE_COLORS: Record<string, string> = {
-  applied:     '#3b82f6',
-  reviewed:    '#f59e0b',
-  shortlisted: '#8b5cf6',
-  hired:       '#22c55e',
-  rejected:    '#ef4444',
-};
-
-const PIPELINE_LABELS: Record<string, string> = {
-  applied:     'Applied',
-  reviewed:    'Reviewed',
-  shortlisted: 'Shortlisted',
-  hired:       'Hired',
-  rejected:    'Rejected',
-};
+// Pipeline colors and labels imported from brand tokens above
 
 const EMPTY: AnalyticsPayload = {
   activeJobs: 0,
@@ -108,7 +94,7 @@ export default function EmployerDashboardPage() {
       {/* ── Header ── */}
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
         <Box>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: '#1C1917', mb: 0.5 }}>
+          <Typography variant="h4" sx={{ fontWeight: 800, color: NEUTRAL_900, mb: 0.5 }}>
             Employer Dashboard
           </Typography>
           <Typography color="text.secondary">
@@ -120,7 +106,7 @@ export default function EmployerDashboardPage() {
           startIcon={<AddCircleOutlineIcon />}
           onClick={() => router.push('/employer/jobs')}
           sx={{
-            background: 'linear-gradient(135deg, #1B4FDB, #2563EB)',
+            background: brandGradient,
             borderRadius: 2, fontWeight: 700,
             '&:hover': { background: 'linear-gradient(135deg, #1E40AF, #1E40AF)' },
           }}
@@ -141,28 +127,28 @@ export default function EmployerDashboardPage() {
           {
             label: 'Active Jobs',
             value: analytics.activeJobs,
-            icon: <WorkIcon sx={{ color: '#1B4FDB' }} />,
+            icon: <WorkIcon sx={{ color: BRAND_PRIMARY }} />,
             color: '#eff6ff',
             border: '#bfdbfe',
           },
           {
             label: 'Total Applications',
             value: analytics.totalApplications,
-            icon: <PeopleIcon sx={{ color: '#7c3aed' }} />,
+            icon: <PeopleIcon sx={{ color: BRAND_SECONDARY }} />,
             color: '#f5f3ff',
             border: '#ddd6fe',
           },
           {
             label: 'Avg. Match Score',
             value: `${analytics.averageMatch?.toFixed(0) ?? 0}%`,
-            icon: <TrendingUpIcon sx={{ color: '#059669' }} />,
+            icon: <TrendingUpIcon sx={{ color: STATUS_SUCCESS }} />,
             color: '#f0fdf4',
             border: '#bbf7d0',
           },
           {
             label: 'Avg. Days to Hire',
             value: analytics.avgTimeToHireDays > 0 ? `${analytics.avgTimeToHireDays}d` : '—',
-            icon: <AccessTimeIcon sx={{ color: '#d97706' }} />,
+            icon: <AccessTimeIcon sx={{ color: BRAND_AMBER }} />,
             color: '#fffbeb',
             border: '#fde68a',
           },
@@ -174,12 +160,12 @@ export default function EmployerDashboardPage() {
               boxShadow: 'none',
             }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                <Typography variant="caption" sx={{ fontWeight: 600, color: '#44403C', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <Typography variant="caption" sx={{ fontWeight: 600, color: NEUTRAL_700, textTransform: 'uppercase', letterSpacing: 0.5 }}>
                   {label}
                 </Typography>
                 {icon}
               </Box>
-              <Typography variant="h3" sx={{ fontWeight: 800, color: '#1C1917', lineHeight: 1 }}>
+              <Typography variant="h3" sx={{ fontWeight: 800, color: NEUTRAL_900, lineHeight: 1 }}>
                 {value}
               </Typography>
             </Card>
@@ -191,7 +177,7 @@ export default function EmployerDashboardPage() {
         {/* ── Application Pipeline ── */}
         <Grid size={{ xs: 12, md: 7 }}>
           <Paper sx={{ p: 3, borderRadius: 3, height: '100%', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, color: '#1C1917', mb: 2.5 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, color: NEUTRAL_900, mb: 2.5 }}>
               Application Pipeline
             </Typography>
 
@@ -217,7 +203,7 @@ export default function EmployerDashboardPage() {
                         <Typography variant="body2" sx={{ fontWeight: 600, color: '#292524' }}>
                           {PIPELINE_LABELS[status] ?? status}
                         </Typography>
-                        <Typography variant="body2" sx={{ color: '#78716C' }}>
+                        <Typography variant="body2" sx={{ color: NEUTRAL_500 }}>
                           {count} ({pct}%)
                         </Typography>
                       </Box>
@@ -241,7 +227,7 @@ export default function EmployerDashboardPage() {
         {/* ── Quick Actions ── */}
         <Grid size={{ xs: 12, md: 5 }}>
           <Paper sx={{ p: 3, borderRadius: 3, height: '100%', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, color: '#1C1917', mb: 2.5 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, color: NEUTRAL_900, mb: 2.5 }}>
               Quick Actions
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -264,12 +250,12 @@ export default function EmployerDashboardPage() {
                     fontWeight: 600,
                     py: 1,
                     ...(variant === 'contained' ? {
-                      background: 'linear-gradient(135deg, #1B4FDB, #2563EB)',
+                      background: brandGradient,
                       '&:hover': { background: 'linear-gradient(135deg, #1E40AF, #1E40AF)' },
                     } : {
-                      borderColor: '#E7E5E4',
+                      borderColor: NEUTRAL_200,
                       color: '#292524',
-                      '&:hover': { bgcolor: '#FAFAF9', borderColor: '#D6D3D1' },
+                      '&:hover': { bgcolor: NEUTRAL_50, borderColor: '#D6D3D1' },
                     }),
                   }}
                 >
@@ -284,13 +270,13 @@ export default function EmployerDashboardPage() {
       {/* ── Top Performing Jobs ── */}
       <Paper sx={{ p: 3, borderRadius: 3, boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
-          <Typography variant="h6" sx={{ fontWeight: 700, color: '#1C1917' }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, color: NEUTRAL_900 }}>
             Top Performing Jobs
           </Typography>
           <Button
             variant="outlined" size="small"
             onClick={() => router.push('/employer/jobs')}
-            sx={{ borderColor: '#E7E5E4', color: '#292524', borderRadius: 2 }}
+            sx={{ borderColor: NEUTRAL_200, color: '#292524', borderRadius: 2 }}
           >
             View All
           </Button>
@@ -304,14 +290,14 @@ export default function EmployerDashboardPage() {
             </Typography>
           </Box>
         ) : (
-          <TableContainer>
-            <Table size="small">
+          <TableContainer sx={{ overflowX: 'auto' }}>
+            <Table size="small" sx={{ minWidth: 550 }}>
               <TableHead>
-                <TableRow sx={{ bgcolor: '#FAFAF9' }}>
-                  <TableCell sx={{ fontWeight: 700, color: '#44403C' }}>Job Title</TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#44403C' }} align="center">Applications</TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#44403C' }} align="center">Avg Match</TableCell>
-                  <TableCell sx={{ fontWeight: 700, color: '#44403C' }} align="right">Action</TableCell>
+                <TableRow sx={{ bgcolor: NEUTRAL_50 }}>
+                  <TableCell sx={{ fontWeight: 700, color: NEUTRAL_700 }}>Job Title</TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: NEUTRAL_700 }} align="center">Applications</TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: NEUTRAL_700 }} align="center">Avg Match</TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: NEUTRAL_700 }} align="right">Action</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -322,11 +308,11 @@ export default function EmployerDashboardPage() {
                       <Chip
                         label={job.application_count}
                         size="small"
-                        sx={{ bgcolor: '#eff6ff', color: '#1B4FDB', fontWeight: 700, minWidth: 32 }}
+                        sx={{ bgcolor: '#eff6ff', color: BRAND_PRIMARY, fontWeight: 700, minWidth: 32 }}
                       />
                     </TableCell>
                     <TableCell align="center">
-                      <Typography variant="body2" sx={{ color: '#059669', fontWeight: 600 }}>
+                      <Typography variant="body2" sx={{ color: STATUS_SUCCESS, fontWeight: 600 }}>
                         {job.avg_match ? `${Number(job.avg_match).toFixed(0)}%` : '—'}
                       </Typography>
                     </TableCell>
@@ -334,7 +320,7 @@ export default function EmployerDashboardPage() {
                       <Button
                         size="small" variant="text"
                         onClick={() => router.push(`/employer/pipeline?jobId=${job.id}`)}
-                        sx={{ color: '#1B4FDB', fontWeight: 600, fontSize: '0.75rem' }}
+                        sx={{ color: BRAND_PRIMARY, fontWeight: 600, fontSize: '0.75rem' }}
                       >
                         View Pipeline
                       </Button>

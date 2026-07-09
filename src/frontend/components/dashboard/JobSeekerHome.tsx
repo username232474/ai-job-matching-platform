@@ -27,7 +27,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { JobRecommendations } from './JobRecommendations';
 import { TrendingSkills } from './TrendingSkills';
 import { StatCard } from './StatCard';
-import { BRAND, brandGradient } from '@/lib/theme/brand';
+import { BRAND, brandGradient, NEUTRAL_50, NEUTRAL_900, NEUTRAL_500, NEUTRAL_200, BRAND_PRIMARY } from '@frontend/lib/theme/brand';
 
 interface SeekerStats {
   totalApplications: number;
@@ -90,7 +90,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
   const showLoadingPlaceholder = !statsLoaded;
 
   return (
-    <Box sx={{ bgcolor: '#f1f5f9', minHeight: '100vh' }}>
+    <Box sx={{ bgcolor: NEUTRAL_50, minHeight: '100vh' }}>
       {/* ── Page header — clean, no gradient ─────────────────────────────────── */}
       <Box
         sx={{
@@ -102,10 +102,10 @@ export function JobSeekerHome({ userName }: { userName: string }) {
       >
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
           <Box>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: '#1C1917', mb: 0.5 }}>
+            <Typography variant="h5" sx={{ fontWeight: 800, color: NEUTRAL_900, mb: 0.5 }}>
               Welcome back, {userName.split(' ')[0]} 👋
             </Typography>
-            <Typography variant="body2" sx={{ color: '#78716C' }}>
+            <Typography variant="body2" sx={{ color: NEUTRAL_500 }}>
               {BRAND.tagline} — {profileComplete}% profile strength
             </Typography>
           </Box>
@@ -122,7 +122,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
               sx={{
                 height: 6,
                 borderRadius: 4,
-                bgcolor: '#E7E5E4',
+                bgcolor: NEUTRAL_200,
                 '& .MuiLinearProgress-bar': {
                   borderRadius: 4,
                   bgcolor: profileComplete >= 80 ? '#16a34a' : profileComplete >= 40 ? '#f59e0b' : '#ef4444',
@@ -134,7 +134,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
                 size="small"
                 variant="text"
                 onClick={() => router.push('/profile')}
-                sx={{ mt: 0.5, p: 0, fontSize: 12, color: '#1B4FDB', fontWeight: 600 }}
+                sx={{ mt: 0.5, p: 0, fontSize: 12, color: BRAND_PRIMARY, fontWeight: 600 }}
               >
                 Complete profile →
               </Button>
@@ -182,7 +182,7 @@ export function JobSeekerHome({ userName }: { userName: string }) {
         {/* ── Loading placeholder — shown until stats API returns ──────── */}
         {showLoadingPlaceholder && (
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-            <CircularProgress size={28} sx={{ color: '#1B4FDB' }} />
+            <CircularProgress size={28} sx={{ color: BRAND_PRIMARY }} />
           </Box>
         )}
 
