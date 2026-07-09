@@ -150,7 +150,7 @@ export default function PricingPage() {
         </Container>
       </Box>
 
-      <Container maxWidth="lg" sx={{ py: 8 }}>
+      <Container maxWidth="xl" sx={{ py: 8 }}>
         {/* Job Seeker — Always Free */}
         <SectionWrapper>
           <Card sx={{ p: { xs: 3, md: 5 }, mb: 8, borderRadius: 4, border: "2px solid #22c55e", position: "relative", overflow: "visible" }}>

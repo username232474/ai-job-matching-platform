@@ -227,7 +227,7 @@ export default function JobDetailPage({ params }: PageProps) {
 
   if (user) {
     return (
-      <AppShell maxWidth="lg">
+      <AppShell maxWidth="xl">
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
           <IconButton onClick={() => router.back()} sx={{ mr: 2 }}>
             <ArrowBackIcon />
@@ -242,7 +242,7 @@ export default function JobDetailPage({ params }: PageProps) {
   }
 
   return (
-    <Container maxWidth="lg" sx={{ py: 6 }}>
+    <Container maxWidth="xl" sx={{ py: 6 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
         <IconButton onClick={() => router.back()} sx={{ mr: 2 }}>
           <ArrowBackIcon />

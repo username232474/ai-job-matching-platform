@@ -105,7 +105,7 @@ export default function AboutPage() {
         </Container>
       </Box>
 
-      <Container maxWidth="lg" sx={{ py: 8 }}>
+      <Container maxWidth="xl" sx={{ py: 8 }}>
         {/* Story */}
         <SectionWrapper>
           <Grid container spacing={6} sx={{ alignItems: "center", mb: 8 }}>

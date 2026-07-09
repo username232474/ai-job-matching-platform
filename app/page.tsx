@@ -182,7 +182,7 @@ export default function LandingPage() {
     <>
       {/* ── Navbar ── */}
       <AppBar position="sticky" elevation={0} sx={{ bgcolor: "rgba(255,255,255,0.98)", backdropFilter: "blur(12px)", borderBottom: `1px solid ${NEUTRAL_200}` }}>
-        <Container maxWidth="lg">
+        <Container maxWidth="xl">
           <Toolbar sx={{ justifyContent: "space-between", py: 1 }}>
             <Box sx={{ display: "flex", alignItems: "center", cursor: "pointer" }} onClick={() => router.push("/")}>
               <WorkIcon sx={{ fontSize: 30, color: BRAND_PRIMARY, mr: 1 }} />
@@ -308,7 +308,7 @@ export default function LandingPage() {
       <Box sx={{ bgcolor: NEUTRAL_50, pt: { xs: 8, md: 10 }, pb: { xs: 6, md: 8 }, position: "relative", overflow: "hidden" }}>
         <Box sx={{ position: "absolute", top: -120, right: -120, width: 480, height: 480, borderRadius: "50%", background: "radial-gradient(circle, rgba(3,105,161,0.10) 0%, transparent 70%)", pointerEvents: "none" }} />
         <Box sx={{ position: "absolute", bottom: -80, left: -80, width: 360, height: 360, borderRadius: "50%", background: "radial-gradient(circle, rgba(2,132,199,0.07) 0%, transparent 70%)", pointerEvents: "none" }} />
-        <Container maxWidth="lg" sx={{ position: "relative", zIndex: 1 }}>
+        <Container maxWidth="xl" sx={{ position: "relative", zIndex: 1 }}>
           <Grid container spacing={{ xs: 4, md: 8 }} sx={{ alignItems: "center" }}>
             <Grid size={{ xs: 12, md: 6 }}>
               <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
@@ -401,7 +401,7 @@ export default function LandingPage() {
 
       {/* ── How It Works ── */}
       <SectionWrapper>
-        <Container maxWidth="lg" sx={{ py: 8 }} id="how-it-works">
+        <Container maxWidth="xl" sx={{ py: 8 }} id="how-it-works">
           <Typography variant="h3" align="center" sx={{ fontWeight: 800, mb: 2 }}>How It Works</Typography>
           <Typography variant="h6" align="center" sx={{ color: NEUTRAL_500, mb: 6 }}>Watch our platform demo to see how easy it is</Typography>
           <Grid container spacing={6}>
@@ -433,7 +433,7 @@ export default function LandingPage() {
       {/* ── Features ── */}
       <SectionWrapper>
         <Box sx={{ bgcolor: NEUTRAL_50, py: 8 }} id="features">
-          <Container maxWidth="lg">
+          <Container maxWidth="xl">
             <Typography variant="h3" align="center" sx={{ fontWeight: 800, mb: 2 }}>Powerful Features</Typography>
             <Typography variant="h6" align="center" sx={{ color: NEUTRAL_500, mb: 6 }}>Everything you need to advance your career</Typography>
             <Grid container spacing={4}>
@@ -450,7 +450,7 @@ export default function LandingPage() {
       {/* ── Career Path Intelligence ── */}
       <SectionWrapper>
         <Box sx={{ bgcolor: NEUTRAL_50, py: 8 }}>
-          <Container maxWidth="lg">
+          <Container maxWidth="xl">
             <Typography variant="h3" align="center" sx={{ fontWeight: 800, mb: 2, color: NEUTRAL_900 }}>Career Path Intelligence</Typography>
             <Typography variant="body1" align="center" sx={{ color: NEUTRAL_500, mb: 6 }}>Visual roadmap showing where you are → where you can go</Typography>
             <Grid container spacing={3} sx={{ justifyContent: "center" }}>

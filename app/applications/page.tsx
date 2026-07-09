@@ -55,14 +55,14 @@ export default function ApplicationsPage() {
     } catch { setError('Failed to withdraw application'); }
   }, []);
 
-  if (authLoading || !user) return <AppShell maxWidth="lg"><Box sx={{ textAlign: 'center', py: 8 }}><CircularProgress /></Box></AppShell>;
+  if (authLoading || !user) return <AppShell maxWidth="xl"><Box sx={{ textAlign: 'center', py: 8 }}><CircularProgress /></Box></AppShell>;
 
   if (user.role !== 'candidate' && user.role !== 'job_seeker') {
-    return <AppShell maxWidth="lg"><Alert severity="warning" sx={{ mt: 4 }}>Only job seekers can view applications.</Alert></AppShell>;
+    return <AppShell maxWidth="xl"><Alert severity="warning" sx={{ mt: 4 }}>Only job seekers can view applications.</Alert></AppShell>;
   }
 
   return (
-    <AppShell maxWidth="lg">
+    <AppShell maxWidth="xl">
       <Box sx={{ mb: 4 }}>
         <Typography variant="h4" sx={{ fontWeight: 800, color: '#292524', mb: 0.5 }}>My Applications</Typography>
         <Typography variant="body1" color="text.secondary">Track every job you&apos;ve applied to</Typography>

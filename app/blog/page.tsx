@@ -237,7 +237,7 @@ export default function BlogPage() {
         </Container>
       </Box>
 
-      <Container maxWidth="lg" sx={{ py: 6 }}>
+      <Container maxWidth="xl" sx={{ py: 6 }}>
         {/* Featured posts */}
         {!search && activeCategory === "all" && (
           <Box sx={{ mb: 6 }}>

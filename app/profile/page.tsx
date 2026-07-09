@@ -304,7 +304,7 @@ export default function ProfilePage() {
 
   if (loading || authLoading) {
     return (
-      <AppShell maxWidth="lg">
+      <AppShell maxWidth="xl">
         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
           <CircularProgress sx={{ color: '#14B8A6' }} />
         </Box>
@@ -316,7 +316,7 @@ export default function ProfilePage() {
   const initials = (user?.name || 'U').split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
 
   return (
-    <AppShell maxWidth="lg">
+    <AppShell maxWidth="xl">
       {/* ── Page header ── */}
       <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <IconButton

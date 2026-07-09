@@ -32,7 +32,7 @@ import { ThemeToggle } from '@/components/layout/ThemeToggle';
 
 export function AppShell({
   children,
-  maxWidth = 'lg',
+  maxWidth = 'xl',
   noPadding = false,
 }: {
   children: React.ReactNode;

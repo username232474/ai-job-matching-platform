@@ -126,7 +126,7 @@ export default function AdminSettingsPage() {
   if (!user || user.role !== 'admin') return null;
 
   return (
-    <AppShell maxWidth="lg">
+    <AppShell maxWidth="xl">
       <Box sx={{ mb: 4 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
           <SettingsIcon sx={{ color: '#1B4FDB', fontSize: 32 }} />

@@ -77,7 +77,7 @@ export default function ContactPage() {
         </Container>
       </Box>
 
-      <Container maxWidth="lg" sx={{ py: 7 }}>
+      <Container maxWidth="xl" sx={{ py: 7 }}>
         <Grid container spacing={5}>
           {/* Contact Form */}
           <Grid size={{ xs: 12, md: 7 }}>

@@ -37,7 +37,7 @@ export default function EmployerLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <AppBar position="static" color="primary" sx={{ mb: 4 }}>
-        <Container>
+        <Container maxWidth="xl">
           <Toolbar disableGutters sx={{ gap: 1, flexWrap: 'nowrap', py: 1, overflowX: 'auto', '&::-webkit-scrollbar': { display: 'none' } }}>
             <Typography variant="h6" sx={{ fontWeight: 700, flexShrink: 0, mr: 1 }}>
               Employer Studio
@@ -61,7 +61,7 @@ export default function EmployerLayout({ children }: { children: ReactNode }) {
           </Toolbar>
         </Container>
       </AppBar>
-      <Container sx={{ pb: 6, px: { xs: 2, sm: 3 } }}>{children}</Container>
+      <Container maxWidth="xl" sx={{ pb: 6, px: { xs: 2, sm: 3 } }}>{children}</Container>
     </>
   );
 }

@@ -150,7 +150,7 @@ export default function SavedJobsPage() {
   if (authLoading || !user) return null;
 
   return (
-    <AppShell maxWidth="lg">
+    <AppShell maxWidth="xl">
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Box>
           <Typography variant="h4" gutterBottom>

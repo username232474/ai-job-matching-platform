@@ -50,7 +50,7 @@ export default function DashboardPage() {
 
   // Job seekers — JobSeekerHome handles its own loading state
   return (
-    <AppShell maxWidth="lg" noPadding>
+    <AppShell maxWidth="xl" noPadding>
       <JobSeekerHome userName={user.name} />
     </AppShell>
   );

@@ -605,6 +605,6 @@ export default function JobsPage() {
     </>
   );
 
-  if (user) return <AppShell maxWidth="lg">{pageBody}</AppShell>;
-  return <Container maxWidth="lg" sx={{ py: 6 }}>{pageBody}</Container>;
+  if (user) return <AppShell maxWidth="xl">{pageBody}</AppShell>;
+  return <Container maxWidth="xl" sx={{ py: 6 }}>{pageBody}</Container>;
 }
